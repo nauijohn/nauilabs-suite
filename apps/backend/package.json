@@ -56,11 +56,19 @@
           "cwd": "apps/backend",
           "command": "bun --watch src/main.ts"
         }
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/backend",
+          "command": "bun test"
+        }
       }
     }
   },
   "dependencies": {
     "@effect/platform-bun": "4.2.1",
+    "@effect/sql-sqlite-bun": "4.2.1",
     "effect": "^4.2.1"
   }
 }
