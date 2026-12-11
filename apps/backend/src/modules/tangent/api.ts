@@ -4,8 +4,8 @@ import { HttpApi, HttpApiEndpoint, HttpApiError, HttpApiGroup, HttpApiSchema } f
 /**
  * Tangent — the social app of the suite.
  *
- * Mounted by the root `api.ts` under /api/v1, so routes resolve to
- * /api/v1/tangent/posts/...
+ * Owns its own version prefix; the root `api.ts` adds /api, so routes resolve to
+ * /api/tangent/v1/posts/...
  */
 
 /** Post body: trimmed, 1–280 chars. Validated before the handler runs (400 on failure). */
@@ -56,4 +56,4 @@ export class PostsGroup extends HttpApiGroup.make("tangentPosts").add(
   }),
 ) {}
 
-export class TangentApi extends HttpApi.make("tangent").add(PostsGroup).prefix("/tangent") {}
+export class TangentApi extends HttpApi.make("tangent").add(PostsGroup).prefix("/tangent/v1") {}

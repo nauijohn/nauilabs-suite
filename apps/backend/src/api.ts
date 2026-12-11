@@ -6,15 +6,19 @@ import { TangentApi } from "./modules/tangent/api.ts"
 /**
  * Composition root for the API contract.
  *
- * `.prefix()` only applies to groups added *before* it, so:
- *   - portfolio apps go above it  -> /api/v1/<app>/...
- *   - infra endpoints go below it -> /health
+ * Each module owns its own `/<name>/v<n>` prefix, so apps version independently:
+ *   /api/platform/v1/...  suite-wide identity (auth, users)
+ *   /api/<app>/v1/...     one entry per portfolio app
+ *   /health               infra, unversioned
  *
- * To add an app: copy modules/app1, then `.addHttpApi(App2Api)` here and
- * provide its handlers layer in main.ts.
+ * `.prefix()` only applies to groups added *before* it, so apps go above the
+ * `/api` prefix and infra endpoints below it.
+ *
+ * To add an app: copy modules/app1, give it `.prefix("/<app>/v1")`, add it here
+ * with `.addHttpApi(...)`, and add its handlers layer in app.ts.
  */
 export class Api extends HttpApi.make("portfolio")
   .addHttpApi(App1Api)
   .addHttpApi(TangentApi)
-  .prefix("/api/v1")
+  .prefix("/api")
   .addHttpApi(HealthApi) {}

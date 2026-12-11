@@ -4,8 +4,8 @@ import { HttpApi, HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/htt
 /**
  * TEMPLATE MODULE — copy this folder to add a new portfolio app.
  *
- * The contract knows only its own prefix (/app1); the root `api.ts` decides
- * where it is mounted (/api/v1), so the module can move without edits.
+ * The contract owns its prefix and version (/app1/v1); the root `api.ts` decides
+ * where it is mounted (/api), so each app versions independently.
  */
 
 export const Item = Schema.Struct({
@@ -30,4 +30,4 @@ export class ItemsGroup extends HttpApiGroup.make("app1Items").add(
   }),
 ) {}
 
-export class App1Api extends HttpApi.make("app1").add(ItemsGroup).prefix("/app1") {}
+export class App1Api extends HttpApi.make("app1").add(ItemsGroup).prefix("/app1/v1") {}
