@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/backend"
+    },
+    {
+      "path": "./apps/web/tangent-e2e"
+    },
+    {
+      "path": "./apps/web/tangent"
+    },
+    {
+      "path": "./packages/ui"
+    }
+  ],
+  "compilerOptions": {}
+}
