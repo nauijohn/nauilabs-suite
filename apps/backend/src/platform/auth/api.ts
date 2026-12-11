@@ -1,5 +1,5 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
-import { EmailTaken, SignupPayload, Unauthorized, User } from "./schema.ts"
+import { EmailTaken, InvalidRefreshToken, SignupPayload, Unauthorized, User } from "./schema.ts"
 import { Authentication } from "./security.ts"
 
 export * from "./schema.ts"
@@ -11,6 +11,13 @@ export class AuthGroup extends HttpApiGroup.make("platformAuth").add(
     success: User.pipe(HttpApiSchema.status(201)),
     error: EmailTaken,
   }),
+  /** Reads the refresh cookie itself; rotates it and re-issues the access token. */
+  HttpApiEndpoint.post("refresh", "/auth/refresh", {
+    success: HttpApiSchema.NoContent,
+    error: InvalidRefreshToken,
+  }),
+  /** Idempotent: revokes the refresh family if present, always clears cookies. */
+  HttpApiEndpoint.post("logout", "/auth/logout", { success: HttpApiSchema.NoContent }),
 ) {}
 
 /** Endpoints behind the access-token cookie. */
