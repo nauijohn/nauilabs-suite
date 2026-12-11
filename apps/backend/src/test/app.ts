@@ -1,9 +1,17 @@
-import { Layer } from "effect"
+import { Duration, Layer } from "effect"
 import { HttpRouter } from "effect/http"
-import { ApiLive } from "../app.ts"
+import { ApiLive, platformServices } from "../app.ts"
+import { AccessTokens } from "../platform/auth/jwt.ts"
+import { Password } from "../platform/auth/password.ts"
+import { AppConfig } from "../platform/config.ts"
+import { makeTestTime } from "./clock.ts"
+import { DbTest } from "./db.ts"
 
-/** Layers the app needs, test flavour. Later tasks add services here. */
-export const AppTestLayer = ApiLive
+/** Test infrastructure: fresh in-memory DB, fixed JWT secret, fast hashing. Later tasks add services here. */
+export const TestInfra = Layer.mergeAll(DbTest, AccessTokens.layerTest(), Password.layerTest, AppConfig.layerTest())
+
+/** The full app wired with test services (no clock; makeTestApp adds a controllable one). */
+export const AppTestLayer = ApiLive.pipe(Layer.provide(platformServices(TestInfra)))
 
 type StoredCookie = { value: string; path: string }
 
@@ -19,6 +27,8 @@ export interface TestClient {
 export interface TestApp extends TestClient {
   /** A fresh, independent cookie jar against the same app instance. */
   client(): TestClient
+  /** Moves the app's clock forward (token expiry, rate-limit windows). */
+  advance(d: Duration.Input): void
   dispose(): Promise<void>
 }
 
@@ -67,8 +77,9 @@ const makeClient = (handler: (req: Request) => Promise<Response>): TestClient =>
 
 /** Builds the full HTTP app in-process (no socket) with a cookie-jar `fetch`. */
 export const makeTestApp = async (layer: Layer.Layer<never, never, never> = AppTestLayer as never): Promise<TestApp> => {
-  const web = HttpRouter.toWebHandler(layer as never, { disableLogger: true })
+  const time = makeTestTime()
+  const web = HttpRouter.toWebHandler(Layer.provideMerge(layer, time.layer) as never, { disableLogger: true })
   const handler = (req: Request) => (web.handler as (r: Request) => Promise<Response>)(req)
   const main = makeClient(handler)
-  return { ...main, client: () => makeClient(handler), dispose: web.dispose }
+  return { ...main, client: () => makeClient(handler), advance: time.advance, dispose: web.dispose }
 }

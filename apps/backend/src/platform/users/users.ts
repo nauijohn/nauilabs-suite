@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option } from "effect"
 import { SqlClient } from "effect/sql/SqlClient"
-import { EmailTaken, type User } from "../auth/api.ts"
+import { EmailTaken, type User } from "../auth/schema.ts"
 import { nowIso } from "../time.ts"
 
 export type UserRow = {
