@@ -41,7 +41,7 @@ routes → features → components, lib
 - A feature never imports another feature. If two features need the same thing, move it to `components/` or `lib/`.
 - `components/` and `lib/` import nothing from `features/`, `routes/` or `services/`.
 - Import across folders with the package's subpath aliases (`#components/*`, `#lib/*`, `#hooks/*`, and `#services/*`, `#store/*`, `#apis/*`, `#features/*` as those folders appear). Import within a feature with `./` or `../`.
-- Response shapes come from the backend's contracts, never written by hand. See [calling-the-api.md](./calling-the-api.md#parse-every-response).
+- Response shapes come from `@org/contracts`, never written by hand. See [calling-the-api.md](./calling-the-api.md#parse-every-response).
 
 ## Naming
 
@@ -64,7 +64,7 @@ Components are checked in the running app.
 
 ## Adding a page: checklist
 
-1. Make sure the backend endpoint exists and its contract is in `contracts/` (`requests.ts`, `responses.ts`, `errors.ts`).
+1. Make sure the backend endpoint exists and its schemas are in `@org/contracts`.
 2. Add or extend `services/<domain>.service.ts` with a key factory and `queryOptions` / `mutationOptions`.
 3. Add a `store/<scope>/` only if the page has client state ([state-management.md](./state-management.md)).
 4. Put components in `features/<domain>/components`, built from `@org/ui` primitives.

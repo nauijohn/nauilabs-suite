@@ -1,0 +1,17 @@
+{
+  "name": "@org/contracts",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "API contracts shared by the backend and the web apps: request bodies, response shapes and problem errors, as Effect Schemas. Imports only `effect`, so it is safe in the browser.",
+  "exports": {
+    "./*": "./src/*.ts",
+    "./package.json": "./package.json"
+  },
+  "nx": {
+    "name": "contracts"
+  },
+  "dependencies": {
+    "effect": "^4.2.1"
+  }
+}
