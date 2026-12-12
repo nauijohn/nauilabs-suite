@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { orbitApi } from '#apis/orbit.api'
 
-import { getMyPlanet } from '../planets.service'
+import { getMyPlanet, getSatellites, planetKeys } from '../planets.service'
 
 vi.mock('#apis/orbit.api', () => ({ orbitApi: { get: vi.fn<() => Promise<unknown>>() } }))
 
@@ -29,5 +29,25 @@ describe('getMyPlanet', () => {
     const planet = { userId: 'u1', handle: 'imani', displayName: 'Imani', bio: null, createdAt: '2026-01-01T00:00:00.000Z', satellites: 0, orbiting: 0, orbitedByMe: false, orbitsMe: false }
     vi.mocked(orbitApi.get).mockResolvedValue({ data: planet })
     await expect(new QueryClient().fetchQuery(getMyPlanet())).resolves.toEqual(planet)
+  })
+})
+
+describe('getSatellites', () => {
+  const ana = { userId: 'u2', handle: 'ana', displayName: 'Ana', bio: null, createdAt: '2026-01-01T00:00:00.000Z', satellites: 1, orbiting: 2, orbitedByMe: false, orbitsMe: true }
+
+  it("asks for that planet's satellites and decodes them", async () => {
+    vi.mocked(orbitApi.get).mockResolvedValue({ data: [ana] })
+    await expect(new QueryClient().fetchQuery(getSatellites('Imani'))).resolves.toEqual([ana])
+    expect(orbitApi.get).toHaveBeenLastCalledWith('/planets/handle/Imani/satellites')
+  })
+
+  it('is keyed by lowercase handle', () => {
+    expect(getSatellites('Imani').queryKey).toEqual(['orbit-planets', 'satellites', 'imani'])
+    expect(planetKeys.satellites('IMANI')).toEqual(['orbit-planets', 'satellites', 'imani'])
+  })
+
+  it('rejects an answer that is not a list of planets', async () => {
+    vi.mocked(orbitApi.get).mockResolvedValue({ data: [{ handle: 'ana' }] })
+    await expect(new QueryClient().fetchQuery({ ...getSatellites('imani'), retry: false })).rejects.toThrow()
   })
 })
