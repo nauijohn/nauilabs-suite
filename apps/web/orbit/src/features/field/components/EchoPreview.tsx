@@ -43,7 +43,7 @@ function EchoRow({ echo }: { echo: Launch }) {
     <li className="flex items-start gap-3">
       <Monogram size="sm" tone={author.tone} initials={author.initials} />
       <div className="grid min-w-0 flex-1 justify-items-start gap-0.5">
-        <div className="max-w-full rounded-2xl rounded-tl-sm bg-glass-field px-3.5 py-2 ring-1 ring-glass-line">
+        <div className="max-w-full rounded-xl rounded-tl-sm bg-glass-field px-3.5 py-2 ring-1 ring-glass-line">
           <p className="text-sm font-semibold">{author.name}</p>
           <p className="text-[0.9375rem] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{echo.content}</p>
         </div>
@@ -51,7 +51,7 @@ function EchoRow({ echo }: { echo: Launch }) {
           <time dateTime={echo.createdAt} className="text-xs text-muted-foreground">
             {relativeTime(echo.createdAt)}
           </time>
-          <ResonateButton launch={echo} size="sm" />
+          <ResonateButton launch={echo} size="sm" subject={`${author.name}’s echo`} />
         </div>
       </div>
     </li>

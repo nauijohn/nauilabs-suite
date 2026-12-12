@@ -6,15 +6,19 @@ import { WavesIcon } from 'lucide-react'
 import { type Launch, resonate, unresonate } from '#services/launches.service'
 
 /**
- * Resonate, as waves and a count. The name stays "Resonate, N so far";
+ * Resonate, as waves and a count. The name stays "Resonate, N so far" (or
+ * "Resonate with June Park’s echo, N so far");
  * `aria-pressed` says whether you are. Pressed, the waves turn bronze.
  */
 export function ResonateButton({
   launch,
   size = 'md',
+  subject,
   onOutcome,
 }: {
   launch: Launch
+  /** What it resonates with, for screen readers ("June Park’s echo"), where nearby text doesn't say. */
+  subject?: string
   size?: 'sm' | 'md'
   /** Told the error when a toggle fails, and null when one goes through. */
   onOutcome?: (error: Error | null) => void
@@ -26,7 +30,7 @@ export function ResonateButton({
     <Button
       variant="ghost"
       aria-pressed={launch.resonatedByMe}
-      aria-label={`Resonate, ${launch.resonances} so far`}
+      aria-label={`${subject ? `Resonate with ${subject}` : 'Resonate'}, ${launch.resonances} so far`}
       disabled={pending}
       onClick={() => (launch.resonatedByMe ? unlike : like).mutate(launch.id, { onError: (e) => onOutcome?.(e), onSuccess: () => onOutcome?.(null) })}
       className={cn(

@@ -120,7 +120,11 @@ export function LaunchCard({
           {launch.content}
         </p>
         <div className="flex flex-wrap items-center gap-1">
-          <ResonateButton launch={launch} onOutcome={setResonateError} />
+          <ResonateButton
+            launch={launch}
+            subject={isEcho ? `${author.name}’s echo` : undefined}
+            onOutcome={setResonateError}
+          />
           {variant === 'field' && (
             <ThreadLink launchId={launch.id} className={echoLinkClass}>
               <MessageCircleIcon aria-hidden="true" className="size-5" />

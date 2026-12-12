@@ -102,7 +102,7 @@ export function EchoComposer(props: Props) {
             onChange={(e) => change(e.target.value)}
             aria-invalid={error !== null}
             aria-describedby={typing || error ? describedBy : undefined}
-            className="h-9 rounded-full border-0 bg-glass-field px-3.5 text-[0.9375rem] shadow-none ring-1 ring-glass-line focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-destructive md:text-[0.9375rem] dark:bg-glass-field"
+            className="h-9 rounded-lg border-0 bg-glass-field px-3.5 text-[0.9375rem] shadow-none ring-1 ring-glass-line focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-destructive md:text-[0.9375rem] dark:bg-glass-field"
           />
           {typing && count}
           {typing && send}
