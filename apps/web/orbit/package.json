@@ -5,6 +5,7 @@
   "type": "module",
   "imports": {
     "#apis/*": "./src/apis/*.ts",
+    "#assets/*": "./src/assets/*",
     "#components/*": "./src/components/*.tsx",
     "#features/*": "./src/features/*.tsx",
     "#hooks/*": "./src/hooks/*.ts",
