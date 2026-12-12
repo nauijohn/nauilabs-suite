@@ -125,7 +125,8 @@ export function FieldMap({
             <stop offset="0%" stopColor="rgb(184 152 114 / 0.28)" />
             <stop offset="100%" stopColor="rgb(184 152 114 / 0)" />
           </radialGradient>
-          <linearGradient id="field-map-trail" x1="0" x2="1">
+          {/* In user space: a horizontal line has no height, so a bounding-box gradient would not paint. */}
+          <linearGradient id="field-map-trail" gradientUnits="userSpaceOnUse" x1="-16" x2="-3">
             <stop offset="0%" stopColor="rgb(247 241 233 / 0)" />
             <stop offset="100%" stopColor="rgb(247 241 233 / 0.7)" />
           </linearGradient>
@@ -293,7 +294,7 @@ function LaunchDot({ launch, now, onOpen, ...card }: { launch: Launch; now: numb
         {/* A wider target than the particle itself. */}
         <circle r="9" className="fill-transparent" />
         <line
-          x1="-15"
+          x1="-16"
           x2="-3"
           stroke="url(#field-map-trail)"
           strokeWidth="1.5"

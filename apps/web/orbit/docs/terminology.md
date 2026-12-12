@@ -33,6 +33,14 @@ shown as faces by a launch's counts (`Facepile`). On screen, Resonate is a
 waves icon and Echo a speech-bubble icon, each with its count; screen
 readers hear "Resonate, 4 so far" and "Echo, 3 so far".
 
+The Field has two views. The list is the feed. The **map** (`?view=map`,
+`FieldMapView` and `FieldMap`) is your own planet: your satellites circle it
+(`GET /planets/handle/:handle/satellites`, `getSatellites()`, at most 24, the
+latest to join first) and your own launches sit further out the older they
+are, past rings that follow the zoom. On screen the toggle says "List" and
+"Map"; a satellite's card says "Orbits you" and "Open planet", a launch's
+says "Open conversation".
+
 `author` is not an Orbit term: code says "the planet that launched it"
 (`planetId`), and screens show that planet's name and @handle.
 
