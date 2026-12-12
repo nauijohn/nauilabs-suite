@@ -1,14 +1,15 @@
-import { Badge } from '@nauilabs/ui/components/badge'
 import type { ReactNode } from 'react'
 
 import staircase from '#assets/spiral-staircase.jpg'
 import { OrbitMark } from '#components/OrbitMark'
 
+import { OrbitScene } from './OrbitScene'
+
 /**
  * The sign-in / sign-up frame, after the OpenDesign login and signup screens:
- * a glass card floating over a blurred, darkened photo. The left panel holds
- * the photo, the mark, the page's pitch and an example branch (plainly
- * example data); the right panel holds the form.
+ * a glass card floating over a blurred, darkened photo. The left panel shows
+ * how Orbit works (the animated scene, the page's pitch and three ideas in
+ * words); the right panel holds the form.
  */
 export function AuthShell({ title, pitch, children }: { title: ReactNode; pitch: string; children: ReactNode }) {
   return (
@@ -16,25 +17,14 @@ export function AuthShell({ title, pitch, children }: { title: ReactNode; pitch:
       <Backdrop />
 
       <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-8 sm:px-6">
-        <div className="glass grid w-full max-w-[62rem] overflow-hidden rounded-[calc(var(--radius)*2.4)] motion-safe:animate-rise min-[900px]:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="glass grid w-full max-w-[62rem] overflow-hidden rounded-[calc(var(--radius)*2.4)] motion-safe:animate-rise min-[900px]:grid-cols-[24rem_minmax(0,1fr)]">
           <section
             aria-labelledby="auth-pitch"
-            className="grid grid-rows-[13rem_auto] border-b border-glass-line bg-glass-panel min-[900px]:grid-rows-[minmax(12rem,1fr)_auto] min-[900px]:border-r min-[900px]:border-b-0"
+            className="grid content-start border-b border-glass-line bg-glass-panel min-[900px]:border-r min-[900px]:border-b-0"
           >
             <div className="relative min-h-0 overflow-hidden">
-              <img
-                src={staircase}
-                width={1280}
-                height={1024}
-                alt="A spiral staircase photographed from below, its railings winding up into a bright opening."
-                className="absolute inset-0 size-full object-cover object-[50%_38%] brightness-[.92] contrast-[1.04] saturate-[1.1] sepia-[.22]"
-              />
-              {/* Legibility: by 76% down it holds 0.84 espresso, so the mark reads at 12:1. */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(13_9_7/0.2)_0%,rgb(13_9_7/0.34)_45%,rgb(13_9_7/0.84)_76%,rgb(13_9_7/0.94)_100%)]"
-              />
-              <OrbitMark byline className="absolute bottom-6 left-8" />
+              <OrbitScene className="block h-64 w-full min-[900px]:aspect-square min-[900px]:h-auto" />
+              <OrbitMark byline className="absolute top-6 left-8" />
             </div>
 
             <div className="grid content-start gap-6 p-8">
@@ -44,8 +34,8 @@ export function AuthShell({ title, pitch, children }: { title: ReactNode; pitch:
               >
                 {title}
               </h2>
-              <p className="max-w-[34ch] text-sm leading-relaxed text-muted-foreground">{pitch}</p>
-              <ExampleBranch />
+              <p className="max-w-[38ch] text-sm leading-relaxed text-muted-foreground">{pitch}</p>
+              <HowItWorks />
             </div>
           </section>
 
@@ -96,43 +86,31 @@ function Backdrop() {
   )
 }
 
-/** A post and one branched reply, drawn the way the feed draws them. */
-function ExampleBranch() {
+/** The three ideas the scene draws, in words. */
+function HowItWorks() {
   return (
-    <figure className="grid gap-2" aria-labelledby="example-branch-caption">
-      <figcaption id="example-branch-caption" className="font-mono text-xs tracking-[0.12em] text-bronze uppercase">
-        How a branch looks
-      </figcaption>
-      <ExamplePost initials="IR" text="Ninety-one steps, and the whole climb is one argument about turning a corner." />
-      <div className="relative ml-3.5 pl-7">
-        {/* The curve: down the spine, then a quarter turn toward the reply. */}
-        <span
-          aria-hidden="true"
-          className="absolute top-0 left-0 h-[1.4rem] w-4 rounded-bl-lg border-b border-l border-border-strong"
-        />
-        <span aria-hidden="true" className="absolute top-[1.4rem] left-4 size-2 -translate-y-1/2 rounded-full bg-bronze" />
-        <ExamplePost initials="PR" branch text="A tight spiral is also an acoustic object…" />
-      </div>
-    </figure>
+    <div className="grid gap-3">
+      <p className="font-mono text-xs tracking-[0.12em] text-bronze uppercase">How Orbit works</p>
+      <dl className="grid gap-3 text-sm">
+        <Idea term="You’re a planet">Your account is a world of its own, not a row in someone’s timeline.</Idea>
+        <Idea term="People orbit you">
+          Follow someone and you become their satellite. They can orbit you back.
+        </Idea>
+        <Idea term="Launches travel">
+          A thought leaves your planet and drifts outward, day by day, until it fades from view.
+        </Idea>
+      </dl>
+    </div>
   )
 }
 
-function ExamplePost({ initials, text, branch = false }: { initials: string; text: string; branch?: boolean }) {
+function Idea({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-2 text-sm">
-      <span
-        aria-hidden="true"
-        className="grid size-7 place-items-center rounded-full bg-accent font-mono text-[0.625rem] text-accent-foreground ring-1 ring-bronze/40"
-      >
-        {initials}
-      </span>
-      <div className="grid gap-1.5">
-        {branch && (
-          <Badge variant="outline" className="w-fit rounded-sm border-bronze bg-orbit-surface text-bronze">
-            branch
-          </Badge>
-        )}
-        <p className="leading-relaxed">{text}</p>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+      <span aria-hidden="true" className="mt-[0.45rem] size-2 rounded-full bg-bronze" />
+      <div className="grid gap-0.5">
+        <dt className="font-semibold">{term}</dt>
+        <dd className="leading-relaxed text-muted-foreground">{children}</dd>
       </div>
     </div>
   )

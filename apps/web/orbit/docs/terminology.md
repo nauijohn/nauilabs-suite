@@ -35,13 +35,23 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 
 | Generic                  | Orbit term       | In use                                | Status   |
 | ------------------------ | ---------------- | ------------------------------------- | -------- |
-| Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Proposed |
+| A user / their profile   | **Planet**       | "You're a planet", "Imani's planet"   | Agreed   |
+| Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Agreed   |
 | Following (you follow)   | **Orbiting**     | "You're orbiting 48 people"           | Proposed |
 | Mutual follow            | **Binary**       | "You and Dov are a binary"            | Proposed |
 | Follow / unfollow        | **Orbit** / **Leave orbit** | button labels              | Proposed |
 
 The model is one-way following (no friend requests); mutual follows are
 named, not approved.
+
+## The picture
+
+Orbit exists to get away from endless scrolling. The Field (a feed) stays,
+but the idea is a picture you look at: you are a planet, the people who
+follow you circle it as satellites, and each launch leaves your planet and
+drifts outward as days pass. The sign-in and sign-up pages draw this
+(`OrbitScene`); a live version built from real data, including the topics
+you sit close to, is planned.
 
 ## Messages
 
