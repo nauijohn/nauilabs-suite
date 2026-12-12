@@ -2,7 +2,7 @@ import { problemType } from '@nauilabs/contracts/platform/problems'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { echoCount, EMPTY_THREAD, threadFailure } from '../echoes'
+import { echoCount, EMPTY_THREAD, threadFailure, viewAllEchoes } from '../echoes'
 
 function failure(status: number, type?: string) {
   const response = { status, data: type ? { type } : {}, headers: {}, statusText: '', config: { headers: new AxiosHeaders() } } as AxiosResponse
@@ -33,4 +33,13 @@ describe('threadFailure', () => {
 
 it('invites the first echo when a thread is empty', () => {
   expect(EMPTY_THREAD).toBe('No echoes yet. Be the first to echo back.')
+})
+
+describe('viewAllEchoes', () => {
+  it('offers the whole conversation only when the preview is missing some', () => {
+    expect(viewAllEchoes(2, 2)).toBeNull()
+    expect(viewAllEchoes(1, 0)).toBe('View 1 echo')
+    expect(viewAllEchoes(3, 2)).toBe('View all 3 echoes')
+    expect(viewAllEchoes(12, 2)).toBe('View all 12 echoes')
+  })
 })

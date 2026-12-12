@@ -35,28 +35,54 @@ const launchPath = (id: string) => `/launches/${encodeURIComponent(id)}`
 /** True for the caches that hold a list of launches: Field windows and threads. */
 const isList = (queryKey: readonly unknown[]) => queryKey[1] === 'field' || queryKey[1] === 'echoes'
 
+/** How many echoes the server previews under each launch (`topEchoes`). */
+const PREVIEW_MAX = 2
+
 /**
  * Applies `change` to every cached copy of every launch: each Field window,
- * each thread and each single launch. Zoom levels, the panel and the page
- * then never disagree. Caches that were never loaded stay unloaded.
+ * each thread, each single launch, and the echoes previewed under them. Zoom
+ * levels, the panel and the page then never disagree. Caches that were never
+ * loaded stay unloaded.
  */
 function updateEverywhere(client: QueryClient, change: (launch: Launch) => Launch) {
+  const deep = (launch: Launch): Launch => {
+    const next = change(launch)
+    return next.topEchoes.length === 0 ? next : { ...next, topEchoes: next.topEchoes.map(change) }
+  }
   client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: launchKeys.all, predicate: (q) => isList(q.queryKey) }, (list) =>
-    list?.map(change),
+    list?.map(deep),
   )
-  client.setQueriesData<Launch>({ queryKey: [...launchKeys.all, 'launch'] }, (one) => (one ? change(one) : one))
+  client.setQueriesData<Launch>({ queryKey: [...launchKeys.all, 'launch'] }, (one) => (one ? deep(one) : one))
 }
 
-/** Removes a launch from every cached list. */
+/** Removes a launch (or echo) from every cached list and every preview. */
 function removeEverywhere(client: QueryClient, id: string) {
   client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: launchKeys.all, predicate: (q) => isList(q.queryKey) }, (list) =>
     list?.filter((launch) => launch.id !== id),
   )
+  updateEverywhere(client, (launch) =>
+    launch.topEchoes.some((echo) => echo.id === id)
+      ? { ...launch, topEchoes: launch.topEchoes.filter((echo) => echo.id !== id) }
+      : launch,
+  )
   client.removeQueries({ queryKey: launchKeys.launch(id), exact: true })
 }
 
+/**
+ * Swaps an updated launch into every cache. A launch's preview keeps the
+ * echoes and order already on screen (with the server's fresh counts): the
+ * server re-ranks on every answer, and the preview only re-ranks when the
+ * Field next loads.
+ */
 const swapIn = (client: QueryClient, updated: Launch) =>
-  updateEverywhere(client, (launch) => (launch.id === updated.id ? updated : launch))
+  updateEverywhere(client, (launch) =>
+    launch.id === updated.id
+      ? {
+          ...updated,
+          topEchoes: launch.topEchoes.map((shown) => updated.topEchoes.find((fresh) => fresh.id === shown.id) ?? shown),
+        }
+      : launch,
+  )
 
 const countEchoes = (client: QueryClient, launchId: string, by: number) =>
   updateEverywhere(client, (launch) => (launch.id === launchId ? { ...launch, echoes: Math.max(0, launch.echoes + by) } : launch))
@@ -116,7 +142,11 @@ export function deleteLaunch() {
     },
     onSuccess: (target, _input, _result, { client }) => {
       removeEverywhere(client, target.id)
-      if (target.parentId) countEchoes(client, target.parentId, -1)
+      if (target.parentId) {
+        countEchoes(client, target.parentId, -1)
+        // The preview has a gap now; the server knows which echo fills it.
+        void client.invalidateQueries({ queryKey: [...launchKeys.all, 'field'] })
+      }
     },
   })
 }
@@ -163,6 +193,12 @@ export function createEcho() {
         thread ? [...thread, echo] : thread,
       )
       countEchoes(client, launchId, 1)
+      // Your echo shows under the launch in the Field while its preview has room.
+      updateEverywhere(client, (launch) =>
+        launch.id === launchId && launch.topEchoes.length < PREVIEW_MAX
+          ? { ...launch, topEchoes: [...launch.topEchoes, echo] }
+          : launch,
+      )
     },
   })
 }

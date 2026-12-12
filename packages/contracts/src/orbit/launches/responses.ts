@@ -1,5 +1,19 @@
 import { Schema } from "effect"
 
+/** A launch, or an echo (a launch with a parent). */
+export interface Launch {
+  readonly id: string
+  readonly planetId: string
+  readonly parentId: string | null
+  readonly content: string
+  readonly resonances: number
+  readonly resonatedByMe: boolean
+  readonly echoes: number
+  readonly topEchoes: ReadonlyArray<Launch>
+  readonly planet: { readonly handle: string; readonly displayName: string }
+  readonly createdAt: string
+}
+
 export const Launch = Schema.Struct({
   id: Schema.String,
   planetId: Schema.String,
@@ -12,9 +26,13 @@ export const Launch = Schema.Struct({
   resonatedByMe: Schema.Boolean,
   /** How many echoes it has (deleted ones don't count). */
   echoes: Schema.Number,
+  /**
+   * Its most-resonated echoes (ties to the oldest), at most 2: the preview
+   * shown under it in the Field. Always empty on an echo.
+   */
+  topEchoes: Schema.Array(Schema.suspend((): Schema.Codec<Launch> => Launch)),
   /** How the planet that launched it is shown. */
   planet: Schema.Struct({ handle: Schema.String, displayName: Schema.String }),
   /** ISO-8601 timestamp. */
   createdAt: Schema.String,
 })
-export type Launch = typeof Launch.Type

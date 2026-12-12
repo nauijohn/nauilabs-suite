@@ -24,6 +24,7 @@ const launch = (id: string, extra: Partial<Launch> = {}): Launch => ({
   resonances: 0,
   resonatedByMe: false,
   echoes: 0,
+  topEchoes: [],
   planet: { handle: 'imani', displayName: 'Imani' },
   createdAt: at,
   ...extra,
@@ -126,5 +127,75 @@ describe('threads of a deleted launch', () => {
     expect(retry(0, failure(404, problemType('launch-not-found')))).toBe(false)
     expect(retry(0, failure(503))).toBe(true)
     expect(retry(3, failure(503))).toBe(false)
+  })
+})
+
+describe('the preview under each launch in the Field', () => {
+  const card = (top: Launch[], echoes = top.length) => launch('L1', { echoes, topEchoes: top })
+  const e = (id: string, extra: Partial<Launch> = {}) => launch(id, { parentId: 'L1', ...extra })
+
+  it('resonating a previewed echo updates it on its card, without moving it', async () => {
+    const client = new QueryClient()
+    client.setQueryData(launchKeys.field('7d'), [card([e('E1'), e('E2')])])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({ data: e('E2', { resonances: 5, resonatedByMe: true }) })
+
+    await run(client, resonate(), 'E2')
+
+    const top = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]?.topEchoes
+    expect(top?.map((x) => [x.id, x.resonances])).toEqual([['E1', 0], ['E2', 5]])
+  })
+
+  it('a new echo joins the preview while there is room', async () => {
+    const client = new QueryClient()
+    client.setQueryData(launchKeys.field('7d'), [card([e('E1')])])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({ data: e('E2') })
+
+    await run(client, createEcho(), { launchId: 'L1', content: 'hi' })
+
+    const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+    expect(shown?.topEchoes.map((x) => x.id)).toEqual(['E1', 'E2'])
+    expect(shown?.echoes).toBe(2)
+  })
+
+  it('a full preview stays as it is; only the count goes up', async () => {
+    const client = new QueryClient()
+    client.setQueryData(launchKeys.field('7d'), [card([e('E1'), e('E2')])])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({ data: e('E3') })
+
+    await run(client, createEcho(), { launchId: 'L1', content: 'hi' })
+
+    const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+    expect(shown?.topEchoes.map((x) => x.id)).toEqual(['E1', 'E2'])
+    expect(shown?.echoes).toBe(3)
+  })
+
+  it('a deleted echo leaves the preview, and the Field refetches to refill it', async () => {
+    const client = new QueryClient()
+    client.setQueryData(launchKeys.field('7d'), [card([e('E1'), e('E2')], 3)])
+    vi.mocked(orbitApi.delete).mockResolvedValueOnce({})
+
+    await run(client, deleteLaunch(), { id: 'E1', parentId: 'L1' })
+
+    const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+    expect(shown?.topEchoes.map((x) => x.id)).toEqual(['E2'])
+    expect(shown?.echoes).toBe(2)
+    expect(client.getQueryState(launchKeys.field('7d'))?.isInvalidated).toBe(true)
+  })
+})
+
+describe('resonating a launch while its preview is showing', () => {
+  it('keeps the preview as shown, with fresh counts, even if the server now ranks it differently', async () => {
+    const client = new QueryClient()
+    const e = (id: string, resonances = 1) => launch(id, { parentId: 'L1', resonances })
+    client.setQueryData(launchKeys.field('7d'), [launch('L1', { echoes: 3, topEchoes: [e('A'), e('C')] })])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({
+      data: launch('L1', { echoes: 3, resonances: 1, resonatedByMe: true, topEchoes: [e('B', 4), e('A', 2)] }),
+    })
+
+    await run(client, resonate(), 'L1')
+
+    const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+    expect(shown).toMatchObject({ resonances: 1, resonatedByMe: true })
+    expect(shown?.topEchoes.map((x) => [x.id, x.resonances])).toEqual([['A', 2], ['C', 1]])
   })
 })

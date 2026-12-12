@@ -170,3 +170,53 @@ describe("orbit echoes: reading", () => {
     expect((await echoes(imani, said.id)).status).toBe(404)
   })
 })
+
+type Shown = Launch & { topEchoes: Array<Launch> }
+
+describe("orbit echoes: in the Field", () => {
+  test("each launch shows its two most-resonated echoes, ties to the oldest", async () => {
+    app = await makeTestApp()
+    const imani = await planet(app)
+    const june = await planet(app.client(), "june@b.co", "june")
+    const launched = await launch(imani)
+    const said = async (content: string) => {
+      const e = (await (await echo(imani, launched.id, content)).json()) as Launch
+      app.advance("1 minute")
+      return e
+    }
+    await said("quiet")
+    const loved = await said("loved")
+    await said("also quiet")
+    const liked = await said("liked")
+    for (const c of [imani, june]) await c.fetch(`${ORBIT}/launches/${loved.id}/resonance`, { method: "POST" })
+    await june.fetch(`${ORBIT}/launches/${liked.id}/resonance`, { method: "POST" })
+
+    const [shown] = (await (await imani.fetch(`${ORBIT}/launches`)).json()) as Array<Shown>
+    expect(shown?.echoes).toBe(4)
+    expect(shown?.topEchoes.map((e) => e.content)).toEqual(["loved", "liked"])
+    expect(shown?.topEchoes[0]).toMatchObject({ resonances: 2, resonatedByMe: true, topEchoes: [] })
+  })
+
+  test("with no resonances, the oldest echoes show; deleted ones never do", async () => {
+    app = await makeTestApp()
+    const imani = await planet(app)
+    const launched = await launch(imani)
+    const first = (await (await echo(imani, launched.id, "first")).json()) as Launch
+    app.advance("1 minute")
+    await echo(imani, launched.id, "second")
+    app.advance("1 minute")
+    await echo(imani, launched.id, "third")
+    await imani.fetch(`${ORBIT}/launches/${first.id}`, { method: "DELETE" })
+    const [shown] = (await (await imani.fetch(`${ORBIT}/launches`)).json()) as Array<Shown>
+    expect(shown?.topEchoes.map((e) => e.content)).toEqual(["second", "third"])
+  })
+
+  test("resonating a launch answers with its preview intact", async () => {
+    app = await makeTestApp()
+    const imani = await planet(app)
+    const launched = await launch(imani)
+    await echo(imani, launched.id, "hello")
+    const res = await imani.fetch(`${ORBIT}/launches/${launched.id}/resonance`, { method: "POST" })
+    expect(((await res.json()) as Shown).topEchoes.map((e) => e.content)).toEqual(["hello"])
+  })
+})

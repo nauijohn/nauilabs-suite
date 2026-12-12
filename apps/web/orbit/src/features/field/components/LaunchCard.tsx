@@ -15,10 +15,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@nauilabs/ui/components/dropdown-menu'
-import { useIsMobile } from '@nauilabs/ui/hooks/use-mobile'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { EllipsisIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -29,6 +27,9 @@ import { deleteLaunch, type Launch, resonate, unresonate } from '#services/launc
 import type { AuthorLabel } from '#lib/author'
 import { echoCount } from '../lib/echoes'
 import { writeFailure } from '../lib/messages'
+import { EchoComposer } from './EchoComposer'
+import { EchoPreview } from './EchoPreview'
+import { ThreadLink } from './ThreadLink'
 
 /**
  * Where the card is shown:
@@ -57,7 +58,6 @@ export function LaunchCard({
   /** Called once a delete succeeds, so a panel or page showing it can close. */
   onDeleted?: () => void
 }) {
-  const isMobile = useIsMobile()
   const isEcho = variant === 'echo'
   const noun = isEcho ? 'echo' : 'launch'
   const like = useMutation(resonate())
@@ -129,18 +129,12 @@ export function LaunchCard({
               {launch.resonances}
             </span>
           </Button>
-          {variant === 'field' &&
-            (isMobile ? (
-              <Link to="/launches/$launchId" params={{ launchId: launch.id }} className={echoLinkClass}>
-                Echo
-                <EchoNumber count={launch.echoes} />
-              </Link>
-            ) : (
-              <Link to="/" search={(prev) => ({ ...prev, launch: launch.id })} className={echoLinkClass}>
-                Echo
-                <EchoNumber count={launch.echoes} />
-              </Link>
-            ))}
+          {variant === 'field' && (
+            <ThreadLink launchId={launch.id} className={echoLinkClass}>
+              Echo
+              <EchoNumber count={launch.echoes} />
+            </ThreadLink>
+          )}
           {variant === 'thread' && <span className="ml-2 text-sm text-muted-foreground">{echoCount(launch.echoes)}</span>}
           {failed && (
             <span role="alert" className="text-sm text-destructive">
@@ -148,6 +142,12 @@ export function LaunchCard({
             </span>
           )}
         </div>
+        {variant === 'field' && (
+          <div className="grid gap-3 border-t border-glass-line pt-3">
+            <EchoPreview launch={launch} />
+            <EchoComposer launchId={launch.id} variant="inline" />
+          </div>
+        )}
       </div>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
