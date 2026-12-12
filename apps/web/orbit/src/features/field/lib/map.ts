@@ -87,12 +87,20 @@ export function ageLabel(ms: number): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
-const RING_DAYS = { '7d': [1, 3, 7], '30d': [7, 14, 30], '365d': [30, 182, 365] } as const
+/** The fixed windows' rings: age in days, and the label (a 30-day view says "30 days", not "1 month"). */
+const RING_MARKS: Record<Exclude<FieldWindow, 'all'>, ReadonlyArray<readonly [days: number, label: string]>> = {
+  '7d': [[1, '1 day'], [3, '3 days'], [7, '7 days']],
+  '30d': [[7, '7 days'], [14, '14 days'], [30, '30 days']],
+  '365d': [[30, '1 month'], [182, '6 months'], [365, '1 year']],
+}
 
 /** The three age rings for a zoom level. "Everything" marks thirds of the planet's life. */
 export function ringsFor(window: FieldWindow, windowMs: number): ReadonlyArray<Ring> {
-  const marks = window === 'all' ? [windowMs / 3, (windowMs * 2) / 3, windowMs] : RING_DAYS[window].map((days) => days * DAY_MS)
-  return marks.map((mark) => ({ r: launchRadius(mark, windowMs), label: ageLabel(mark) }))
+  const marks =
+    window === 'all'
+      ? [1, 2, 3].map((third) => [(windowMs * third) / 3, ageLabel((windowMs * third) / 3)] as const)
+      : RING_MARKS[window].map(([days, label]) => [days * DAY_MS, label] as const)
+  return marks.map(([age, label]) => ({ r: launchRadius(age, windowMs), label }))
 }
 
 /** The direction a launch left in, 0–359 degrees: taken from its id, so it never moves between visits. */
