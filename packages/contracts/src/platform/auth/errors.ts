@@ -1,12 +1,13 @@
 import { Schema } from "effect"
 import { HttpApiError } from "effect/http-api"
+import { problemType } from "@org/contracts/platform/problems"
 
 /**
  * RFC 9457 problems raised by the platform's auth routes and middleware.
  * Clients branch on `type`; the backend raises the classes.
  */
 
-export const problemType = (slug: string) => `https://nauilabs.dev/problems/${slug}`
+export { problemType }
 
 export class Unauthorized extends HttpApiError.Problem<Unauthorized>()(
   "Unauthorized",
