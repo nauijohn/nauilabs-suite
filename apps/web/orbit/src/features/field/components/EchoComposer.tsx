@@ -1,4 +1,5 @@
 import { Button } from '@nauilabs/ui/components/button'
+import { Input } from '@nauilabs/ui/components/input'
 import { Spinner } from '@nauilabs/ui/components/spinner'
 import { Textarea } from '@nauilabs/ui/components/textarea'
 import { cn } from '@nauilabs/ui/lib/utils'
@@ -12,8 +13,16 @@ import { createEcho } from '#services/launches.service'
 
 import { draftError, LAUNCH_MAX, writeFailure } from '../lib/messages'
 
-/** Echo back at the foot of a conversation. The draft is local UI state; the thread updates once the server accepts it. */
-export function EchoComposer({ launchId, you }: { launchId: string; you: AuthorLabel }) {
+type Props =
+  /** At the foot of a conversation: your monogram, room to write, a count. */
+  | { launchId: string; variant?: 'full'; you: AuthorLabel }
+  /** Under a launch in the Field: one line; the Echo button appears once you type. */
+  | { launchId: string; variant: 'inline' }
+
+/** Echo back. The draft is local UI state; the thread and preview update once the server accepts it. */
+export function EchoComposer(props: Props) {
+  const { launchId } = props
+  const inline = props.variant === 'inline'
   const echo = useMutation(createEcho())
   const [draft, setDraft] = useState('')
   const [attempted, setAttempted] = useState(false)
@@ -22,6 +31,7 @@ export function EchoComposer({ launchId, you }: { launchId: string; you: AuthorL
   const invalid = attempted ? draftError(draft) : null
   const error = invalid ?? (echo.isError ? writeFailure(echo.error) : null)
   const remaining = LAUNCH_MAX - draft.trim().length
+  const describedBy = error ? `${id}-error` : `${id}-count`
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
@@ -38,14 +48,63 @@ export function EchoComposer({ launchId, you }: { launchId: string; you: AuthorL
     )
   }
 
-  // ⌘/Ctrl + Enter sends, as in the launch composer.
+  function change(value: string) {
+    setDraft(value)
+    if (echo.isError) echo.reset()
+  }
+
+  // ⌘/Ctrl + Enter sends from the multi-line box, as in the launch composer.
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit()
   }
 
+  const errorLine = error && (
+    <p id={`${id}-error`} role="alert" className="flex items-start gap-2 text-sm font-semibold text-destructive">
+      <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
+      {error}
+    </p>
+  )
+  const count = (
+    <span id={`${id}-count`} className={cn('font-mono text-xs text-muted-foreground tabular-nums', remaining < 0 && 'text-destructive')}>
+      {remaining} left
+    </span>
+  )
+  const send = (
+    <Button type="submit" className={cn('font-bold', inline ? 'h-9 px-3' : 'ml-auto h-10 px-4')} disabled={echo.isPending}>
+      {echo.isPending && <Spinner />}
+      {echo.isPending ? 'Echoing…' : 'Echo'}
+    </Button>
+  )
+
+  if (inline) {
+    const typing = draft.length > 0
+    return (
+      <form noValidate onSubmit={submit} aria-label="Add an echo" className="grid gap-1.5">
+        <div className="flex items-center gap-2">
+          <label htmlFor={`${id}-draft`} className="sr-only">
+            Add an echo
+          </label>
+          <Input
+            id={`${id}-draft`}
+            value={draft}
+            placeholder="Add an echo…"
+            autoComplete="off"
+            onChange={(e) => change(e.target.value)}
+            aria-invalid={error !== null}
+            aria-describedby={typing || error ? describedBy : undefined}
+            className="h-9 rounded-none border-0 bg-transparent px-0 text-[0.9375rem] shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-[0.9375rem] dark:bg-transparent"
+          />
+          {typing && count}
+          {typing && send}
+        </div>
+        {errorLine}
+      </form>
+    )
+  }
+
   return (
     <form noValidate onSubmit={submit} aria-label="Echo back" className="glass grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl p-3">
-      <Monogram size="sm" initials={you.initials} />
+      <Monogram size="sm" initials={props.you.initials} />
       <div className="grid gap-2">
         <label htmlFor={`${id}-draft`} className="sr-only">
           Echo back
@@ -55,29 +114,16 @@ export function EchoComposer({ launchId, you }: { launchId: string; you: AuthorL
           rows={2}
           value={draft}
           placeholder="Echo back…"
-          onChange={(e) => {
-            setDraft(e.target.value)
-            if (echo.isError) echo.reset()
-          }}
+          onChange={(e) => change(e.target.value)}
           onKeyDown={onKeyDown}
           aria-invalid={error !== null}
-          aria-describedby={error ? `${id}-error` : `${id}-count`}
+          aria-describedby={describedBy}
           className="min-h-12 resize-y rounded-none border-0 bg-transparent px-0 py-1 text-[0.9375rem] shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-[0.9375rem] dark:bg-transparent"
         />
-        {error && (
-          <p id={`${id}-error`} role="alert" className="flex items-start gap-2 text-sm font-semibold text-destructive">
-            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
-            {error}
-          </p>
-        )}
+        {errorLine}
         <div className="flex items-center gap-2">
-          <span id={`${id}-count`} className={cn('font-mono text-xs text-muted-foreground tabular-nums', remaining < 0 && 'text-destructive')}>
-            {remaining} left
-          </span>
-          <Button type="submit" className="ml-auto h-10 px-4 font-bold" disabled={echo.isPending}>
-            {echo.isPending && <Spinner />}
-            {echo.isPending ? 'Echoing…' : 'Echo'}
-          </Button>
+          {count}
+          {send}
         </div>
       </div>
     </form>

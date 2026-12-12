@@ -17,3 +17,9 @@ export function threadFailure(error: unknown): string {
   if (isUnreachable(error)) return 'Can’t reach Orbit right now. Check your connection and try again.'
   return 'The conversation didn’t load. Try again in a moment.'
 }
+
+/** The link under a launch's preview, or null when the preview already shows every echo. */
+export function viewAllEchoes(count: number, shown: number): string | null {
+  if (count <= shown) return null
+  return count === 1 ? 'View 1 echo' : `View all ${count} echoes`
+}

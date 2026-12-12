@@ -25,7 +25,9 @@ first) and `POST /launches/:id/echoes`. On the web, `getEchoes()`,
 `createEcho()`, `EchoThread` and `EchoComposer`; the Field opens a thread with
 `?launch=<id>`, and each launch has its own page at `/launches/:id`. An echo
 comes back as a `Launch` with `parentId` set; every `Launch` carries `echoes`,
-its count.
+its count, and `topEchoes`, its two most-resonated echoes (ties to the
+oldest), shown under it in the Field with an inline "Add an echo…" box
+(`EchoPreview`, `EchoComposer variant="inline"`).
 
 `author` is not an Orbit term: code says "the planet that launched it"
 (`planetId`), and screens show that planet's name and @handle.
