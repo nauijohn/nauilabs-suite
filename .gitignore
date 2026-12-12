@@ -53,3 +53,6 @@ vitest.config.*.timestamp*
 .vitest
 
 test-output
+
+# Git worktrees (see .claude/rules/git-workflow.md)
+.worktrees/
