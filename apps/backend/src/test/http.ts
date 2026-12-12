@@ -17,3 +17,7 @@ export const USERS = "/api/platform/v1/users"
 export const me = (c: TestClient) => c.fetch(`${USERS}/me`)
 
 export const problemType = async (res: Response) => ((await res.json()) as { type: string }).type
+
+export const ORBIT = "/api/orbit/v1"
+export const createProfile = (c: TestClient, handle = "imani", displayName = "Imani", bio?: string) =>
+  c.fetch(`${ORBIT}/profiles/me`, json(bio === undefined ? { handle, displayName } : { handle, displayName, bio }))
