@@ -2,7 +2,6 @@ import { Alert, AlertDescription } from '@nauilabs/ui/components/alert'
 import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import { Checkbox } from '@nauilabs/ui/components/checkbox'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@nauilabs/ui/components/field'
-import { Input } from '@nauilabs/ui/components/input'
 import { Spinner } from '@nauilabs/ui/components/spinner'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -14,6 +13,7 @@ import { signUp } from '#services/auth.service'
 
 import { emailError, newPasswordError, PASSWORD_HINT, signUpFailure, termsError } from '../lib/messages'
 import { AuthShell } from './AuthShell'
+import { GlassInput, PasswordInput } from './GlassInput'
 import { ErrorSummary } from './ErrorSummary'
 
 export function SignUpPage({ redirect }: { redirect?: string }) {
@@ -51,13 +51,20 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
   }
 
   return (
-    <AuthShell>
+    <AuthShell
+      title={
+        <>
+          Follow the thought <em>somewhere else.</em>
+        </>
+      }
+      pitch="Replies stay on the subject until someone starts a branch. Then the side conversation you actually wanted gets its own room."
+    >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6" aria-labelledby="sign-up-title">
         <header className="flex flex-col gap-2">
-          <h1 id="sign-up-title" className="text-3xl">
+          <h1 id="sign-up-title" className="text-[clamp(1.625rem,1.3rem+1.1vw,2rem)] leading-[1.12]">
             Create your account
           </h1>
-          <p className="text-muted-foreground">Free, and it takes about a minute.</p>
+          <p className="text-sm text-muted-foreground">Free, and it takes about a minute.</p>
         </header>
 
         <ErrorSummary errors={invalid.map(([id, label]) => [id, label] as const)} />
@@ -72,8 +79,9 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
         <FieldGroup>
           <Field data-invalid={errors.email !== null}>
             <FieldLabel htmlFor="su-email">Email</FieldLabel>
-            <Input
+            <GlassInput
               id="su-email"
+              placeholder="you@example.com"
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -104,9 +112,9 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
 
           <Field data-invalid={errors.password !== null}>
             <FieldLabel htmlFor="su-password">Password</FieldLabel>
-            <Input
+            <PasswordInput
               id="su-password"
-              type="password"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -123,6 +131,7 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
           <Field id="su-terms-field" orientation="horizontal" data-invalid={errors.terms !== null}>
             <Checkbox
               id="su-terms"
+              className="size-5 border-glass-edge-strong bg-glass-field"
               checked={terms}
               onCheckedChange={(checked) => setTerms(checked === true)}
               aria-invalid={errors.terms !== null}
@@ -137,14 +146,14 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
           </Field>
         </FieldGroup>
 
-        <Button type="submit" size="lg" className="w-full" disabled={register.isPending}>
+        <Button type="submit" size="lg" className="h-[50px] w-full text-base font-bold" disabled={register.isPending}>
           {register.isPending && <Spinner />}
           {register.isPending ? 'Creating your account…' : 'Create account'}
         </Button>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground">
           Already here?{' '}
-          <Link to="/sign-in" search={{ redirect }} className={buttonVariants({ variant: 'link', className: 'h-auto p-0' })}>
+          <Link to="/sign-in" search={{ redirect }} className={buttonVariants({ variant: 'link', className: 'h-auto p-0 font-semibold text-foreground decoration-bronze hover:text-bronze' })}>
             Sign in
           </Link>
         </p>

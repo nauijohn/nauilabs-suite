@@ -1,7 +1,6 @@
 import { Alert, AlertDescription } from '@nauilabs/ui/components/alert'
 import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@nauilabs/ui/components/field'
-import { Input } from '@nauilabs/ui/components/input'
 import { Spinner } from '@nauilabs/ui/components/spinner'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -13,6 +12,7 @@ import { signIn } from '#services/auth.service'
 
 import { emailError, passwordError, signInFailure } from '../lib/messages'
 import { AuthShell } from './AuthShell'
+import { GlassInput, PasswordInput } from './GlassInput'
 import { ErrorSummary } from './ErrorSummary'
 
 export function SignInPage({ redirect }: { redirect?: string }) {
@@ -53,13 +53,20 @@ export function SignInPage({ redirect }: { redirect?: string }) {
   }
 
   return (
-    <AuthShell>
+    <AuthShell
+      title={
+        <>
+          Pick up where the thought <em>left off.</em>
+        </>
+      }
+      pitch="Your conversations, and every branch they grew, are where you left them."
+    >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6" aria-labelledby="sign-in-title">
         <header className="flex flex-col gap-2">
-          <h1 id="sign-in-title" className="text-3xl">
+          <h1 id="sign-in-title" className="text-[clamp(1.625rem,1.3rem+1.1vw,2rem)] leading-[1.12]">
             Sign in
           </h1>
-          <p className="text-muted-foreground">Welcome back.</p>
+          <p className="text-sm text-muted-foreground">Welcome back.</p>
         </header>
 
         <ErrorSummary errors={invalid.map(([id, label]) => [id, label] as const)} />
@@ -74,8 +81,9 @@ export function SignInPage({ redirect }: { redirect?: string }) {
         <FieldGroup>
           <Field data-invalid={errors.email !== null}>
             <FieldLabel htmlFor="si-email">Email</FieldLabel>
-            <Input
+            <GlassInput
               id="si-email"
+              placeholder="you@example.com"
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -89,9 +97,9 @@ export function SignInPage({ redirect }: { redirect?: string }) {
 
           <Field data-invalid={errors.password !== null}>
             <FieldLabel htmlFor="si-password">Password</FieldLabel>
-            <Input
+            <PasswordInput
               id="si-password"
-              type="password"
+              placeholder="Your password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => edit(setPassword)(e.target.value)}
@@ -102,14 +110,14 @@ export function SignInPage({ redirect }: { redirect?: string }) {
           </Field>
         </FieldGroup>
 
-        <Button type="submit" size="lg" className="w-full" disabled={login.isPending}>
+        <Button type="submit" size="lg" className="h-[50px] w-full text-base font-bold" disabled={login.isPending}>
           {login.isPending && <Spinner />}
           {login.isPending ? 'Signing in…' : 'Sign in'}
         </Button>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground">
           New to Orbit?{' '}
-          <Link to="/sign-up" search={{ redirect }} className={buttonVariants({ variant: 'link', className: 'h-auto p-0' })}>
+          <Link to="/sign-up" search={{ redirect }} className={buttonVariants({ variant: 'link', className: 'h-auto p-0 font-semibold text-foreground decoration-bronze hover:text-bronze' })}>
             Create an account
           </Link>
         </p>
