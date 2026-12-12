@@ -23,6 +23,11 @@
   --color-border-strong: var(--border-strong);
   --color-destructive-surface: var(--destructive-surface);
 
+  /* App shell surfaces (OpenDesign home): ground, rail, raised cards. */
+  --color-shell: var(--shell);
+  --color-rail: var(--rail);
+  --color-raised: var(--raised);
+
   /*
    * Glass for the auth screens (OpenDesign login/signup). Alphas of the warm
    * paper tint, chosen against the brightest point the blurred backdrop
@@ -121,6 +126,10 @@
   --orbit-surface: oklch(0.955 0.02 70);
   --selected-surface: oklch(0.945 0.01 72);
   --destructive-surface: oklch(0.955 0.022 25);
+
+  --shell: var(--background);
+  --rail: var(--card);
+  --raised: var(--card);
 }
 
 /* Dark: Orbit's default. Measured against its own ground, not derived. */
@@ -152,6 +161,10 @@
   --orbit-surface: oklch(0.285 0.03 68);
   --selected-surface: oklch(0.305 0.014 68);
   --destructive-surface: oklch(0.28 0.045 25);
+
+  --shell: oklch(0.165 0.004 62);
+  --rail: oklch(0.195 0.005 62);
+  --raised: oklch(0.225 0.009 62);
 }
 
 @layer base {

@@ -5,7 +5,11 @@ import { feed } from "./feed.ts"
 import { get } from "./get.ts"
 import { like } from "./like.ts"
 
-/** Handler table for the routes in ../routes.ts. Posts is provided app-wide (app.ts appServices). */
+/** Handler tables for the routes in ../routes.ts. Posts is provided app-wide (app.ts appServices). */
 export const PostsHandlersLive = HttpApiBuilder.group(Api, "orbitPosts", (handlers) =>
-  handlers.handle("feed", feed).handle("get", get).handle("create", create).handle("like", like),
+  handlers.handle("feed", feed).handle("get", get),
+)
+
+export const PostWritesHandlersLive = HttpApiBuilder.group(Api, "orbitPostWrites", (handlers) =>
+  handlers.handle("create", create).handle("like", like),
 )

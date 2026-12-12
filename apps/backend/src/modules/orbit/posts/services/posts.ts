@@ -11,7 +11,7 @@ export class Posts extends Context.Service<
   {
     readonly feed: Effect.Effect<ReadonlyArray<Post>>
     readonly findById: (id: string) => Effect.Effect<Option.Option<Post>>
-    readonly create: (input: NewPost) => Effect.Effect<Post>
+    readonly create: (authorId: string, input: NewPost) => Effect.Effect<Post>
     /** Returns the updated post, or None if it doesn't exist. */
     readonly like: (id: string) => Effect.Effect<Option.Option<Post>>
   }
@@ -27,11 +27,11 @@ export class Posts extends Context.Service<
     return Posts.of({
       feed: Effect.sync(() => rankFeed([...store.values()])),
       findById: (id) => Effect.sync(() => Option.fromNullishOr(store.get(id))),
-      create: (input) =>
+      create: (authorId, input) =>
         Effect.sync(() => {
           const post: Post = {
             id: crypto.randomUUID(),
-            authorId: input.authorId,
+            authorId,
             content: input.content,
             likes: 0,
             createdAt: new Date().toISOString(),

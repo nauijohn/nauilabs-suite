@@ -2,6 +2,7 @@ import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestCo
 
 /** Where the backend lives, as the browser sees it: same origin, via the Vite proxy in dev. */
 export const PLATFORM_BASE = '/api/platform/v1'
+export const ORBIT_BASE = '/api/orbit/v1'
 export const REFRESH_URL = `${PLATFORM_BASE}/auth/refresh`
 
 /**

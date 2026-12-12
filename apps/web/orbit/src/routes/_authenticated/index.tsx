@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { HomePage } from '#features/home/components/HomePage'
+import { FieldPage } from '#features/field/components/FieldPage'
 
 export const Route = createFileRoute('/_authenticated/')({
-  component: HomePage,
+  component: FieldPage,
 })
