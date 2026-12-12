@@ -45,6 +45,9 @@ export function scrollSpan(span: number, deltaY: number, longest: number): numbe
  */
 export function spanAt(position: number, longest: number): number {
   const along = Math.min(1, Math.max(0, position))
+  // The ends exactly: a power of a float can land a hair short of `longest`, and then it isn't "Everything".
+  if (along >= 1) return longest
+  if (along <= 0) return MIN_SPAN
   return clamp(MIN_SPAN * (longest / MIN_SPAN) ** along, longest)
 }
 

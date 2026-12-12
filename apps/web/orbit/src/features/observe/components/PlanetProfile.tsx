@@ -55,9 +55,9 @@ export function PlanetProfile({
       )}
     >
       <nav className="pt-5 pb-4 md:pt-8">
-        <Link to="/explore" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 w-fit gap-1.5 text-muted-foreground')}>
+        <Link to="/explore" search={{ tab: 'people' }} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 w-fit gap-1.5 text-muted-foreground')}>
           <ArrowLeftIcon className="size-4" />
-          Explore
+          People
         </Link>
       </nav>
       {planet.isPending ? (

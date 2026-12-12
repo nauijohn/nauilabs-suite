@@ -9,7 +9,7 @@ export const LaunchContent = Schema.String.check(Schema.isTrimmed(), Schema.isMi
 export const NewLaunch = Schema.Struct({ content: LaunchContent })
 export type NewLaunch = typeof NewLaunch.Type
 
-/** How far back the Field looks. Zooming out widens it; there is no paging. */
+/** How far back the Field looks. Wider windows reach further back; there is no paging. */
 export const FieldWindow = Schema.Literals(["7d", "30d", "365d", "all"])
 export type FieldWindow = typeof FieldWindow.Type
 

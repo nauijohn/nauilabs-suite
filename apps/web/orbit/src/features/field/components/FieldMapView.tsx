@@ -59,15 +59,17 @@ export function FieldMapView({
   const spanTitle = useId()
 
   // The wheel over the map belongs to time. React's own wheel handler can't stop the page scrolling, so this listens directly.
-  const frame = useRef<HTMLDivElement>(null)
+  // The frame is held in state, not a ref: it goes away while "The map didn’t load" is up, and the one that comes back needs the listener too.
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const latest = useRef({ span, longest })
   useEffect(() => {
     latest.current = { span, longest }
   }, [span, longest])
   useEffect(() => {
-    const element = frame.current
-    if (!element) return
+    if (!frame) return
     const wheel = (event: WheelEvent) => {
+      // A pinch (which arrives as ctrl + wheel) and a sideways swipe are the browser's: zoom, and back.
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
       const next = scrollSpan(latest.current.span, event.deltaY, latest.current.longest)
       // At either end the span has nowhere to go: leave the wheel to the page.
       if (next === latest.current.span) return
@@ -75,9 +77,9 @@ export function FieldMapView({
       latest.current = { ...latest.current, span: next }
       setSpan(next)
     }
-    element.addEventListener('wheel', wheel, { passive: false })
-    return () => element.removeEventListener('wheel', wheel)
-  }, [])
+    frame.addEventListener('wheel', wheel, { passive: false })
+    return () => frame.removeEventListener('wheel', wheel)
+  }, [frame])
   // Asked once: the answer doesn't change, and asking makes a canvas.
   const [webgl] = useState(supportsWebGL)
   /** The 3D scene said it can no longer draw. The flat map takes over until the page is opened again. */
@@ -127,7 +129,7 @@ export function FieldMapView({
       aria-busy={loaded === null}
       className="grid min-h-0 grid-rows-[minmax(12rem,1fr)_auto] justify-items-center gap-3 overflow-y-auto overscroll-y-contain pt-3 pb-6"
     >
-      <div ref={frame} data-map-frame="" className="size-full min-h-0">
+      <div ref={setFrame} data-map-frame="" className="size-full min-h-0">
         {webgl && !lost ? (
           <MapBoundary fallback={<FieldMap {...map} />}>
             <Suspense

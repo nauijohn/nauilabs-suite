@@ -18,6 +18,9 @@ import { type Pointed, Scene } from './map3d/Scene'
 import { MapList } from './MapList'
 import { SatelliteCard } from './SatelliteCard'
 
+/** Where the three rings sit: the same for every span. */
+const RING_RADII = ringsFor(1).map((ring) => ring.r)
+
 const satelliteKey = (id: string) => `satellite:${id}`
 const launchKey = (id: string) => `launch:${id}`
 
@@ -95,7 +98,14 @@ export default function FieldMap3D({
     () => placed.map(({ launch, r }) => ({ key: launchKey(launch.id), point: launchPoint(launch.id, r) })),
     [placed],
   )
-  const rings = useMemo(() => ringsFor(span).map(({ r, label }) => ({ r: r * WORLD, label })), [span])
+  // The rings never move, only their labels change, and not on every notch of the wheel. Keyed by the labels, so the scene redraws them only when the words do.
+  const ringLabels = ringsFor(span)
+    .map((ring) => ring.label)
+    .join('\n')
+  const rings = useMemo(() => {
+    const labels = ringLabels.split('\n')
+    return RING_RADII.map((r, index) => ({ r: r * WORLD, label: labels[index] ?? '' }))
+  }, [ringLabels])
   const centre = useMemo(() => ({ tone: toneOf(planet.handle), seed: seedOf(planet.handle) }), [planet.handle])
 
   // Looked up each time, so a card whose satellite or launch has gone closes by itself.

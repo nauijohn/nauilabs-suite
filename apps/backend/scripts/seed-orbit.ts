@@ -3,19 +3,23 @@
  * resonances, so the Field, Explore and profiles have something to show.
  * Development only: never point it at a database that matters.
  *
- *   bun apps/backend/scripts/seed-orbit.ts --for <your-handle> [--backdate] [--dir <data folder>]
+ *   bun apps/backend/scripts/seed-orbit.ts --for <your-handle> [--backdate] [--reset] [--dir <data folder>]
  *
  * --for       The planet to build around: it gets satellites and launches spread over the past year.
  * --backdate  Also moves that planet's creation date 14 months back. Without it a new planet's map
  *             cannot reach further back than the planet is old, so the older launches stay hidden.
- * --dir       Where dev.sqlite and orbit.sqlite live (default: apps/backend/data).
+ *             It is not undone by --reset.
+ * --reset     First removes everything this script added, and anything real that hangs off it
+ *             (your echoes on seed launches, your orbits of seed people, their resonances on your launches).
+ * --dir       Where dev.sqlite and orbit.sqlite live (default: apps/backend/data). Both must exist.
  *
- * Everything it adds has an id starting with "seed-". Running it again removes those rows and
- * adds them afresh, dated from now; nothing else is touched (except the creation date, with --backdate).
- * The seed people can sign in with the password in SEED_PASSWORD, or a random one printed at the end.
+ * Everything it adds has an id starting with "seed-". Without --reset it only adds: rows that are
+ * already there are left as they are, so running it twice changes nothing and removes nothing.
+ * The seed people sign in with the password in SEED_PASSWORD, or a random one printed at the end.
  */
 import { Database } from "bun:sqlite"
 import { randomBytes } from "node:crypto"
+import { existsSync } from "node:fs"
 import { join, resolve } from "node:path"
 
 const arg = (name: string) => {
@@ -25,9 +29,17 @@ const arg = (name: string) => {
 const dir = resolve(arg("dir") ?? join(import.meta.dir, "../data"))
 const centreHandle = arg("for")
 const backdate = process.argv.includes("--backdate")
-if (!centreHandle) {
+const reset = process.argv.includes("--reset")
+if (!centreHandle || centreHandle.startsWith("--")) {
   console.error("Say which planet to build around: --for <handle>")
   process.exit(1)
+}
+for (const file of ["dev.sqlite", "orbit.sqlite"]) {
+  // Opening a missing file would quietly create an empty database.
+  if (!existsSync(join(dir, file))) {
+    console.error(`No ${file} in ${dir}. Start the backend once to create it, or pass --dir.`)
+    process.exit(1)
+  }
 }
 
 const HOUR = 3_600_000
@@ -165,82 +177,97 @@ if (!centre) {
   process.exit(1)
 }
 
-// Start clean: only rows this script made. Echoes before launches, for the foreign keys.
-orbit.transaction(() => {
-  orbit.exec("DELETE FROM resonances WHERE launch_id LIKE 'seed-%' OR planet_id LIKE 'seed-%'")
-  orbit.exec("DELETE FROM orbits WHERE satellite_id LIKE 'seed-%' OR planet_id LIKE 'seed-%'")
-  orbit.exec("DELETE FROM launches WHERE id LIKE 'seed-%' AND parent_id IS NOT NULL")
-  orbit.exec("DELETE FROM launches WHERE id LIKE 'seed-%'")
-  orbit.exec("DELETE FROM planets WHERE user_id LIKE 'seed-%'")
-})()
-users.exec("DELETE FROM users WHERE id LIKE 'seed-%'")
+if (reset) {
+  // Seed rows, and what hangs off them: the foreign keys don't cascade from launches or planets.
+  const seedLaunch = "(id LIKE 'seed-%' OR planet_id LIKE 'seed-%' OR parent_id LIKE 'seed-%' OR root_id LIKE 'seed-%' OR drifted_from_id LIKE 'seed-%')"
+  orbit.transaction(() => {
+    orbit.exec(`DELETE FROM resonances WHERE planet_id LIKE 'seed-%' OR launch_id IN (SELECT id FROM launches WHERE ${seedLaunch})`)
+    orbit.exec("DELETE FROM orbits WHERE satellite_id LIKE 'seed-%' OR planet_id LIKE 'seed-%'")
+    orbit.exec(`DELETE FROM launches WHERE parent_id IS NOT NULL AND ${seedLaunch}`)
+    orbit.exec(`DELETE FROM launches WHERE ${seedLaunch}`)
+    orbit.exec("DELETE FROM planets WHERE user_id LIKE 'seed-%'")
+  })()
+  users.exec("DELETE FROM users WHERE id LIKE 'seed-%'")
+}
 
-const taken = new Set(orbit.query<{ handle: string }, []>("SELECT lower(handle) AS handle FROM planets").all().map((row) => row.handle))
+const taken = new Set(
+  orbit
+    .query<{ handle: string }, []>("SELECT lower(handle) AS handle FROM planets WHERE user_id NOT LIKE 'seed-%'")
+    .all()
+    .map((row) => row.handle),
+)
 
 interface Person {
   readonly id: string
   readonly joined: number
 }
 const people: Array<Person> = []
-const addUser = users.prepare("INSERT INTO users (id, email, password_hash, email_verified_at, created_at) VALUES (?, ?, ?, ?, ?)")
-const addPlanet = orbit.prepare("INSERT INTO planets (user_id, handle, display_name, bio, created_at, deleted_at) VALUES (?, ?, ?, ?, ?, NULL)")
+const addUser = users.prepare("INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, created_at) VALUES (?, ?, ?, ?, ?)")
+const addPlanet = orbit.prepare("INSERT OR IGNORE INTO planets (user_id, handle, display_name, bio, created_at, deleted_at) VALUES (?, ?, ?, ?, ?, NULL)")
 const addOrbit = orbit.prepare("INSERT OR IGNORE INTO orbits (satellite_id, planet_id, created_at) VALUES (?, ?, ?)")
 const addLaunch = orbit.prepare(
-  "INSERT INTO launches (id, planet_id, content, parent_id, root_id, drifted_from_id, created_at, deleted_at) VALUES (?, ?, ?, ?, ?, NULL, ?, NULL)",
+  "INSERT OR IGNORE INTO launches (id, planet_id, content, parent_id, root_id, drifted_from_id, created_at, deleted_at) VALUES (?, ?, ?, ?, ?, NULL, ?, NULL)",
 )
 const addResonance = orbit.prepare("INSERT OR IGNORE INTO resonances (launch_id, planet_id, created_at) VALUES (?, ?, ?)")
 
+/** What was really added: a row that was already there is not counted. */
 const counts = { people: 0, orbits: 0, launches: 0, echoes: 0, resonances: 0 }
 
+// Who to add: decided first, so both databases get the same people. Someone real with the handle keeps it.
+const cast = PEOPLE.filter(([handle]) => !taken.has(handle)).map(([handle, name, bio]) => ({
+  id: `seed-${handle}`,
+  handle,
+  name,
+  bio,
+  // Joined some time in the last 13 months.
+  joined: between(20 * DAY, 400 * DAY),
+}))
+
+users.transaction(() => {
+  for (const person of cast) addUser.run(person.id, `${person.handle}@seed.orbit.test`, passwordHash, ago(person.joined), ago(person.joined))
+  // So the password printed below is the one that works, on a second run too.
+  users.prepare("UPDATE users SET password_hash = ? WHERE id LIKE 'seed-%'").run(passwordHash)
+})()
+
 orbit.transaction(() => {
-  for (const [handle, name, bio] of PEOPLE) {
-    // Someone real already has this handle: leave them be.
-    if (taken.has(handle)) continue
-    const id = `seed-${handle}`
-    // Joined some time in the last 13 months.
-    const joined = between(20 * DAY, 400 * DAY)
-    addUser.run(id, `${handle}@seed.orbit.test`, passwordHash, ago(joined), ago(joined))
-    addPlanet.run(id, handle, name, bio, ago(joined))
-    people.push({ id, joined })
-    counts.people++
+  for (const person of cast) {
+    counts.people += addPlanet.run(person.id, person.handle, person.name, person.bio, ago(person.joined)).changes
+    people.push({ id: person.id, joined: person.joined })
   }
 
   if (backdate) orbit.prepare("UPDATE planets SET created_at = ? WHERE user_id = ?").run(ago(425 * DAY), centre.user_id)
 
   // Two thirds of them orbit the centre planet, at some point after they joined.
   for (const person of people) {
-    if (random() < 0.67) {
-      addOrbit.run(person.id, centre.user_id, ago(between(HOUR, person.joined)))
-      counts.orbits++
-    }
+    if (random() < 0.67) counts.orbits += addOrbit.run(person.id, centre.user_id, ago(between(HOUR, person.joined))).changes
     // The centre orbits a few back, and everyone orbits a handful of others.
-    if (random() < 0.3) addOrbit.run(centre.user_id, person.id, ago(between(HOUR, person.joined)))
+    if (random() < 0.3) counts.orbits += addOrbit.run(centre.user_id, person.id, ago(between(HOUR, person.joined))).changes
     for (let i = 0; i < 4; i++) {
       const other = pick(people)
       if (other.id !== person.id) {
-        addOrbit.run(person.id, other.id, ago(between(HOUR, Math.min(person.joined, other.joined))))
-        counts.orbits++
+        counts.orbits += addOrbit.run(person.id, other.id, ago(between(HOUR, Math.min(person.joined, other.joined)))).changes
       }
     }
   }
 
   /** One launch, with the echoes and resonances its `pull` (0 quiet to 1 loud) earns it. */
   const launch = (id: string, author: string, content: string, age: number, pull: number) => {
-    addLaunch.run(id, author, content, null, null, ago(age))
-    counts.launches++
+    counts.launches += addLaunch.run(id, author, content, null, null, ago(age)).changes
     const echoes = Math.floor(pull * between(0, 7))
     // Start somewhere in the list and walk it, so one launch never gets the same echo twice.
     const first = Math.floor(random() * ECHOES.length)
     for (let i = 0; i < echoes; i++) {
       const echoer = pick(people)
-      // An echo comes after its launch.
-      addLaunch.run(`${id}-e${i}`, echoer.id, ECHOES[(first + i) % ECHOES.length]!, id, id, ago(age * between(0.05, 0.95)))
-      counts.echoes++
+      // An echo comes after its launch, and after the person echoing had a planet.
+      const at = Math.min(age, echoer.joined) * between(0.05, 0.95)
+      counts.echoes += addLaunch.run(`${id}-e${i}`, echoer.id, ECHOES[(first + i) % ECHOES.length]!, id, id, ago(at)).changes
     }
     const resonances = Math.floor(pull * between(0, people.length))
     for (let i = 0; i < resonances; i++) {
-      addResonance.run(id, pick(people).id, ago(age * between(0.05, 0.95)))
-      counts.resonances++
+      const fan = pick(people)
+      // Nobody resonates with their own launch.
+      if (fan.id === author) continue
+      counts.resonances += addResonance.run(id, fan.id, ago(Math.min(age, fan.joined) * between(0.05, 0.95))).changes
     }
   }
 
@@ -257,7 +284,8 @@ orbit.transaction(() => {
   // The centre planet: its launches spread from a year ago to an hour ago, so every span has some.
   CENTRE_LAUNCHES.forEach((content, index) => {
     const along = index / (CENTRE_LAUNCHES.length - 1)
-    const age = Math.max(HOUR, 380 * DAY * (1 - along) ** 2.2 * between(0.85, 1.15))
+    // Never older than a backdated planet (425 days), or the map could not reach it.
+    const age = Math.min(415 * DAY, Math.max(HOUR, 380 * DAY * (1 - along) ** 2.2 * between(0.85, 1.15)))
     launch(`seed-c${index}`, centre.user_id, content, age, between(0.2, 1))
   })
 })()
@@ -266,6 +294,6 @@ users.close()
 orbit.close()
 
 console.log(`Seeded ${dir} around @${centre.handle}:`)
-console.log(`  ${counts.people} people, ${counts.orbits} orbits, ${counts.launches} launches, ${counts.echoes} echoes, ${counts.resonances} resonances`)
+console.log(`  added ${counts.people} people, ${counts.orbits} orbits, ${counts.launches} launches, ${counts.echoes} echoes, ${counts.resonances} resonances`)
 if (backdate) console.log(`  @${centre.handle}'s planet now dates from 14 months ago`)
 console.log(`  Seed people sign in as <handle>@seed.orbit.test with the password: ${password}`)

@@ -56,6 +56,14 @@ describe('spanAt and positionOf: the slider', () => {
     expect(spanAt(1, longest)).toBe(longest)
   })
 
+  it('lands exactly on the ends, whatever the planet’s age (powers of floats fall a hair short)', () => {
+    for (const awkward of [50409913461, 34560000123, 9876543210, 400 * DAY_MS + 7]) {
+      expect(spanAt(1, awkward)).toBe(awkward)
+      expect(spanLabel(spanAt(1, awkward), awkward)).toBe('Everything')
+      expect(spanAt(0, awkward)).toBe(MIN_SPAN)
+    }
+  })
+
   it('gives the short spans room: half way along a year is weeks, not six months', () => {
     expect(spanAt(0.5, longest)).toBeLessThan(30 * DAY_MS)
   })

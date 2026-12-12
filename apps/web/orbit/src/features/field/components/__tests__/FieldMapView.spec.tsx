@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import type { ComponentProps, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,7 +40,7 @@ const me: Planet = {
 
 function renderView(props: Partial<ComponentProps<typeof FieldMapView>> = {}) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <FieldMapView planet={me} mine onOpenLaunch={() => {}} {...props} />
     </QueryClientProvider>,
   )
@@ -150,6 +151,28 @@ describe('FieldMapView: scrolling through time', () => {
     fireEvent.wheel(map, { deltaY: -100_000 })
     await waitFor(() => expect(screen.getByText('Last day')).toBeTruthy())
     expect(fireEvent.wheel(map, { deltaY: -100 })).toBe(true)
+  })
+
+  it('still answers the wheel after the map failed to load and was tried again', async () => {
+    // A 404 is not retried, so the failure shows at once.
+    const response = { status: 404, data: {}, headers: {}, statusText: '', config: { headers: new AxiosHeaders() } } as AxiosResponse
+    vi.mocked(orbitApi.get).mockRejectedValue(new AxiosError('failed', undefined, undefined, undefined, response))
+    const { container } = renderView()
+    expect(await screen.findByText('The map didn’t load')).toBeTruthy()
+    serveLaunches([launched('recent', 2), launched('older', 20)])
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+    fireEvent.wheel(container.querySelector('[data-map-frame]')!, { deltaY: 1800 })
+    await waitFor(() => expect(shown(container)).toEqual(['recent', 'older']))
+  })
+
+  it('leaves a pinch (ctrl + wheel) and a sideways swipe to the browser', async () => {
+    const { container } = renderView()
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+    const map = container.querySelector('[data-map-frame]')!
+    expect(fireEvent.wheel(map, { deltaY: 300, ctrlKey: true })).toBe(true)
+    expect(fireEvent.wheel(map, { deltaY: 20, deltaX: 300 })).toBe(true)
+    expect(screen.getByText('Last 7 days')).toBeTruthy()
   })
 
   it('has a slider for the same thing, named for what it changes', async () => {

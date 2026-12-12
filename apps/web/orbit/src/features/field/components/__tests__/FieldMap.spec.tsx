@@ -59,7 +59,7 @@ const renderMap = (props: Partial<ComponentProps<typeof FieldMap>> = {}) => {
 }
 
 describe('FieldMap, the scene', () => {
-  it('draws every satellite, and every launch inside the window', () => {
+  it('draws every satellite, and every launch inside the span', () => {
     const { container } = renderMap({ launches: [launch('new', ago(DAY_MS)), launch('old', ago(9 * DAY_MS))] })
     expect([...container.querySelectorAll('[data-satellite]')].map((el) => el.getAttribute('data-satellite'))).toEqual(['ana', 'ben'])
     expect([...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))).toEqual(['new'])

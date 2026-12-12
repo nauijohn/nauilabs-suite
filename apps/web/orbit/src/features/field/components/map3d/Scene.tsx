@@ -367,13 +367,13 @@ const VIEW_ASPECT = 1.3
 /**
  * Stands the camera far enough back that the outer ring fits, whatever shape
  * the map is: a tall, narrow phone needs more distance than a wide window.
- * When the map changes shape it moves by the difference, keeping your zoom.
+ * When the map changes shape it moves by the difference.
  */
 function Framing() {
   const camera = useThree((state) => state.camera)
   const invalidate = useThree((state) => state.invalidate)
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height))
-  /** How much further back this shape needed last time, so a resize keeps whatever zoom you chose. */
+  /** How much further back this shape needed last time, so a resize moves the camera by the difference. */
   const fitted = useRef<number | null>(null)
   useEffect(() => {
     const fit = Math.max(1, VIEW_ASPECT / aspect)
