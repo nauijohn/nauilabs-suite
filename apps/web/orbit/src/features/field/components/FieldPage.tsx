@@ -105,7 +105,7 @@ export function FieldPage({
             </div>
           ) : (
             field.data.map((launch) => (
-              <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch)} mine={launch.planetId === user.id} />
+              <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch)} mine={launch.planetId === user.id} you={you} />
             ))
           )}
         </div>

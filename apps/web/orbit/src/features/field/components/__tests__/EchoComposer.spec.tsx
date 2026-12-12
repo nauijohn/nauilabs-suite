@@ -17,6 +17,8 @@ const echo = {
   resonatedByMe: false,
   echoes: 0,
   topEchoes: [],
+  echoers: [],
+  echoerCount: 0,
   planet: { handle: 'imani', displayName: 'Imani' },
   createdAt: '2026-12-12T00:00:00.000Z',
 }

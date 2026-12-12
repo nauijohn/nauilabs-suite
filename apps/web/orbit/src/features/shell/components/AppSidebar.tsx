@@ -123,7 +123,7 @@ export function AppSidebar({ you }: { you: You }) {
               align="start"
               trigger={<SidebarMenuButton size="lg" aria-label={`Account: ${you.name}`} className={cn('gap-2.5', EASE)} />}
             >
-              <Monogram size="sm" initials={you.initials} className="group-data-[collapsible=icon]:mx-auto" />
+              <Monogram size="sm" tone={you.tone} initials={you.initials} className="group-data-[collapsible=icon]:mx-auto" />
               <span className={cn('grid min-w-0 flex-1 leading-tight', LABEL)}>
                 <span className="truncate font-semibold">{you.name}</span>
                 <span className="truncate font-mono text-xs text-muted-foreground">{you.handle}</span>

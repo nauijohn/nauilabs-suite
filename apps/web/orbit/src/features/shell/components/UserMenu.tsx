@@ -17,6 +17,8 @@ export interface You {
   readonly name: string
   readonly handle: string
   readonly initials: string
+  /** Your monogram's colour (see lib/author toneOf). */
+  readonly tone: number
   readonly email: string
 }
 

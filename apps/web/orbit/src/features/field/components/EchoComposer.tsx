@@ -17,7 +17,7 @@ type Props =
   /** At the foot of a conversation: your monogram, room to write, a count. */
   | { launchId: string; variant?: 'full'; you: AuthorLabel }
   /** Under a launch in the Field: one line; the Echo button appears once you type. */
-  | { launchId: string; variant: 'inline' }
+  | { launchId: string; variant: 'inline'; you?: AuthorLabel; label?: string }
 
 /** Echo back. The draft is local UI state; the thread and preview update once the server accepts it. */
 export function EchoComposer(props: Props) {
@@ -82,8 +82,14 @@ export function EchoComposer(props: Props) {
   if (inline) {
     const typing = draft.length > 0
     return (
-      <form noValidate onSubmit={submit} aria-label="Add an echo" className="grid gap-1.5">
-        <div className="flex items-center gap-2">
+      <form
+        noValidate
+        onSubmit={submit}
+        aria-label={props.label ? `Echo ${props.label}’s launch` : 'Add an echo'}
+        className="grid gap-1.5"
+      >
+        <div className="flex items-center gap-3">
+          {props.you && <Monogram size="sm" tone={props.you.tone} initials={props.you.initials} />}
           <label htmlFor={`${id}-draft`} className="sr-only">
             Add an echo
           </label>
@@ -96,7 +102,7 @@ export function EchoComposer(props: Props) {
             onChange={(e) => change(e.target.value)}
             aria-invalid={error !== null}
             aria-describedby={typing || error ? describedBy : undefined}
-            className="h-9 rounded-none border-0 bg-transparent px-0 text-[0.9375rem] shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-[0.9375rem] dark:bg-transparent"
+            className="h-9 rounded-full border-0 bg-glass-field px-3.5 text-[0.9375rem] shadow-none ring-1 ring-glass-line focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-destructive md:text-[0.9375rem] dark:bg-glass-field"
           />
           {typing && count}
           {typing && send}
@@ -108,7 +114,7 @@ export function EchoComposer(props: Props) {
 
   return (
     <form noValidate onSubmit={submit} aria-label="Echo back" className="glass grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl p-3">
-      <Monogram size="sm" initials={props.you.initials} />
+      <Monogram size="sm" tone={props.you.tone} initials={props.you.initials} />
       <div className="grid gap-2">
         <label htmlFor={`${id}-draft`} className="sr-only">
           Echo back
