@@ -3,6 +3,7 @@ import { Config, Layer } from "effect"
 import { HttpRouter } from "effect/http"
 import { ApiLive, appServices } from "./app.ts"
 import { DbLive } from "./db.ts"
+import { OrbitDbLive } from "./modules/orbit/db.ts"
 import { AccessTokens } from "./platform/auth/services/jwt.ts"
 import { Password } from "./platform/auth/services/password.ts"
 import { AppConfig } from "./platform/config.ts"
@@ -12,7 +13,7 @@ const ServerLive = BunHttpServer.layerConfig({
   port: Config.Port("PORT").pipe(Config.withDefault(3000)),
 })
 
-const ServicesLive = appServices(Layer.mergeAll(DbLive, AccessTokens.layer, Password.layer, AppConfig.layer))
+const ServicesLive = appServices(Layer.mergeAll(DbLive, OrbitDbLive, AccessTokens.layer, Password.layer, AppConfig.layer))
 
 const AppLive = HttpRouter.serve(ApiLive).pipe(Layer.provide(ServicesLive), Layer.provide(ServerLive))
 

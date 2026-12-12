@@ -1,5 +1,6 @@
 import { Layer } from "effect"
 import type { SqlClient } from "effect/sql/SqlClient"
+import type { OrbitSql } from "./modules/orbit/db.ts"
 import type { AccessTokens } from "./platform/auth/services/jwt.ts"
 import type { Password } from "./platform/auth/services/password.ts"
 import { RefreshTokens } from "./platform/auth/services/refresh-tokens.ts"
@@ -48,5 +49,5 @@ export const ApiLive = Layer.mergeAll(
  * Handlers yield services per request, so they must be provided here (to the
  * whole app), not with Layer.provide on a handlers layer.
  */
-export const appServices = <E, R>(infra: Layer.Layer<SqlClient | AccessTokens | Password | AppConfig, E, R>) =>
+export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | AccessTokens | Password | AppConfig, E, R>) =>
   Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Posts.layerMemory).pipe(Layer.provideMerge(infra))
