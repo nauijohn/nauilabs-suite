@@ -1,0 +1,59 @@
+# Orbit terminology
+
+Orbit by NauiLabs names its things after space: things launched into a
+gravitational field, and the waves they send back. Use these words in everything people see: labels,
+buttons, counts, empty states, notifications, emails.
+
+**Where the words apply in code:**
+
+- **Web app (`apps/web/orbit`)**: files, components, types and service
+  functions use the Orbit terms too, so the code matches the screen:
+  `LaunchCard`, `LaunchComposer`, `launches.service.ts`, `getField()`,
+  `createLaunch()`, the `Launch` type.
+- **API, backend, contracts and database** keep the generic names (`posts`,
+  `replies`, `likes`, `follows`, `messages`). They are the wire contract, and
+  user-facing wording can change without breaking clients. The web app's
+  services are where the two meet: `createLaunch()` calls `POST /posts`.
+
+## Content
+
+| Generic              | Orbit term    | Verb / action           | In use                                   | Status  |
+| -------------------- | ------------- | ----------------------- | ---------------------------------------- | ------- |
+| Home feed            | **Field**     |                         | "Field", "3 new launches in your Field"  | Built   |
+| Post                 | **Launch**    | Launch                  | "Imani launched", "her latest launch"    | Built   |
+| Like                 | **Resonate**  | Resonate                | "31 resonances"                          | Built   |
+| Comment              | **Echo**      | Echo                    | "Echo this launch", "12 echoes"          | Planned |
+| Reply (to a comment) | **Ripple**    | Ripple                  | "an echo with 4 ripples"                 | Planned |
+| Branch (side topic)  | **Drift**     | Drift                   | "Priya drifted this conversation"        | Planned |
+| Share / repost       | **Amplify**   | Amplify                 | "Amplified by June"                      | Planned |
+
+A launch goes out, an echo comes back from it, a ripple answers the echo:
+each layer is smaller than the one before. A drift is a conversation that moves
+somewhere else and gets its own space (this replaced Tangent's "tangent").
+
+## People
+
+| Generic                  | Orbit term       | In use                                | Status   |
+| ------------------------ | ---------------- | ------------------------------------- | -------- |
+| Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Proposed |
+| Following (you follow)   | **Orbiting**     | "You're orbiting 48 people"           | Proposed |
+| Mutual follow            | **Binary**       | "You and Dov are a binary"            | Proposed |
+| Follow / unfollow        | **Orbit** / **Leave orbit** | button labels              | Proposed |
+
+The model is one-way following (no friend requests); mutual follows are
+named, not approved.
+
+## Messages
+
+| Generic        | Orbit term | In use                                  | Status   |
+| -------------- | ---------- | --------------------------------------- | -------- |
+| Direct message | **Beam**   | "Beam Imani", "3 new beams", inbox "Beams" | Proposed |
+
+A launch goes out to the whole Field; a beam is aimed at one person.
+
+## Not used
+
+- **Tangent**, **Derivatives**, **Derive**, **Integrate**: the old Tangent vocabulary.
+- **Orbit** for a post or a feed: it's the product name. As a verb it means follow.
+- **Signal**: the first pick for a post, replaced by Launch.
+- Celestial-body names for content (planet, moon, comet): charming, but "reply to this moon" doesn't survive daily use.

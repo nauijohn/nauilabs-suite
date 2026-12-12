@@ -10,7 +10,7 @@ import { Api } from "./api.ts"
 import { ItemsHandlersLive } from "./modules/app1/items/handlers/index.ts"
 import { Items } from "./modules/app1/items/services/items.ts"
 import { HealthHandlersLive } from "./modules/health/handlers/index.ts"
-import { PostsHandlersLive } from "./modules/orbit/posts/handlers/index.ts"
+import { PostsHandlersLive, PostWritesHandlersLive } from "./modules/orbit/posts/handlers/index.ts"
 import { Posts } from "./modules/orbit/posts/services/posts.ts"
 import { AuthHandlersLive } from "./platform/auth/handlers/index.ts"
 import { UsersHandlersLive } from "./platform/users/handlers/index.ts"
@@ -29,6 +29,7 @@ const HandlersLive = Layer.mergeAll(
   HealthHandlersLive,
   ItemsHandlersLive,
   PostsHandlersLive,
+  PostWritesHandlersLive,
   AuthHandlersLive,
   UsersHandlersLive,
 )
