@@ -23,8 +23,8 @@ export interface You {
 }
 
 /**
- * The account menu. The caller supplies the element that opens it (a sidebar
- * row on wide screens, a monogram button on phones) and where the menu sits.
+ * The account menu. The caller supplies the element that opens it (the
+ * button at the end of the top bar) and where the menu sits.
  */
 export function UserMenu({
   you,

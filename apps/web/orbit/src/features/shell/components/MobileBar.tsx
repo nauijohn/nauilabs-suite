@@ -8,7 +8,7 @@ import { DESTINATIONS, focusComposer, isHere } from './navigation'
 const item =
   'h-13 flex-col gap-1 rounded-md px-0 text-[0.6875rem] font-semibold text-muted-foreground [&_svg:not([class*=size-])]:size-[1.125rem]'
 
-/** Phones: the same destinations as the sidebar, as a glass bar under the thumb. */
+/** Phones: the same destinations as the top bar's tabs, as a glass bar under the thumb. */
 export function MobileBar() {
   const pathname = useLocation({ select: (location) => location.pathname })
 

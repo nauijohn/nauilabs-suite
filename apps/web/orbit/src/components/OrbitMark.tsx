@@ -10,7 +10,7 @@ export function OrbitMark({
   byline = false,
 }: {
   className?: string
-  /** For places that sometimes show the glyph alone, like a collapsed sidebar. */
+  /** For places that sometimes show the glyph alone, where there is no room for the word. */
   wordmarkClassName?: string
   byline?: boolean
 }) {
