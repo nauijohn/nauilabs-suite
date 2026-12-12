@@ -4,7 +4,7 @@ import { Unauthorized } from "../../../platform/auth/contracts/errors.ts"
 import { Authentication } from "../../../platform/auth/security.ts"
 import { PlanetRequired } from "../planets/contracts/errors.ts"
 import { OptionalAuthentication } from "../viewer.ts"
-import { NotYourLaunch, LaunchNotFound } from "./contracts/errors.ts"
+import { EchoTargetInvalid, LaunchNotFound, NotYourLaunch } from "./contracts/errors.ts"
 import { FieldWindow, NewLaunch } from "./contracts/requests.ts"
 import { Launch } from "./contracts/responses.ts"
 
@@ -20,6 +20,11 @@ export class LaunchesGroup extends HttpApiGroup.make("orbitLaunches")
       success: Launch,
       error: LaunchNotFound,
     }),
+    HttpApiEndpoint.get("echoes", "/launches/:id/echoes", {
+      params: { id: Schema.String },
+      success: Schema.Array(Launch),
+      error: LaunchNotFound,
+    }),
   )
   .middleware(OptionalAuthentication) {}
 
@@ -30,6 +35,12 @@ export class LaunchWritesGroup extends HttpApiGroup.make("orbitLaunchWrites")
       payload: NewLaunch,
       success: Launch.pipe(HttpApiSchema.status(201)),
       error: [PlanetRequired, Unauthorized],
+    }),
+    HttpApiEndpoint.post("echo", "/launches/:id/echoes", {
+      params: { id: Schema.String },
+      payload: NewLaunch,
+      success: Launch.pipe(HttpApiSchema.status(201)),
+      error: [LaunchNotFound, EchoTargetInvalid, PlanetRequired, Unauthorized],
     }),
     HttpApiEndpoint.post("resonate", "/launches/:id/resonance", {
       params: { id: Schema.String },

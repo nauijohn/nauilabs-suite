@@ -8,14 +8,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@nauilabs/ui/components/alert-dialog'
-import { Button } from '@nauilabs/ui/components/button'
+import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@nauilabs/ui/components/dropdown-menu'
+import { useIsMobile } from '@nauilabs/ui/hooks/use-mobile'
+import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { EllipsisIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -24,13 +27,39 @@ import { relativeTime } from '#lib/relative-time'
 import { deleteLaunch, type Launch, resonate, unresonate } from '#services/launches.service'
 
 import type { AuthorLabel } from '#lib/author'
+import { echoCount } from '../lib/echoes'
 import { writeFailure } from '../lib/messages'
 
 /**
- * One launch in the Field. Actions are words, not a row of icons. Resonate is
- * a toggle; your own launches also get Delete, behind a menu and a confirm.
+ * Where the card is shown:
+ * - `field`: in the Field, with "Echo N" opening the conversation.
+ * - `thread`: at the top of its own conversation, with the echo count in words.
+ * - `echo`: an echo inside a conversation; compact, and it can't be echoed.
  */
-export function LaunchCard({ launch, author, mine }: { launch: Launch; author: AuthorLabel; mine: boolean }) {
+export type LaunchCardVariant = 'field' | 'thread' | 'echo'
+
+/**
+ * One launch (or echo). Actions are words, not a row of icons. Resonate is a
+ * toggle; your own also get Delete, behind a menu and a confirm. In the Field,
+ * "Echo" opens the conversation in the side panel, or its page on phones.
+ */
+export function LaunchCard({
+  launch,
+  author,
+  mine,
+  variant = 'field',
+  onDeleted,
+}: {
+  launch: Launch
+  author: AuthorLabel
+  mine: boolean
+  variant?: LaunchCardVariant
+  /** Called once a delete succeeds, so a panel or page showing it can close. */
+  onDeleted?: () => void
+}) {
+  const isMobile = useIsMobile()
+  const isEcho = variant === 'echo'
+  const noun = isEcho ? 'echo' : 'launch'
   const like = useMutation(resonate())
   const unlike = useMutation(unresonate())
   const remove = useMutation(deleteLaunch())
@@ -42,12 +71,18 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
     <article
       id={`launch-${launch.id}`}
       aria-labelledby={`launch-${launch.id}-author`}
-      className="glass-soft grid scroll-mt-6 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl p-4 transition-colors hover:bg-glass-field sm:p-5"
+      className={cn(
+        'grid scroll-mt-6 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl',
+        isEcho ? 'gap-x-3 p-3' : 'glass-soft p-4 transition-colors hover:bg-glass-field sm:p-5',
+      )}
     >
-      <Monogram initials={author.initials} />
+      <Monogram size={isEcho ? 'sm' : undefined} initials={author.initials} />
       <div className="grid min-w-0 gap-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span id={`launch-${launch.id}-author`} className="font-display text-lg font-semibold tracking-[-0.01em]">
+          <span
+            id={`launch-${launch.id}-author`}
+            className={cn('font-display font-semibold tracking-[-0.01em]', isEcho ? 'text-base' : 'text-lg')}
+          >
             {author.name}
           </span>
           <span className="font-mono text-xs text-muted-foreground">{author.handle}</span>
@@ -60,7 +95,7 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
           {mine && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label="Launch options"
+                aria-label={isEcho ? 'Echo options' : 'Launch options'}
                 className="ml-auto inline-flex size-9 items-center justify-center self-center rounded-md text-muted-foreground hover:bg-glass-hover hover:text-foreground"
               >
                 <EllipsisIcon className="size-4" />
@@ -73,7 +108,14 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
             </DropdownMenu>
           )}
         </div>
-        <p className="max-w-[60ch] text-base leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{launch.content}</p>
+        <p
+          className={cn(
+            'max-w-[60ch] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]',
+            isEcho ? 'text-[0.9375rem]' : 'text-base',
+          )}
+        >
+          {launch.content}
+        </p>
         <div className="flex flex-wrap items-center gap-1">
           <Button
             variant="ghost"
@@ -87,6 +129,19 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
               {launch.resonances}
             </span>
           </Button>
+          {variant === 'field' &&
+            (isMobile ? (
+              <Link to="/launches/$launchId" params={{ launchId: launch.id }} className={echoLinkClass}>
+                Echo
+                <EchoNumber count={launch.echoes} />
+              </Link>
+            ) : (
+              <Link to="/" search={(prev) => ({ ...prev, launch: launch.id })} className={echoLinkClass}>
+                Echo
+                <EchoNumber count={launch.echoes} />
+              </Link>
+            ))}
+          {variant === 'thread' && <span className="ml-2 text-sm text-muted-foreground">{echoCount(launch.echoes)}</span>}
           {failed && (
             <span role="alert" className="text-sm text-destructive">
               {writeFailure(failed)}
@@ -98,15 +153,22 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this launch?</AlertDialogTitle>
-            <AlertDialogDescription>It disappears from the Field for everyone.</AlertDialogDescription>
+            <AlertDialogTitle>Delete this {noun}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {isEcho ? 'It disappears from the conversation for everyone.' : 'It disappears from the Field for everyone.'}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={remove.isPending}
-              onClick={() => remove.mutate(launch.id, { onSettled: () => setConfirming(false) })}
+              onClick={() =>
+                remove.mutate(launch, {
+                  onSuccess: () => onDeleted?.(),
+                  onSettled: () => setConfirming(false),
+                })
+              }
             >
               Delete
             </AlertDialogAction>
@@ -114,5 +176,18 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
         </AlertDialogContent>
       </AlertDialog>
     </article>
+  )
+}
+
+const echoLinkClass = cn(
+  buttonVariants({ variant: 'ghost' }),
+  '-mb-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground dark:hover:bg-glass-hover',
+)
+
+function EchoNumber({ count }: { count: number }) {
+  return (
+    <span className="font-mono text-xs tabular-nums" aria-label={`${count} so far`}>
+      {count}
+    </span>
   )
 }

@@ -2,7 +2,7 @@ import { Context, DateTime, Effect, Layer, Option, Schema } from "effect"
 import { SqlClient } from "effect/sql/SqlClient"
 import type { Fragment } from "effect/sql/Statement"
 import { withOrbitSql } from "../../db.ts"
-import { NotYourLaunch, LaunchNotFound } from "../contracts/errors.ts"
+import { EchoTargetInvalid, LaunchNotFound, NotYourLaunch } from "../contracts/errors.ts"
 import type { FieldWindow, NewLaunch } from "../contracts/requests.ts"
 import type { Launch } from "../contracts/responses.ts"
 import { LaunchRow } from "../models/launch.ts"
@@ -14,8 +14,10 @@ const WINDOW_DAYS: Record<Exclude<FieldWindow, "all">, number> = { "7d": 7, "30d
 const LaunchQueryRow = Schema.Struct({
   id: Schema.String,
   planetId: Schema.String,
+  parentId: Schema.NullOr(Schema.String),
   content: Schema.String,
   createdAt: Schema.String,
+  echoes: Schema.Number,
   planetHandle: Schema.String,
   planetDisplayName: Schema.String,
   resonances: Schema.Number,
@@ -26,8 +28,10 @@ const decodeRows = Schema.decodeUnknownEffect(Schema.Array(LaunchQueryRow))
 const toLaunch = (row: typeof LaunchQueryRow.Type): Launch => ({
   id: row.id,
   planetId: row.planetId,
+  parentId: row.parentId,
   content: row.content,
   createdAt: row.createdAt,
+  echoes: row.echoes,
   resonances: row.resonances,
   resonatedByMe: row.resonatedByMe === 1,
   planet: { handle: row.planetHandle, displayName: row.planetDisplayName },
@@ -50,6 +54,14 @@ export class Launches extends Context.Service<
     readonly unresonate: (id: string, userId: string) => Effect.Effect<Option.Option<Launch>>
     /** Soft-delete; only the author may. */
     readonly remove: (id: string, userId: string) => Effect.Effect<void, LaunchNotFound | NotYourLaunch>
+    /** A launch's echoes, oldest first. None if it isn't a live top-level launch. */
+    readonly echoes: (id: string, viewer: Option.Option<string>) => Effect.Effect<Option.Option<ReadonlyArray<Launch>>>
+    /** Echo a live top-level launch. Echoing an echo is refused until ripples exist. */
+    readonly echo: (
+      id: string,
+      planetId: string,
+      input: NewLaunch,
+    ) => Effect.Effect<Launch, LaunchNotFound | EchoTargetInvalid>
   }
 >()("orbit/Launches") {
   static readonly layer = withOrbitSql(
@@ -58,15 +70,19 @@ export class Launches extends Context.Service<
       Effect.gen(function* () {
         const sql = yield* SqlClient
 
+        // Deleting a launch hides its whole thread: an echo is live only while its launch is.
+        const liveThread = sql`(p.root_id IS NULL OR EXISTS (SELECT 1 FROM launches r WHERE r.id = p.root_id AND r.deleted_at IS NULL))`
+
         const select = (viewer: Option.Option<string>, where: Fragment) =>
           sql`
-            SELECT p.id, p.planet_id, p.content, p.created_at,
+            SELECT p.id, p.planet_id, p.parent_id, p.content, p.created_at,
               pr.handle AS planet_handle, pr.display_name AS planet_display_name,
+              (SELECT COUNT(*) FROM launches e WHERE e.parent_id = p.id AND e.deleted_at IS NULL) AS echoes,
               (SELECT COUNT(*) FROM resonances l WHERE l.launch_id = p.id) AS resonances,
               EXISTS (SELECT 1 FROM resonances l WHERE l.launch_id = p.id AND l.planet_id = ${Option.getOrElse(viewer, () => "")}) AS resonated_by_me
             FROM launches p
             JOIN planets pr ON pr.user_id = p.planet_id
-            WHERE p.deleted_at IS NULL AND ${where}
+            WHERE p.deleted_at IS NULL AND ${liveThread} AND ${where}
             ORDER BY p.created_at ASC`.pipe(
             Effect.flatMap(decodeRows),
             Effect.map((rows) => rows.map(toLaunch)),
@@ -76,9 +92,11 @@ export class Launches extends Context.Service<
         const findById = (id: string, viewer: Option.Option<string>) =>
           select(viewer, sql`p.id = ${id}`).pipe(Effect.map((rows) => Option.fromNullishOr(rows[0])))
 
-        /** True if the launch exists and isn't deleted. */
+        /** The launch (or echo) if it exists and isn't deleted, nor in a deleted thread. */
         const live = (id: string) =>
-          sql<{ planetId: string }>`SELECT planet_id FROM launches WHERE id = ${id} AND deleted_at IS NULL`.pipe(
+          sql<{ planetId: string; parentId: string | null }>`
+            SELECT p.planet_id, p.parent_id FROM launches p
+            WHERE p.id = ${id} AND p.deleted_at IS NULL AND ${liveThread}`.pipe(
             Effect.map((rows) => Option.fromNullishOr(rows[0])),
             Effect.orDie,
           )
@@ -122,6 +140,22 @@ export class Launches extends Context.Service<
             if (found.value.planetId !== userId) return yield* new NotYourLaunch({ id })
             const at = yield* now
             yield* sql`UPDATE launches SET deleted_at = ${at} WHERE id = ${id}`.pipe(Effect.orDie)
+          }),
+          echoes: Effect.fn("Launches.echoes")(function* (id, viewer) {
+            const target = yield* live(id)
+            if (Option.isNone(target) || target.value.parentId !== null) return Option.none()
+            return Option.some(yield* select(viewer, sql`p.parent_id = ${id}`))
+          }),
+          echo: Effect.fn("Launches.echo")(function* (id, planetId, input) {
+            const target = yield* live(id)
+            if (Option.isNone(target)) return yield* new LaunchNotFound({ id })
+            if (target.value.parentId !== null) return yield* new EchoTargetInvalid({ id })
+            const row = yield* LaunchRow.insert
+              .makeEffect({ planetId, content: input.content, parentId: id, rootId: id, driftedFromId: null, deletedAt: null })
+              .pipe(Effect.orDie)
+            const encoded = yield* Schema.encodeEffect(LaunchRow.insert)(row).pipe(Effect.orDie)
+            yield* sql`INSERT INTO launches ${sql.insert(encoded)}`.pipe(Effect.orDie)
+            return Option.getOrThrow(yield* findById(row.id, Option.some(planetId)))
           }),
         })
       }),

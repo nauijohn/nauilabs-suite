@@ -15,13 +15,25 @@ import { emptyField, nextWiderWindow, parseZoom, ZOOM_LEVELS } from '../lib/zoom
 import { LaunchComposer } from './LaunchComposer'
 import { FieldPanel } from './FieldPanel'
 import { LaunchCard } from './LaunchCard'
+import { LaunchSheet } from './LaunchSheet'
 
 /**
  * Field: Orbit's home feed, the pull of the people and conversations around
  * you. It shows one window of time (7 days by default); zooming out is how you
  * see older launches, so there is no endless scroll.
  */
-export function FieldPage({ zoom: rawZoom, onZoom }: { zoom: string | undefined; onZoom: (zoom: FieldWindow) => void }) {
+export function FieldPage({
+  zoom: rawZoom,
+  onZoom,
+  launch,
+  onCloseLaunch,
+}: {
+  zoom: string | undefined
+  onZoom: (zoom: FieldWindow) => void
+  /** The launch whose conversation is open in the side panel, if any. */
+  launch: string | undefined
+  onCloseLaunch: () => void
+}) {
   const zoom = parseZoom(rawZoom)
   // The _authenticated route has already loaded both, so these don't suspend.
   const { data: user } = useSuspenseQuery(getSession())
@@ -105,6 +117,8 @@ export function FieldPage({ zoom: rawZoom, onZoom }: { zoom: string | undefined;
       >
         <FieldPanel launches={field.data} />
       </aside>
+
+      <LaunchSheet launchId={launch} onClose={onCloseLaunch} />
     </div>
   )
 }

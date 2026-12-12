@@ -133,10 +133,11 @@ export function problemType(error: unknown): string | null {
 - **Field and screen errors:** map problem types (`…/email-taken`, `…/invalid-credentials`, `…/rate-limited`) to messages in `features/<domain>/lib/`. A 400 from schema validation names the field that failed.
 - **Orbit problem types the app branches on:**
   - `…/planet-not-found` (404): `GET /planets/me` for an account with no planet yet. `getMyPlanet()` turns it into `null`, and the `_authenticated` guard sends you to `/setup`.
-  - `…/planet-required` (403): a write (launch, resonate, delete) from an account with no planet.
+  - `…/planet-required` (403): a write (launch, echo, resonate, delete) from an account with no planet.
   - `…/handle-taken` (409): someone already has that handle. It's shown on the handle field ("That handle is taken. Try another.").
-  - `…/launch-not-found` (404): the launch doesn't exist or was deleted.
-  - `…/not-your-launch` (403): deleting someone else's launch. The UI only offers Delete on your own launches, so this means a stale screen.
+  - `…/launch-not-found` (404): the launch doesn't exist or was deleted. A thread answers this too once its launch is deleted ("This launch is gone").
+  - `…/echo-target-invalid` (409): echoing an echo. Only launches can be echoed until ripples exist; the UI never offers it.
+  - `…/not-your-launch` (403): deleting someone else's launch or echo. The UI only offers Delete on your own launches, so this means a stale screen.
 - **Rate limits:** a 429 carries a `Retry-After` header. Show the wait time, and don't retry automatically.
 - **Network errors:** no `response` at all means the API couldn't be reached. Say that, rather than "something went wrong".
 
