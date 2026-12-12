@@ -57,8 +57,8 @@
         "jose": "^6.3.1",
       },
     },
-    "apps/web/tangent": {
-      "name": "@nauilabs/tangent",
+    "apps/web/orbit": {
+      "name": "@nauilabs/orbit",
       "version": "0.0.1",
       "dependencies": {
         "@fontsource-variable/google-sans": "^5.3.4",
@@ -82,8 +82,8 @@
         "tailwindcss": "^4.3.5",
       },
     },
-    "apps/web/tangent-e2e": {
-      "name": "@nauilabs/tangent-e2e",
+    "apps/web/orbit-e2e": {
+      "name": "@nauilabs/orbit-e2e",
       "version": "0.0.1",
     },
     "packages/contracts": {
@@ -525,9 +525,9 @@
 
     "@nauilabs/contracts": ["@nauilabs/contracts@workspace:packages/contracts"],
 
-    "@nauilabs/tangent": ["@nauilabs/tangent@workspace:apps/web/tangent"],
+    "@nauilabs/orbit": ["@nauilabs/orbit@workspace:apps/web/orbit"],
 
-    "@nauilabs/tangent-e2e": ["@nauilabs/tangent-e2e@workspace:apps/web/tangent-e2e"],
+    "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
 
     "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
 

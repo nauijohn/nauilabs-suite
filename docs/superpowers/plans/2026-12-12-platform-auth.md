@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Suite-wide email+password identity: signup, Basic-auth login issuing a JWT access token and a rotating refresh token (both httpOnly cookies, browser-only), email verification, password reset, rate limiting, and per-app Tangent profiles. Storage is Bun SQLite, kept portable to Postgres.
+**Goal:** Suite-wide email+password identity: signup, Basic-auth login issuing a JWT access token and a rotating refresh token (both httpOnly cookies, browser-only), email verification, password reset, rate limiting, and per-app Orbit profiles. Storage is Bun SQLite, kept portable to Postgres.
 
-**Architecture:** A new `src/platform/` area owns identity: Users, RefreshTokens, AccessTokens (JWT), AuthTokens, Password, RateLimiter, Mailer, and the `Authentication` / `BasicLogin` security middlewares that provide `CurrentUser`. Apps such as Tangent only import `CurrentUser`, `Authentication` and `requireVerified`. All services depend on Effect's generic `SqlClient`. `db.ts` is the only file that knows about SQLite.
+**Architecture:** A new `src/platform/` area owns identity: Users, RefreshTokens, AccessTokens (JWT), AuthTokens, Password, RateLimiter, Mailer, and the `Authentication` / `BasicLogin` security middlewares that provide `CurrentUser`. Apps such as Orbit only import `CurrentUser`, `Authentication` and `requireVerified`. All services depend on Effect's generic `SqlClient`. `db.ts` is the only file that knows about SQLite.
 
 **Tech Stack:** Bun 1.4.5, Effect 4.2.1 (`effect/http-api`, `effect/http`), `@effect/sql-sqlite-bun@4.2.1`, `jose` (JWT), `Bun.password`, `bun test`, Nx 24.
 
@@ -39,7 +39,7 @@
 - Portable SQL only: the `sql` template tag, `ON CONFLICT … DO UPDATE`, `RETURNING`. No `INSERT OR IGNORE`, `AUTOINCREMENT`, `rowid`, or SQLite date functions. No boolean columns.
 - IDs come from `crypto.randomUUID()`. Time comes from Effect `Clock` via `src/platform/time.ts`, never `Date.now()` in services. Timestamps are stored as ISO-8601 UTC strings.
 - Secrets (passwords, tokens) are generated as 32 random bytes, encoded base64url, and stored only as SHA-256 hex. They never appear in logs or responses. Passwords travel as `Redacted`.
-- Errors are `HttpApiError.Problem` with `type: "https://nauilabs.dev/problems/<kebab-name>"`, following `PostNotFound` in `src/modules/tangent/api.ts`.
+- Errors are `HttpApiError.Problem` with `type: "https://nauilabs.dev/problems/<kebab-name>"`, following `PostNotFound` in `src/modules/orbit/api.ts`.
 - Infrastructure failures (`SqlError`) are `Effect.orDie`'d inside services, so service signatures carry only domain errors.
 - Cookies (both `httpOnly`, `secure` from `COOKIE_SECURE`, default `false`):
   - `access_token`: a JWT, HS256, valid 15 min, `path: "/api"`, `sameSite: "lax"`.
@@ -54,8 +54,8 @@
 
 1. **Email normalization:** signing up as `" Foo@Example.COM "` then logging in as `foo@example.com` must work, and signing up again as `FOO@example.com` must 409. Tested in Task 4 and Task 7.
 2. **Password containing `:`**, e.g. `"pa:ss:word1"`. Basic auth splits on the first colon only, so login must succeed. Tested in Task 7.
-3. **The access cookie works across apps, and the refresh cookie does not leak:** the `access_token` from signup must authenticate `/api/tangent/v1/...` (`Path=/api`), and `refresh_token` is never sent to app routes. Tested in Task 6 and Task 12.
-4. **A stale cookie on a public route:** `GET /api/tangent/v1/posts` with an expired or garbage `access_token` cookie returns 200. Tested in Task 12.
+3. **The access cookie works across apps, and the refresh cookie does not leak:** the `access_token` from signup must authenticate `/api/orbit/v1/...` (`Path=/api`), and `refresh_token` is never sent to app routes. Tested in Task 6 and Task 12.
+4. **A stale cookie on a public route:** `GET /api/orbit/v1/posts` with an expired or garbage `access_token` cookie returns 200. Tested in Task 12.
 5. **Racing token use:** two concurrent `consume` calls on one token give exactly one success. Tested in Task 8.
 
 ## File Structure
@@ -96,10 +96,10 @@ apps/backend/
         users.ts                     Users service, normalizeEmail, toPublicUser
     modules/
       app1/api.ts                    prefix → /app1/v1
-      tangent/api.ts                 prefix → /tangent/v1, profile endpoints, auth on writes
-      tangent/profiles.ts            TangentProfiles service, validateHandle
-      tangent/posts.ts               Posts.layerSql replaces layerMemory
-      tangent/handlers.ts
+      orbit/api.ts                 prefix → /orbit/v1, profile endpoints, auth on writes
+      orbit/profiles.ts            OrbitProfiles service, validateHandle
+      orbit/posts.ts               Posts.layerSql replaces layerMemory
+      orbit/handlers.ts
 ```
 
 ---
@@ -151,14 +151,14 @@ test("foreign keys are enforced", () =>
 ### Task 2: Per-app versioned URL layout
 
 **Files:**
-- Modify: `src/api.ts`, `src/modules/app1/api.ts`, `src/modules/tangent/api.ts`
+- Modify: `src/api.ts`, `src/modules/app1/api.ts`, `src/modules/orbit/api.ts`
 - Create: `src/test/app.ts`
 - Test: `src/api.test.ts`
 
 **Interfaces:**
 - Produces:
-  - Root `Api`: `HttpApi.make("portfolio").addHttpApi(App1Api).addHttpApi(TangentApi).prefix("/api").addHttpApi(HealthApi)`. Task 5 inserts `PlatformApi` first.
-  - Module prefixes: `App1Api` uses `.prefix("/app1/v1")` and `TangentApi` uses `.prefix("/tangent/v1")`.
+  - Root `Api`: `HttpApi.make("portfolio").addHttpApi(App1Api).addHttpApi(OrbitApi).prefix("/api").addHttpApi(HealthApi)`. Task 5 inserts `PlatformApi` first.
+  - Module prefixes: `App1Api` uses `.prefix("/app1/v1")` and `OrbitApi` uses `.prefix("/orbit/v1")`.
   - `makeTestApp(layer = AppTestLayer) → Promise<{ fetch(path: string, init?: RequestInit): Promise<Response>; dispose(): Promise<void> }>`. It's built on `HttpRouter.toWebHandler`. The returned `fetch` keeps a **cookie jar**: it stores `Set-Cookie` values and sends them back on later calls. `src/test/app.ts` also exports `AppTestLayer`, which mirrors `main.ts`'s `ApiLive` but uses test layers (`DbTest`, `Mailer.layerDev`, `Password.layerTest`). Later tasks extend it.
 
 - [ ] **Step 1: Write the failing test.**
@@ -167,7 +167,7 @@ test("foreign keys are enforced", () =>
 test("apps are mounted per-app versioned", async () => {
   const app = await makeTestApp()
   expect((await app.fetch("/api/app1/v1/items")).status).toBe(200)
-  expect((await app.fetch("/api/tangent/v1/posts")).status).toBe(200)
+  expect((await app.fetch("/api/orbit/v1/posts")).status).toBe(200)
   expect((await app.fetch("/health")).status).toBe(200)
   expect((await app.fetch("/api/v1/app1/items")).status).toBe(404)
   await app.dispose()
@@ -486,12 +486,12 @@ test("apps are mounted per-app versioned", async () => {
 
 ---
 
-### Task 11: requireVerified and Tangent profiles
+### Task 11: requireVerified and Orbit profiles
 
 **Files:**
-- Create: `src/modules/tangent/profiles.ts`
-- Modify: `src/platform/auth/middleware.ts`, `src/migrations/sqlite/index.ts` (add `"0004_tangent"` with `tangent_profiles` and `tangent_posts` per the spec), `src/modules/tangent/api.ts`, `src/modules/tangent/handlers.ts`, `src/main.ts`
-- Test: `src/modules/tangent/profiles.test.ts`
+- Create: `src/modules/orbit/profiles.ts`
+- Modify: `src/platform/auth/middleware.ts`, `src/migrations/sqlite/index.ts` (add `"0004_orbit"` with `orbit_profiles` and `orbit_posts` per the spec), `src/modules/orbit/api.ts`, `src/modules/orbit/handlers.ts`, `src/main.ts`
+- Test: `src/modules/orbit/profiles.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -500,8 +500,8 @@ test("apps are mounted per-app versioned", async () => {
   - `NewProfile = { handle: String, displayName: String (trimmed, 1–50) }`.
   - Errors: `ProfileNotFound` (404), `ProfileRequired` (403) and `HandleTaken` (409).
   - `validateHandle(raw: string): Either<string, string>`. Right is the normalized handle; Left is the reason.
-  - `class TangentProfiles extends Context.Service<TangentProfiles, { create(userId: string, input: NewProfile): Effect<Profile, HandleTaken>; findByUserId(userId: string): Effect<Option<Profile>> }>()("tangent/TangentProfiles")`, with `layer` needing `SqlClient`.
-  - Group `tangentMe`, `.middleware(Authentication)`:
+  - `class OrbitProfiles extends Context.Service<OrbitProfiles, { create(userId: string, input: NewProfile): Effect<Profile, HandleTaken>; findByUserId(userId: string): Effect<Option<Profile>> }>()("orbit/OrbitProfiles")`, with `layer` needing `SqlClient`.
+  - Group `orbitMe`, `.middleware(Authentication)`:
     - GET `/me/profile` → `Profile`, error `ProfileNotFound`.
     - POST `/me/profile` `NewProfile` → 201 `Profile`, errors `EmailNotVerified`, `HandleTaken`, and 400 for an invalid handle (`InvalidHandle` problem with a `reason` field).
   - Creating a profile when one exists → 409 `HandleTaken`, keeping one profile per user.
@@ -521,26 +521,26 @@ test("apps are mounted per-app versioned", async () => {
 
   The implementer leaves a `TODO(you)` body that passes the spec cases above.
 - [ ] **Step 4: Run it to confirm it passes.**
-- [ ] **Step 5: Commit.** `git commit -m "feat(tangent): per-app profiles gated on verified email"`
+- [ ] **Step 5: Commit.** `git commit -m "feat(orbit): per-app profiles gated on verified email"`
 
 ---
 
-### Task 12: Tangent posts on SQL with authenticated writes
+### Task 12: Orbit posts on SQL with authenticated writes
 
 **Files:**
-- Modify: `src/modules/tangent/posts.ts`, `src/modules/tangent/api.ts`, `src/modules/tangent/handlers.ts`, `src/main.ts`
-- Test: `src/modules/tangent/posts.test.ts`
+- Modify: `src/modules/orbit/posts.ts`, `src/modules/orbit/api.ts`, `src/modules/orbit/handlers.ts`, `src/main.ts`
+- Test: `src/modules/orbit/posts.test.ts`
 
 **Interfaces:**
-- Consumes: `CurrentUser`, `Authentication`, `requireVerified`, `TangentProfiles`.
+- Consumes: `CurrentUser`, `Authentication`, `requireVerified`, `OrbitProfiles`.
 - Produces:
   - `Post` gains `author: { handle: String, displayName: String }`.
   - `NewPost = { content: PostContent }`, with **no `authorId`**. Remove the `TODO(auth)` comment.
-  - `Posts` is the same interface except `create(authorId: string, input: NewPost)`. `Posts.layerSql` replaces `layerMemory`, which is deleted along with the seed data. `feed` and `findById` join `tangent_profiles` for `author`. `like` is `UPDATE … SET likes = likes + 1 … RETURNING`. `rankFeed` is untouched.
-  - Groups: `tangentPosts` stays public (`feed`, `get`). The new group `tangentPostWrites`, with `.middleware(Authentication)`, holds `create` and `like`. Both run `requireVerified`, then load the profile, failing `ProfileRequired` when it's absent.
+  - `Posts` is the same interface except `create(authorId: string, input: NewPost)`. `Posts.layerSql` replaces `layerMemory`, which is deleted along with the seed data. `feed` and `findById` join `orbit_profiles` for `author`. `like` is `UPDATE … SET likes = likes + 1 … RETURNING`. `rankFeed` is untouched.
+  - Groups: `orbitPosts` stays public (`feed`, `get`). The new group `orbitPostWrites`, with `.middleware(Authentication)`, holds `create` and `like`. Both run `requireVerified`, then load the profile, failing `ProfileRequired` when it's absent.
 
 - [ ] **Step 1: Write the failing tests.**
-  - Unauthenticated `POST /api/tangent/v1/posts` → 401.
+  - Unauthenticated `POST /api/orbit/v1/posts` → 401.
   - Authenticated but unverified → 403 `email-not-verified`. Verified with no profile → 403 `profile-required`.
   - Full flow: signup (platform cookie) → verify → profile → post `{content:"hi"}` → 201 with `authorId === me.id` and `author.handle`.
   - A body containing `authorId: "someone-else"` is ignored or rejected, and the post's `authorId` is still the caller.
@@ -550,4 +550,4 @@ test("apps are mounted per-app versioned", async () => {
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run it to confirm it passes.** Then run the full suite, `typecheck`, `lint` and `build` for `@nauilabs/backend`.
 - [ ] **Step 5: Smoke test the running server.** Run `bun nx serve @nauilabs/backend`. With `curl -c jar -b jar`, go signup → copy the token from the console log → verify → profile → post → feed, all against `http://localhost:3000/api/...`. Check that `/api/docs` lists every new endpoint.
-- [ ] **Step 6: Commit.** `git commit -m "feat(tangent): SQL-backed posts with authenticated authorship"`
+- [ ] **Step 6: Commit.** `git commit -m "feat(orbit): SQL-backed posts with authenticated authorship"`

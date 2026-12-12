@@ -27,14 +27,14 @@ Status: Approved v3 (v2 + JWT access tokens / rotating refresh tokens, browser-o
 ## Intent
 
 The nauilabs suite is one Effect HTTP backend (`apps/backend`) serving several
-apps (`app1`, `tangent`, more to come). Today there is no identity: Tangent's
+apps (`app1`, `orbit`, more to come). Today there is no identity: Orbit's
 `NewPost` takes `authorId` from the request body (`TODO(auth)`), and all data
 lives in in-memory layers that reset on restart.
 
 We want people to **sign up once and be the same person across every app in the
 suite**, while each app keeps its own app-specific profile data. This first cut
 is the identity foundation: email + password signup/login, JWT access + refresh tokens, email
-verification, password reset, rate limiting, and wiring Tangent to the real
+verification, password reset, rate limiting, and wiring Orbit to the real
 logged-in user.
 
 ## Goals
@@ -47,9 +47,9 @@ logged-in user.
   touch passwords or sessions.
 - Passport-style pluggable strategies, implemented natively with Effect v4's
   `HttpApiSecurity` + `HttpApiMiddleware` (not the `passport` npm package).
-- Per-app profiles, starting with Tangent (`handle`, `displayName`).
+- Per-app profiles, starting with Orbit (`handle`, `displayName`).
 - Persistent storage (SQLite) replacing in-memory layers for users, refresh tokens,
-  Tangent profiles and Tangent posts.
+  Orbit profiles and Orbit posts.
 - New URL layout with per-app versioning.
 - Email verification and password reset via single-use emailed tokens.
 - Rate limiting on login, signup, and the email-sending endpoints.
@@ -70,7 +70,7 @@ logged-in user.
 - **Non-browser clients** (mobile, CLI): tokens in JSON bodies and
   `Authorization: Bearer`. That's a separate follow-up, added as another security
   scheme on the same middleware.
-- **Any front-end work.** `apps/web/tangent` is untouched; signup/login/handle
+- **Any front-end work.** `apps/web/orbit` is untouched; signup/login/handle
   screens are a follow-up. The API is exercised via `/api/docs` and tests.
 - CORS and CSRF tokens (see Deployment assumption).
 
@@ -116,14 +116,14 @@ Strategy mechanism:
 /api/platform/v1/auth/verify-email/resend       POST  security: access cookie
 /api/platform/v1/auth/password-reset/request    POST  public, { email }
 /api/platform/v1/auth/password-reset/confirm    POST  public, { token, newPassword }
-/api/tangent/v1/...              per-app, independently versioned
+/api/orbit/v1/...              per-app, independently versioned
 /api/app1/v1/...
 /health                          infra, unversioned
 /api/docs, /api/openapi.json     unchanged
 ```
 
-Each module's `HttpApi` owns its `/<app>/v<n>` prefix (e.g. `TangentApi` →
-`.prefix("/tangent/v1")`, platform → `.prefix("/platform/v1")`); the root
+Each module's `HttpApi` owns its `/<app>/v<n>` prefix (e.g. `OrbitApi` →
+`.prefix("/orbit/v1")`, platform → `.prefix("/platform/v1")`); the root
 `api.ts` adds only `/api` above the apps and keeps `HealthApi` below the prefix.
 This replaces today's single global `/api/v1`.
 
@@ -196,7 +196,7 @@ a feature needs it (e.g. "liked by me"). *(Builder call.)*
 - `POST /verify-email/resend` (authenticated): if the account is already verified,
   return `204` and send nothing. Otherwise invalidate the user's previous
   unused `verify_email` tokens and send a new one.
-- **What unverified users can't do:** create a Tangent profile, post, or like
+- **What unverified users can't do:** create a Orbit profile, post, or like
   (`403 EmailNotVerified`). They can log in, read, and use `/me`.
   Enforcement lives in a `RequireVerified` check that apps opt into, not in
   `Authentication` itself.
@@ -321,14 +321,14 @@ rate_limits        key TEXT NOT NULL, window_start TEXT NOT NULL,
                    count INTEGER NOT NULL, PRIMARY KEY (key, window_start)
 outbox             id TEXT PK, to_address TEXT, subject TEXT, body TEXT,
                    created_at TEXT NOT NULL
-tangent_profiles   user_id TEXT PK → users, handle TEXT UNIQUE NOT NULL,
+orbit_profiles   user_id TEXT PK → users, handle TEXT UNIQUE NOT NULL,
                    display_name TEXT NOT NULL, created_at TEXT NOT NULL
-tangent_posts      id TEXT PK, author_id TEXT NOT NULL → users, content TEXT,
+orbit_posts      id TEXT PK, author_id TEXT NOT NULL → users, content TEXT,
                    likes INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
 ```
 
 Tables are created by migrations that run on startup (Effect SQL migrator).
-Platform tables live in platform migrations, `tangent_*` in Tangent's.
+Platform tables live in platform migrations, `orbit_*` in Orbit's.
 
 Public `User` schema (API): `{ id, email, emailVerified, createdAt }`.
 `password_hash` never leaves the `Users` service.
@@ -381,11 +381,11 @@ apps/backend/src/
     users/
       users.ts                  Users service (create / findByEmail / findById /
                                 markVerified / setPassword)
-  migrations/sqlite/            platform + tangent migrations
+  migrations/sqlite/            platform + orbit migrations
   modules/
-    tangent/
+    orbit/
       api.ts                    + profile endpoints; posts require Authentication
-      profiles.ts               TangentProfiles service
+      profiles.ts               OrbitProfiles service
       posts.ts                  SQL-backed layer replaces layerMemory
     app1/ ...                   prefix → /app1/v1, otherwise unchanged
     health/ ...
@@ -394,16 +394,16 @@ apps/backend/src/
 `CurrentUser` lives in `platform/auth/middleware.ts` and is the only identity
 type apps import.
 
-## Tangent changes
+## Orbit changes
 
-- `GET  /api/tangent/v1/me/profile` (Authentication): returns the caller's
-  profile, or `404 ProfileNotFound` if they haven't joined Tangent.
-- `POST /api/tangent/v1/me/profile` (Authentication + verified email),
+- `GET  /api/orbit/v1/me/profile` (Authentication): returns the caller's
+  profile, or `404 ProfileNotFound` if they haven't joined Orbit.
+- `POST /api/orbit/v1/me/profile` (Authentication + verified email),
   `{ handle, displayName }`:
   creates the profile. `handle` is lowercase `[a-z0-9_]`, 3–20 chars, unique
   (`409 HandleTaken`).
 - `POST /posts` and `POST /posts/:id/like` require Authentication, a verified
-  email (`403 EmailNotVerified`), **and** a Tangent profile
+  email (`403 EmailNotVerified`), **and** a Orbit profile
   (`403 ProfileRequired`). `NewPost` drops `authorId`
   and the author comes from `CurrentUser`.
 - `GET /posts` and `GET /posts/:id` stay public.
