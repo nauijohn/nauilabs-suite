@@ -109,12 +109,12 @@ export function signIn() {
 
 Every `queryFn` and `mutationFn` passes the response body through a schema before returning it. Nothing is typed by hand, and nothing is cast with `as`.
 
-- **Where the schemas live:** in **`@org/contracts`** (`packages/contracts`), the backend's and the web apps' shared source. These are Effect Schemas that import only `effect`.
+- **Where the schemas live:** in **`@nauilabs/contracts`** (`packages/contracts`), the backend's and the web apps' shared source. These are Effect Schemas that import only `effect`.
 - **No hand-written copies:** if the shape you need isn't there, add it to the package, not to the frontend.
 
 ```ts
 import { Schema } from "effect"
-import { UserResponse } from "@org/contracts/platform/users/user"
+import { UserResponse } from "@nauilabs/contracts/platform/users/user"
 
 const user = Schema.decodeUnknownSync(UserResponse)(response.data)
 ```

@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@org/ui/components/alert'
+import { Alert, AlertDescription, AlertTitle } from '@nauilabs/ui/components/alert'
 import { CircleAlertIcon } from 'lucide-react'
 
 const COUNT = ['', 'One thing', 'Two things', 'Three things', 'Four things']

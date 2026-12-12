@@ -29,7 +29,7 @@ git push -u origin feat/email-verification
 gh pr create --base dev --assignee nauijohn --title "feat: …" --body "…"
 ```
 
-- Before opening it, run `bun nx test @org/backend` (and typecheck) for the affected projects, and state the results in the PR body.
+- Before opening it, run `bun nx test @nauilabs/backend` (and typecheck) for the affected projects, and state the results in the PR body.
   Say plainly if any test fails.
 
 ## 4. Releases: `dev` → `main`

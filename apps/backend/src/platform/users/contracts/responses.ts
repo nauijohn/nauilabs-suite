@@ -1,2 +1,2 @@
 /** Shared with the web apps: see packages/contracts. */
-export { UserResponse } from "@org/contracts/platform/users/user"
+export { UserResponse } from "@nauilabs/contracts/platform/users/user"

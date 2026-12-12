@@ -12,9 +12,9 @@
   "iconLibrary": "lucide",
   "aliases": {
     "components": "#components",
-    "hooks": "@org/ui/hooks",
-    "lib": "@org/ui/lib",
-    "utils": "@org/ui/lib/utils",
-    "ui": "@org/ui/components"
+    "hooks": "@nauilabs/ui/hooks",
+    "lib": "@nauilabs/ui/lib",
+    "utils": "@nauilabs/ui/lib/utils",
+    "ui": "@nauilabs/ui/components"
   }
 }

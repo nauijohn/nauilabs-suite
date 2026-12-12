@@ -1,5 +1,5 @@
 {
-  "name": "@org/backend",
+  "name": "@nauilabs/backend",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -69,7 +69,7 @@
   "dependencies": {
     "@effect/platform-bun": "4.2.1",
     "@effect/sql-sqlite-bun": "4.2.1",
-    "@org/contracts": "workspace:*",
+    "@nauilabs/contracts": "workspace:*",
     "effect": "^4.2.1",
     "jose": "^6.3.1"
   }

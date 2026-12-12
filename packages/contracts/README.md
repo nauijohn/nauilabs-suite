@@ -1,4 +1,4 @@
-# @org/contracts
+# @nauilabs/contracts
 
 The API's shapes, shared by `apps/backend` and the web apps, so nothing is written twice.
 
@@ -7,5 +7,5 @@ The API's shapes, shared by `apps/backend` and the web apps, so nothing is writt
 - **Layout:** folders mirror the API: `platform/auth/{requests,errors}.ts`, `platform/users/user.ts`, and later `tangent/<resource>/…`.
 
 ```ts
-import { UserResponse } from "@org/contracts/platform/users/user"
+import { UserResponse } from "@nauilabs/contracts/platform/users/user"
 ```

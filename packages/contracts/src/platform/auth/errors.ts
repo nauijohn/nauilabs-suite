@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { HttpApiError } from "effect/http-api"
-import { problemType } from "@org/contracts/platform/problems"
+import { problemType } from "@nauilabs/contracts/platform/problems"
 
 /**
  * RFC 9457 problems raised by the platform's auth routes and middleware.

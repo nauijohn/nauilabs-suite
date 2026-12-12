@@ -1,5 +1,5 @@
-import { Badge } from '@org/ui/components/badge'
-import { Separator } from '@org/ui/components/separator'
+import { Badge } from '@nauilabs/ui/components/badge'
+import { Separator } from '@nauilabs/ui/components/separator'
 import type { ReactNode } from 'react'
 
 /**

@@ -1,4 +1,4 @@
-import { UserResponse } from '@org/contracts/platform/users/user'
+import { UserResponse } from '@nauilabs/contracts/platform/users/user'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { Schema } from 'effect'

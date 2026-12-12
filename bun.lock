@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@org/source",
+      "name": "@nauilabs/source",
       "dependencies": {
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
@@ -47,25 +47,25 @@
       },
     },
     "apps/backend": {
-      "name": "@org/backend",
+      "name": "@nauilabs/backend",
       "version": "0.0.1",
       "dependencies": {
         "@effect/platform-bun": "4.2.1",
         "@effect/sql-sqlite-bun": "4.2.1",
-        "@org/contracts": "workspace:*",
+        "@nauilabs/contracts": "workspace:*",
         "effect": "^4.2.1",
         "jose": "^6.3.1",
       },
     },
     "apps/web/tangent": {
-      "name": "@org/tangent",
+      "name": "@nauilabs/tangent",
       "version": "0.0.1",
       "dependencies": {
         "@fontsource-variable/google-sans": "^5.3.4",
         "@fontsource-variable/jetbrains-mono": "^5.3.1",
         "@fontsource-variable/roboto": "^5.3.1",
-        "@org/contracts": "workspace:*",
-        "@org/ui": "workspace:*",
+        "@nauilabs/contracts": "workspace:*",
+        "@nauilabs/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-query-devtools": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
@@ -83,18 +83,18 @@
       },
     },
     "apps/web/tangent-e2e": {
-      "name": "@org/tangent-e2e",
+      "name": "@nauilabs/tangent-e2e",
       "version": "0.0.1",
     },
     "packages/contracts": {
-      "name": "@org/contracts",
+      "name": "@nauilabs/contracts",
       "version": "0.0.1",
       "dependencies": {
         "effect": "^4.2.1",
       },
     },
     "packages/ui": {
-      "name": "@org/ui",
+      "name": "@nauilabs/ui",
       "version": "0.0.1",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
@@ -521,6 +521,16 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@0.2.4", "", { "dependencies": { "@emnapi/core": "^1.1.0", "@emnapi/runtime": "^1.1.0", "@tybys/wasm-util": "^0.9.0" } }, "sha512-9zESzOO5aDByvhIAsOy9TbpZ0Ur2AJbUI7UT73kcUTS2mxAMHOBaa1st/jAymNoCtvrit99kkzT1FZuXVcgfIQ=="],
 
+    "@nauilabs/backend": ["@nauilabs/backend@workspace:apps/backend"],
+
+    "@nauilabs/contracts": ["@nauilabs/contracts@workspace:packages/contracts"],
+
+    "@nauilabs/tangent": ["@nauilabs/tangent@workspace:apps/web/tangent"],
+
+    "@nauilabs/tangent-e2e": ["@nauilabs/tangent-e2e@workspace:apps/web/tangent-e2e"],
+
+    "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
+
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
     "@nodelib/fs.stat": ["@nodelib/fs.stat@2.0.5", "", {}, "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A=="],
@@ -576,16 +586,6 @@
     "@nx/workspace": ["@nx/workspace@24.1.0", "", { "dependencies": { "@nx/devkit": "24.1.0", "@zkochan/js-yaml": "0.0.7", "chalk": "^4.1.0", "nx": "24.1.0", "picomatch": "^4.0.7", "semver": "^7.6.3", "tslib": "^2.3.0", "yargs-parser": "21.1.1" } }, "sha512-R2pviTuczkhskBPzp1knHTeaThm5knV9hXaAWNnKJ1fYxfemmZfusRSAVX9dIxxk1Y8SHRKV1m72Uc6DNTyIMw=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@org/backend": ["@org/backend@workspace:apps/backend"],
-
-    "@org/contracts": ["@org/contracts@workspace:packages/contracts"],
-
-    "@org/tangent": ["@org/tangent@workspace:apps/web/tangent"],
-
-    "@org/tangent-e2e": ["@org/tangent-e2e@workspace:apps/web/tangent-e2e"],
-
-    "@org/ui": ["@org/ui@workspace:packages/ui"],
 
     "@oxc-project/types": ["@oxc-project/types@0.161.0", "", {}, "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="],
 
