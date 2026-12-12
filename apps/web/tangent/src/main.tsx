@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@fontsource-variable/google-sans';
+import '@fontsource-variable/roboto';
+import '@fontsource-variable/jetbrains-mono';
 import { routeTree } from './routeTree.gen';
 
 // Loaders warm queries (hover-preload included) and components read them on

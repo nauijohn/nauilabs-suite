@@ -4,17 +4,27 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#apis/*": "./src/apis/*.ts",
     "#components/*": "./src/components/*.tsx",
+    "#features/*": "./src/features/*.tsx",
+    "#hooks/*": "./src/hooks/*.ts",
     "#lib/*": "./src/lib/*.ts",
-    "#hooks/*": "./src/hooks/*.ts"
+    "#services/*": "./src/services/*.ts",
+    "#store/*": "./src/store/*.ts"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans": "^5.3.4",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/roboto": "^5.3.1",
     "@org/contracts": "workspace:*",
     "@org/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-router-devtools": "^1.167.5",
+    "axios": "^1.22.0",
+    "effect": "^4.2.1",
+    "lucide-react": "^1.90.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
