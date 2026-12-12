@@ -13,7 +13,7 @@ import type { AuthorLabel } from '../lib/author'
 import { draftError, POST_MAX, writeFailure } from '../lib/messages'
 import { COMPOSER_ID } from './FieldShell'
 
-/** Write a post. The draft is local UI state; the feed refetches once the server accepts it. */
+/** Send a signal (a post). The draft is local UI state; the feed refetches once the server accepts it. */
 export function Composer({ you }: { you: AuthorLabel }) {
   const post = useMutation(createPost())
   const [draft, setDraft] = useState('')
@@ -50,7 +50,7 @@ export function Composer({ you }: { you: AuthorLabel }) {
       <Monogram initials={you.initials} />
       <div className="grid gap-2">
         <label id="composer-label" htmlFor={COMPOSER_ID} className="text-sm font-semibold">
-          Post
+          Send a signal
         </label>
         <Textarea
           id={COMPOSER_ID}
@@ -82,7 +82,7 @@ export function Composer({ you }: { you: AuthorLabel }) {
         </span>
         <Button type="submit" className="ml-auto h-11 px-5 font-bold" disabled={post.isPending}>
           {post.isPending && <Spinner />}
-          {post.isPending ? 'Posting…' : 'Post'}
+          {post.isPending ? 'Sending…' : 'Send'}
         </Button>
       </div>
     </form>

@@ -16,7 +16,7 @@ export function FieldPanel({ posts }: { posts: ReadonlyArray<FieldPost> | undefi
           Active discussions
         </h2>
         {discussions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Posts that start resonating show up here.</p>
+          <p className="text-sm text-muted-foreground">Signals that start resonating show up here.</p>
         ) : (
           <ul className="grid divide-y divide-border">
             {discussions.map((discussion) => (
@@ -39,7 +39,7 @@ export function FieldPanel({ posts }: { posts: ReadonlyArray<FieldPost> | undefi
         <h2 id="panel-activity" className="text-base tracking-[-0.01em]">
           Unread activity
         </h2>
-        <p className="text-sm text-muted-foreground">Replies and branches on your posts will show up here.</p>
+        <p className="text-sm text-muted-foreground">Echoes and drifts on your signals will show up here.</p>
       </section>
 
       <section aria-labelledby="panel-communities" className="grid gap-2">

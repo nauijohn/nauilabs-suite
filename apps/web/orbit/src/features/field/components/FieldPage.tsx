@@ -34,7 +34,7 @@ export function FieldPage() {
 
       <section
         id="field-feed"
-        aria-label="Posts"
+        aria-label="Signals"
         aria-busy={feed.isPending}
         className="min-h-0 overflow-y-auto overscroll-y-contain px-1 pb-8 focus-visible:outline-offset-[-2px]"
       >
@@ -53,7 +53,7 @@ export function FieldPage() {
           </Alert>
         ) : feed.data.length === 0 ? (
           <p className="border-t border-border py-10 text-center text-muted-foreground">
-            The Field is quiet. Write the first post.
+            The Field is quiet. Send the first signal.
           </p>
         ) : (
           feed.data.map((post) => <PostCard key={post.id} post={post} author={authorLabel(post.authorId, user)} />)

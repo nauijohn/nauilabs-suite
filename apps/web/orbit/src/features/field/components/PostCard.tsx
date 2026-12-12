@@ -8,7 +8,7 @@ import { type FieldPost, resonate } from '#services/posts.service'
 import type { AuthorLabel } from '../lib/author'
 import { writeFailure } from '../lib/messages'
 
-/** One post in the Field. Actions are words, not a row of icons. */
+/** One signal (post) in the Field. Actions are words, not a row of icons. */
 export function PostCard({ post, author }: { post: FieldPost; author: AuthorLabel }) {
   const like = useMutation(resonate())
 

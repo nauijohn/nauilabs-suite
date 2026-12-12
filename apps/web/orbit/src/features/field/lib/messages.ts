@@ -12,9 +12,9 @@ export function draftError(draft: string): string | null {
   return null
 }
 
-/** What to say when posting or resonating fails. */
+/** What to say when sending a signal or resonating fails. */
 export function writeFailure(error: unknown): string {
   if (isUnreachable(error)) return 'Can’t reach Orbit right now. Check your connection and try again.'
-  if (problemTypeOf(error) === problemType('unauthorized')) return 'Your session ended. Sign in again to post.'
+  if (problemTypeOf(error) === problemType('unauthorized')) return 'Your session ended. Sign in again to send signals.'
   return 'That didn’t go through. Try again in a moment.'
 }
