@@ -23,7 +23,7 @@ export function FieldPage() {
   const you = { ...selfLabel(user.email), email: user.email }
 
   return (
-    <FieldShell you={you} panel={<FieldPanel launches={feed.data} />}>
+    <FieldShell you={you} panel={<FieldPanel launches={field.data} />}>
       <div className="pb-5">
         <h1 id="field-title" className="text-[clamp(2rem,1.6rem+1vw,2.75rem)] font-bold tracking-[-0.045em]">
           Field
@@ -35,28 +35,28 @@ export function FieldPage() {
       <section
         id="field-feed"
         aria-label="Launches"
-        aria-busy={feed.isPending}
+        aria-busy={field.isPending}
         className="min-h-0 overflow-y-auto overscroll-y-contain px-1 pb-8 focus-visible:outline-offset-[-2px]"
       >
-        {feed.isPending ? (
+        {field.isPending ? (
           <FeedSkeleton />
-        ) : feed.isError ? (
+        ) : field.isError ? (
           <Alert variant="destructive" className="mt-2">
             <CircleAlertIcon />
             <AlertTitle>The Field didn’t load</AlertTitle>
             <AlertDescription className="grid gap-3">
-              {writeFailure(feed.error).replace('That didn’t go through.', 'Something went wrong.')}
-              <Button variant="outline" className="w-fit" onClick={() => feed.refetch()}>
+              {writeFailure(field.error).replace('That didn’t go through.', 'Something went wrong.')}
+              <Button variant="outline" className="w-fit" onClick={() => field.refetch()}>
                 Try again
               </Button>
             </AlertDescription>
           </Alert>
-        ) : feed.data.length === 0 ? (
+        ) : field.data.length === 0 ? (
           <p className="border-t border-border py-10 text-center text-muted-foreground">
             The Field is quiet. Be the first to launch.
           </p>
         ) : (
-          feed.data.map((launch) => <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch.authorId, user)} />)
+          field.data.map((launch) => <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch.authorId, user)} />)
         )}
       </section>
     </FieldShell>
