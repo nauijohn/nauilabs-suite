@@ -24,6 +24,8 @@ export const planetKeys = {
   search: (query: string) => [...planetKeys.all, 'search', query.trim()] as const,
   /** A profile. Keyed by lowercase handle, as the server stores it. */
   byHandle: (handle: string) => [...planetKeys.all, 'handle', handle.toLowerCase()] as const,
+  /** Who orbits a planet: the satellites on the Field's map. */
+  satellites: (handle: string) => [...planetKeys.all, 'satellites', handle.toLowerCase()] as const,
 }
 
 const handlePath = (handle: string) => `/planets/handle/${encodeURIComponent(handle)}`
@@ -103,6 +105,18 @@ export function getPlanet(handle: string) {
         if (problemTypeOf(error) === problemType('planet-not-found')) return null
         throw error
       }
+    },
+    retry: retryUnlessMissing,
+  })
+}
+
+/** `GET /planets/handle/:handle/satellites`: who orbits a planet, the latest to join first (the server sends at most 24). */
+export function getSatellites(handle: string) {
+  return queryOptions({
+    queryKey: planetKeys.satellites(handle),
+    queryFn: async (): Promise<ReadonlyArray<Planet>> => {
+      const { data } = await orbitApi.get<unknown>(`${handlePath(handle)}/satellites`)
+      return decodePlanets(data)
     },
     retry: retryUnlessMissing,
   })

@@ -28,6 +28,8 @@ src/
 | `store/<scope>/`               | Client state ([state-management.md](./state-management.md)). `states.ts` holds data and `actions.ts` holds plain functions.                                | Hold anything the server returned that can be fetched again. |
 | `components/`                  | Building blocks shared across features, built on `@nauilabs/ui` primitives.                                                                                     | Import from `features/`.                                  |
 
+A worked example is the Field's map: `features/field/lib/map.ts` decides where every satellite and launch sits (pure, unit tested), `FieldMap.tsx` only draws what it is given, and `FieldMapView.tsx` is the one place that reads the queries.
+
 ## Import direction
 
 ```text

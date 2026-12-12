@@ -13,6 +13,8 @@ export const normalizeHandle = (raw: string): string => raw.toLowerCase()
 /** How many planets a search returns, and how many newest planets an empty search shows. */
 export const SEARCH_LIMIT = 20
 export const NEWEST_LIMIT = 12
+/** How many satellites the Field's map circles around a planet: the latest to join its orbit. */
+export const MAP_SATELLITES = 24
 
 /** Makes `%`, `_` and `\` match themselves in a LIKE pattern (with ESCAPE '\'). */
 const likeLiteral = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`)
@@ -45,6 +47,8 @@ export class Planets extends Context.Service<
     readonly findByHandle: (handle: string, viewer?: Option.Option<string>) => Effect.Effect<Option.Option<Planet>>
     /** Handles and names matching `query` (exact handle first); the newest planets when it's empty. */
     readonly search: (query: string, viewer: Option.Option<string>) => Effect.Effect<ReadonlyArray<Planet>>
+    /** Who orbits a planet, the latest to join first: at most `MAP_SATELLITES`. */
+    readonly satellites: (planetId: string, viewer: Option.Option<string>) => Effect.Effect<ReadonlyArray<Planet>>
     /** The satellite starts orbiting the planet with that handle; doing it twice is a no-op. */
     readonly orbit: (satelliteId: string, handle: string) => Effect.Effect<Planet, PlanetNotFound | CannotOrbitYourself>
     /** The satellite leaves that planet's orbit; a no-op if it wasn't in it. */
@@ -112,6 +116,15 @@ export class Planets extends Context.Service<
                   LIMIT ${SEARCH_LIMIT}`,
             )
           }),
+          satellites: (planetId, viewer) =>
+            select(
+              viewer,
+              sql`EXISTS (SELECT 1 FROM orbits o WHERE o.satellite_id = p.user_id AND o.planet_id = ${planetId})`,
+              // rowid settles two orbits stamped in the same millisecond.
+              sql`ORDER BY (SELECT o.created_at FROM orbits o WHERE o.satellite_id = p.user_id AND o.planet_id = ${planetId}) DESC,
+                           (SELECT o.rowid FROM orbits o WHERE o.satellite_id = p.user_id AND o.planet_id = ${planetId}) DESC
+                  LIMIT ${MAP_SATELLITES}`,
+            ),
           orbit: Effect.fn("Planets.orbit")(function* (satelliteId, handle) {
             const planet = yield* target(handle)
             if (planet.userId === satelliteId) return yield* new CannotOrbitYourself({})

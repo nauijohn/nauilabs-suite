@@ -30,3 +30,18 @@ export function emptyField(window: FieldWindow): string {
   const span = ZOOM_LEVELS.find((level) => level.window === window)!.span
   return `Nothing launched in ${span}. Zoom out to see older launches.`
 }
+
+/** The two ways to look at the Field: the feed as a list, or your planet as a map. */
+export type FieldView = 'list' | 'map'
+
+/** The view from a URL search param; anything but `map` is the list. */
+export function parseView(value: unknown): FieldView {
+  return value === 'map' ? 'map' : 'list'
+}
+
+/** The map's line when you launched nothing in a window. */
+export function emptyMap(window: FieldWindow): string {
+  if (window === 'all') return 'You haven’t launched anything yet.'
+  const span = ZOOM_LEVELS.find((level) => level.window === window)!.span
+  return `You haven’t launched anything in ${span}.`
+}

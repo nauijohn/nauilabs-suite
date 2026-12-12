@@ -28,6 +28,11 @@ export class PlanetsGroup extends HttpApiGroup.make("orbitPlanets")
       success: Schema.Array(Launch),
       error: PlanetNotFound,
     }),
+    HttpApiEndpoint.get("satellites", "/planets/handle/:handle/satellites", {
+      params: { handle: Schema.String },
+      success: Schema.Array(Planet),
+      error: PlanetNotFound,
+    }),
   )
   .middleware(OptionalAuthentication) {}
 
