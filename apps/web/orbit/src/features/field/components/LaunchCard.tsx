@@ -23,7 +23,7 @@ import { Monogram } from '#components/Monogram'
 import { relativeTime } from '#lib/relative-time'
 import { deleteLaunch, type Launch, resonate, unresonate } from '#services/launches.service'
 
-import type { AuthorLabel } from '../lib/author'
+import type { AuthorLabel } from '#lib/author'
 import { writeFailure } from '../lib/messages'
 
 /**
@@ -42,7 +42,7 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
     <article
       id={`launch-${launch.id}`}
       aria-labelledby={`launch-${launch.id}-author`}
-      className="grid scroll-mt-2 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-border py-5"
+      className="glass-soft grid scroll-mt-6 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl p-4 transition-colors hover:bg-glass-field sm:p-5"
     >
       <Monogram initials={author.initials} />
       <div className="grid min-w-0 gap-3">
@@ -61,7 +61,7 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Launch options"
-                className="ml-auto inline-flex size-9 items-center justify-center self-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="ml-auto inline-flex size-9 items-center justify-center self-center rounded-md text-muted-foreground hover:bg-glass-hover hover:text-foreground"
               >
                 <EllipsisIcon className="size-4" />
               </DropdownMenuTrigger>
@@ -78,7 +78,7 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
           <Button
             variant="ghost"
             aria-pressed={launch.likedByMe}
-            className="-ml-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:text-foreground aria-pressed:text-accent-foreground"
+            className="-mb-2 -ml-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground aria-pressed:text-accent-foreground dark:hover:bg-glass-hover"
             onClick={() => (launch.likedByMe ? unlike : like).mutate(launch.id)}
             disabled={toggling}
           >

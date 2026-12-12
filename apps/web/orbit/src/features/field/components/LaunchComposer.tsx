@@ -9,9 +9,9 @@ import { type FormEvent, type KeyboardEvent, useState } from 'react'
 import { Monogram } from '#components/Monogram'
 import { createLaunch } from '#services/launches.service'
 
-import type { AuthorLabel } from '../lib/author'
+import type { AuthorLabel } from '#lib/author'
 import { draftError, LAUNCH_MAX, writeFailure } from '../lib/messages'
-import { LAUNCH_COMPOSER_ID } from './FieldShell'
+import { LAUNCH_COMPOSER_ID } from '#lib/composer'
 
 /** Launch something (a launch). The draft is local UI state; the feed refetches once the server accepts it. */
 export function LaunchComposer({ you }: { you: AuthorLabel }) {
@@ -45,7 +45,7 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
       noValidate
       onSubmit={submit}
       aria-labelledby="composer-label"
-      className="mb-6 grid max-h-[52dvh] grid-cols-[auto_minmax(0,1fr)] items-start gap-3 overflow-y-auto rounded-xl border border-border bg-raised p-4 focus-within:border-border-strong"
+      className="glass grid max-h-[52dvh] grid-cols-[auto_minmax(0,1fr)] items-start gap-3 overflow-y-auto rounded-xl p-4 sm:p-5"
     >
       <Monogram initials={you.initials} />
       <div className="grid gap-2">
@@ -73,7 +73,7 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
           </p>
         )}
       </div>
-      <div className="col-span-full flex flex-wrap items-center gap-2 border-t border-border pt-3">
+      <div className="col-span-full flex flex-wrap items-center gap-2 border-t border-glass-line pt-3">
         <span
           id="composer-count"
           className={cn('font-mono text-xs text-muted-foreground tabular-nums', remaining < 0 && 'text-destructive')}
