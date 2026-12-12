@@ -53,6 +53,32 @@
       transform: none;
     }
   }
+
+  /* The auth scene: satellites circle the planet; launches drift outward and fade. */
+  --animate-orbit: orbit 60s linear infinite;
+  --animate-launch: launch 12s linear infinite both;
+
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes launch {
+    0% {
+      transform: translateX(26px);
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+    75% {
+      opacity: 0.85;
+    }
+    100% {
+      transform: translateX(192px);
+      opacity: 0;
+    }
+  }
 }
 
 /* The frosted card itself: tint, blur, hairline edges and a bronze seam on the left. */

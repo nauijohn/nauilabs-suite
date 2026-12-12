@@ -54,10 +54,10 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
     <AuthShell
       title={
         <>
-          Follow the thought <em>somewhere else.</em>
+          Be a planet, <em>not a feed.</em>
         </>
       }
-      pitch="Replies stay on the subject until someone starts a branch. Then the side conversation you actually wanted gets its own room."
+      pitch="Orbit is social you look at, not scroll through. Instead of an endless timeline, you get a picture: who’s around you, and where your thoughts have gone."
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6" aria-labelledby="sign-up-title">
         <header className="flex flex-col gap-2">

@@ -56,10 +56,10 @@ export function SignInPage({ redirect }: { redirect?: string }) {
     <AuthShell
       title={
         <>
-          Pick up where the thought <em>left off.</em>
+          Your orbit <em>kept moving.</em>
         </>
       }
-      pitch="Your conversations, and every branch they grew, are where you left them."
+      pitch="Orbit is social you look at, not scroll through. See who’s circling you and how far your launches have travelled since you left."
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6" aria-labelledby="sign-in-title">
         <header className="flex flex-col gap-2">
