@@ -126,7 +126,7 @@ export function AppSidebar({ you }: { you: You }) {
               <Monogram size="sm" initials={you.initials} className="group-data-[collapsible=icon]:mx-auto" />
               <span className={cn('grid min-w-0 flex-1 leading-tight', LABEL)}>
                 <span className="truncate font-semibold">{you.name}</span>
-                <span className="truncate font-mono text-xs text-muted-foreground">{you.email}</span>
+                <span className="truncate font-mono text-xs text-muted-foreground">{you.handle}</span>
               </span>
               <ChevronsUpDownIcon className={cn('text-muted-foreground', LABEL)} />
             </UserMenu>

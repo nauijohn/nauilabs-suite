@@ -6,8 +6,9 @@ import type { ReactNode } from 'react'
 import { Monogram } from '#components/Monogram'
 import { OrbitMark } from '#components/OrbitMark'
 import { StarField } from '#components/StarField'
-import { selfLabel } from '#lib/author'
+import { planetLabel } from '#lib/author'
 import { getSession } from '#services/auth.service'
+import { getMyProfile } from '#services/profiles.service'
 
 import { AppSidebar } from './AppSidebar'
 import { MobileBar } from './MobileBar'
@@ -20,10 +21,13 @@ import { UserMenu } from './UserMenu'
  * actually have, whether the sidebar is open or folded.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  // The _authenticated route has already loaded the session, so this doesn't suspend.
+  // The _authenticated route has already loaded both, so these don't suspend.
   const { data: user } = useSuspenseQuery(getSession())
+  const { data: planet } = useSuspenseQuery(getMyProfile())
   if (!user) return null
-  const you = { ...selfLabel(user.email), email: user.email }
+  // No planet yet means the set-up page, which is a full page of its own.
+  if (!planet) return children
+  const you = { ...planetLabel(planet), email: user.email }
 
   return (
     <SidebarProvider className="h-dvh overflow-hidden **:data-[slot=sidebar-gap]:duration-300 **:data-[slot=sidebar-gap]:ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:**:data-[slot=sidebar-gap]:transition-none">

@@ -15,6 +15,7 @@ import { useSignOut } from '#hooks/useSignOut'
 
 export interface You {
   readonly name: string
+  readonly handle: string
   readonly initials: string
   readonly email: string
 }

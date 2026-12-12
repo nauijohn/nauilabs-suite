@@ -53,7 +53,8 @@ export function signUpFailure(error: unknown): { target: FailureTarget; message:
   return { target: 'form', message: commonFailure(error) }
 }
 
-function commonFailure(error: unknown): string {
+/** Rate limits, an unreachable API, anything else: the wording every auth and set-up form shares. */
+export function commonFailure(error: unknown): string {
   if (problemTypeOf(error) === problemType('rate-limited')) {
     const wait = retryAfterSeconds(error)
     return wait === null ? 'Too many attempts. Wait a little and try again.' : `Too many attempts. Try again ${inHowLong(wait)}.`

@@ -1,15 +1,9 @@
-/**
- * How a launch's author is shown until profiles (display name + @handle) land.
- * Your own launches use your email's local part; anyone else's use their id,
- * shortened when it is a UUID so the feed doesn't fill with hex.
- */
+/** How a launch's author is shown: their display name, @handle and initials for the monogram. */
 export interface AuthorLabel {
   readonly name: string
   readonly handle: string
   readonly initials: string
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function initialsOf(name: string): string {
   const parts = name.split(/[\s._-]+/).filter(Boolean)
@@ -17,16 +11,11 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase()
 }
 
-export function selfLabel(email: string): AuthorLabel {
-  const local = email.split('@')[0] || email
-  return { name: local, handle: `@${local}`, initials: initialsOf(local) }
+/** A planet as a label. Works for a launch's `author` and for your own profile. */
+export function planetLabel(planet: { readonly handle: string; readonly displayName: string }): AuthorLabel {
+  return { name: planet.displayName, handle: `@${planet.handle}`, initials: initialsOf(planet.displayName) }
 }
 
-export function authorLabel(authorId: string, me: { readonly id: string; readonly email: string } | null): AuthorLabel {
-  if (me && authorId === me.id) return selfLabel(me.email)
-  if (UUID.test(authorId)) {
-    const short = authorId.slice(0, 8)
-    return { name: 'Orbit member', handle: `@${short}`, initials: 'OM' }
-  }
-  return { name: authorId, handle: `@${authorId}`, initials: initialsOf(authorId) }
+export function authorLabel(launch: { readonly author: { readonly handle: string; readonly displayName: string } }): AuthorLabel {
+  return planetLabel(launch.author)
 }

@@ -1,5 +1,6 @@
 import { Layer } from "effect"
 import type { SqlClient } from "effect/sql/SqlClient"
+import type { OrbitSql } from "./modules/orbit/db.ts"
 import type { AccessTokens } from "./platform/auth/services/jwt.ts"
 import type { Password } from "./platform/auth/services/password.ts"
 import { RefreshTokens } from "./platform/auth/services/refresh-tokens.ts"
@@ -12,9 +13,12 @@ import { Items } from "./modules/app1/items/services/items.ts"
 import { HealthHandlersLive } from "./modules/health/handlers/index.ts"
 import { PostsHandlersLive, PostWritesHandlersLive } from "./modules/orbit/posts/handlers/index.ts"
 import { Posts } from "./modules/orbit/posts/services/posts.ts"
+import { ProfilesHandlersLive, ProfileWritesHandlersLive } from "./modules/orbit/profiles/handlers/index.ts"
+import { Profiles } from "./modules/orbit/profiles/services/profiles.ts"
 import { AuthHandlersLive } from "./platform/auth/handlers/index.ts"
 import { UsersHandlersLive } from "./platform/users/handlers/index.ts"
 import { AuthenticationLive, BasicLoginLive } from "./platform/auth/middleware.ts"
+import { ViewerLive } from "./modules/orbit/viewer.ts"
 
 /**
  * The HTTP application: routes, handlers, docs. Shared by `main.ts` (real
@@ -30,6 +34,8 @@ const HandlersLive = Layer.mergeAll(
   ItemsHandlersLive,
   PostsHandlersLive,
   PostWritesHandlersLive,
+  ProfilesHandlersLive,
+  ProfileWritesHandlersLive,
   AuthHandlersLive,
   UsersHandlersLive,
 )
@@ -38,7 +44,7 @@ export const ApiLive = Layer.mergeAll(
   HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
     Layer.provide(HandlersLive),
     // Middleware is resolved when routes are built, so it's merged, not just provided.
-    Layer.provideMerge(Layer.mergeAll(AuthenticationLive, BasicLoginLive)),
+    Layer.provideMerge(Layer.mergeAll(AuthenticationLive, BasicLoginLive, ViewerLive)),
   ),
   HttpApiScalar.layer(Api, { path: "/api/docs" }),
 )
@@ -48,5 +54,5 @@ export const ApiLive = Layer.mergeAll(
  * Handlers yield services per request, so they must be provided here (to the
  * whole app), not with Layer.provide on a handlers layer.
  */
-export const appServices = <E, R>(infra: Layer.Layer<SqlClient | AccessTokens | Password | AppConfig, E, R>) =>
-  Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Posts.layerMemory).pipe(Layer.provideMerge(infra))
+export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | AccessTokens | Password | AppConfig, E, R>) =>
+  Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Posts.layer, Profiles.layer).pipe(Layer.provideMerge(infra))

@@ -8,3 +8,7 @@ export const PostContent = Schema.String.check(Schema.isTrimmed(), Schema.isMinL
 /** The author is whoever is signed in; the body carries only the words. */
 export const NewPost = Schema.Struct({ content: PostContent })
 export type NewPost = typeof NewPost.Type
+
+/** How far back the Field looks. Zooming out widens it; there is no paging. */
+export const FieldWindow = Schema.Literals(["7d", "30d", "365d", "all"])
+export type FieldWindow = typeof FieldWindow.Type

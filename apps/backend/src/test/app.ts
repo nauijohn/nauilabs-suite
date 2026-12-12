@@ -5,10 +5,10 @@ import { AccessTokens } from "../platform/auth/services/jwt.ts"
 import { Password } from "../platform/auth/services/password.ts"
 import { AppConfig } from "../platform/config.ts"
 import { makeTestTime } from "./clock.ts"
-import { DbTest } from "./db.ts"
+import { DbTest, OrbitDbTest } from "./db.ts"
 
 /** Test infrastructure: fresh in-memory DB, fixed JWT secret, fast hashing. Later tasks add services here. */
-export const TestInfra = Layer.mergeAll(DbTest, AccessTokens.layerTest(), Password.layerTest, AppConfig.layerTest())
+export const TestInfra = Layer.mergeAll(DbTest, OrbitDbTest, AccessTokens.layerTest(), Password.layerTest, AppConfig.layerTest())
 
 /** The full app wired with test services (no clock; makeTestApp adds a controllable one). */
 export const AppTestLayer = ApiLive.pipe(Layer.provide(appServices(TestInfra)))
