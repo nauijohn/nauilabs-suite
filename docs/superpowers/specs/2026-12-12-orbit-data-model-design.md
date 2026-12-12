@@ -267,8 +267,8 @@ the indexes above. If a count shows up as slow, add a stored total then.
 - **Like endpoint** (`POST /posts/:id/like`) becomes idempotent, and a matching
   `DELETE /posts/:id/like` takes a resonance back.
 - **Profile endpoints** (my call, under `/api/orbit/v1`):
-  - `GET /profiles/me`: your profile, or 404 with problem type
-    `profile-required` if you have none.
+  - `GET /profiles/me`: your profile, or 404 `profile-not-found` if you have
+    none (the web app sends you to the set-up step on that answer).
   - `POST /profiles/me`: create it (handle, display name, optional bio). A
     taken handle is 409 `handle-taken`; a second create is 409
     `profile-exists`.
