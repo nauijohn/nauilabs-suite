@@ -6,7 +6,8 @@ import { Schema } from 'effect'
 import { orbitApi } from '#apis/orbit.api'
 
 /**
- * Launches: the Field, launching, resonating, deleting
+ * Launches and their echoes: the Field, threads, launching, echoing,
+ * resonating, deleting
  * (`/api/orbit/v1/launches`, the `Launch` contract).
  */
 
@@ -21,19 +22,42 @@ export const launchKeys = {
   all: ['orbit-launches'] as const,
   /** One cache entry per zoom level. */
   field: (window: FieldWindow) => [...launchKeys.all, 'field', window] as const,
+  /** One launch (or echo), for its page and the side panel. */
+  launch: (id: string) => [...launchKeys.all, 'launch', id] as const,
+  /** A launch's echoes, oldest first. */
+  echoes: (id: string) => [...launchKeys.all, 'echoes', id] as const,
 }
 
 const launchPath = (id: string) => `/launches/${encodeURIComponent(id)}`
 
-/** Applies `change` to every cached Field window, so zoom levels never disagree. */
-function updateFields(client: QueryClient, change: (field: ReadonlyArray<Launch>) => ReadonlyArray<Launch>) {
-  client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: [...launchKeys.all, 'field'] }, (field) =>
-    field ? change(field) : field,
+/** True for the caches that hold a list of launches: Field windows and threads. */
+const isList = (queryKey: readonly unknown[]) => queryKey[1] === 'field' || queryKey[1] === 'echoes'
+
+/**
+ * Applies `change` to every cached copy of every launch: each Field window,
+ * each thread and each single launch. Zoom levels, the panel and the page
+ * then never disagree. Caches that were never loaded stay unloaded.
+ */
+function updateEverywhere(client: QueryClient, change: (launch: Launch) => Launch) {
+  client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: launchKeys.all, predicate: (q) => isList(q.queryKey) }, (list) =>
+    list?.map(change),
   )
+  client.setQueriesData<Launch>({ queryKey: [...launchKeys.all, 'launch'] }, (one) => (one ? change(one) : one))
+}
+
+/** Removes a launch from every cached list. */
+function removeEverywhere(client: QueryClient, id: string) {
+  client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: launchKeys.all, predicate: (q) => isList(q.queryKey) }, (list) =>
+    list?.filter((launch) => launch.id !== id),
+  )
+  client.removeQueries({ queryKey: launchKeys.launch(id), exact: true })
 }
 
 const swapIn = (client: QueryClient, updated: Launch) =>
-  updateFields(client, (field) => field.map((launch) => (launch.id === updated.id ? updated : launch)))
+  updateEverywhere(client, (launch) => (launch.id === updated.id ? updated : launch))
+
+const countEchoes = (client: QueryClient, launchId: string, by: number) =>
+  updateEverywhere(client, (launch) => (launch.id === launchId ? { ...launch, echoes: Math.max(0, launch.echoes + by) } : launch))
 
 /** `GET /launches?window=`: the Field for one zoom level, in the order the server ranks it. */
 export function getField(window: FieldWindow = '7d') {
@@ -77,15 +101,57 @@ export function unresonate() {
   })
 }
 
-/** `DELETE /launches/:id`: the author removes a launch; it leaves every cached window. */
+/**
+ * `DELETE /launches/:id`: a planet removes its own launch or echo. It leaves
+ * every cached list; an echo also takes one off its launch's count.
+ */
 export function deleteLaunch() {
   return mutationOptions({
     mutationKey: [...launchKeys.all, 'delete'],
-    mutationFn: async (id: string) => {
-      await orbitApi.delete(launchPath(id))
-      return id
+    mutationFn: async (target: Pick<Launch, 'id' | 'parentId'>) => {
+      await orbitApi.delete(launchPath(target.id))
+      return target
     },
-    onSuccess: (id, _input, _result, { client }) =>
-      updateFields(client, (field) => field.filter((launch) => launch.id !== id)),
+    onSuccess: (target, _input, _result, { client }) => {
+      removeEverywhere(client, target.id)
+      if (target.parentId) countEchoes(client, target.parentId, -1)
+    },
+  })
+}
+
+/** `GET /launches/:id`: one launch, for its page and the side panel. */
+export function getLaunch(id: string) {
+  return queryOptions({
+    queryKey: launchKeys.launch(id),
+    queryFn: async (): Promise<Launch> => decodeLaunch((await orbitApi.get<unknown>(launchPath(id))).data),
+  })
+}
+
+/** `GET /launches/:id/echoes`: the thread, oldest first. */
+export function getEchoes(id: string) {
+  return queryOptions({
+    queryKey: launchKeys.echoes(id),
+    queryFn: async (): Promise<ReadonlyArray<Launch>> =>
+      decodeField((await orbitApi.get<unknown>(`${launchPath(id)}/echoes`)).data),
+  })
+}
+
+/**
+ * `POST /launches/:id/echoes`: echo back. The echo joins the end of its thread
+ * (if loaded) and the launch's echo count goes up everywhere it's cached.
+ */
+export function createEcho() {
+  return mutationOptions({
+    mutationKey: [...launchKeys.all, 'echo'],
+    mutationFn: async ({ launchId, content }: { launchId: string; content: string }) => {
+      const { data } = await orbitApi.post<unknown>(`${launchPath(launchId)}/echoes`, encodeNewLaunch({ content: content.trim() }))
+      return decodeLaunch(data)
+    },
+    onSuccess: (echo, { launchId }, _result, { client }) => {
+      client.setQueriesData<ReadonlyArray<Launch>>({ queryKey: launchKeys.echoes(launchId), exact: true }, (thread) =>
+        thread ? [...thread, echo] : thread,
+      )
+      countEchoes(client, launchId, 1)
+    },
   })
 }

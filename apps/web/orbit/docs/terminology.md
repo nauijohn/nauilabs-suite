@@ -20,6 +20,13 @@ One table holds every kind of launch: an **echo** is a launch with a
 **drift** is a launch with `drifted_from_id`. When a new term is added
 (say Beam), it gets the same treatment in every layer.
 
+Echoes have their own routes: `GET /launches/:id/echoes` (the thread, oldest
+first) and `POST /launches/:id/echoes`. On the web, `getEchoes()`,
+`createEcho()`, `EchoThread` and `EchoComposer`; the Field opens a thread with
+`?launch=<id>`, and each launch has its own page at `/launches/:id`. An echo
+comes back as a `Launch` with `parentId` set; every `Launch` carries `echoes`,
+its count.
+
 `author` is not an Orbit term: code says "the planet that launched it"
 (`planetId`), and screens show that planet's name and @handle.
 
@@ -30,7 +37,7 @@ One table holds every kind of launch: an **echo** is a launch with a
 | Home feed            | **Field**     |                         | "Field", "3 new launches in your Field"  | Built   |
 | Post                 | **Launch**    | Launch                  | "Imani launched", "her latest launch"    | Built   |
 | Like                 | **Resonate**  | Resonate                | "31 resonances"                          | Built   |
-| Comment              | **Echo**      | Echo                    | "Echo this launch", "12 echoes"          | Planned |
+| Comment              | **Echo**      | Echo                    | "Echo back…", "12 echoes"                | Built   |
 | Reply (to a comment) | **Ripple**    | Ripple                  | "an echo with 4 ripples"                 | Planned |
 | Branch (side topic)  | **Drift**     | Drift                   | "Priya drifted this conversation"        | Planned |
 | Share / repost       | **Amplify**   | Amplify                 | "Amplified by June"                      | Planned |
