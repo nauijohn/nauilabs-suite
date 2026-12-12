@@ -27,7 +27,7 @@ export function FieldShell({ you, panel, children }: { you: AuthorLabel & { emai
         href="#field-feed"
         className="fixed top-4 left-4 z-50 -translate-y-[200%] rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground focus-visible:translate-y-0"
       >
-        Skip to the signals
+        Skip to the launches
       </a>
 
       <div className="mx-auto grid h-full max-w-[96rem] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] px-4 pb-[calc(4rem+env(safe-area-inset-bottom))] md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-[clamp(1.5rem,3vw,3rem)] md:pr-[clamp(1.5rem,3vw,3rem)] md:pb-0 md:pl-0 min-[68rem]:grid-cols-[14rem_minmax(0,1fr)_minmax(15rem,18rem)]">
@@ -42,7 +42,7 @@ export function FieldShell({ you, panel, children }: { you: AuthorLabel & { emai
             <NavItem soon desktopOnly label="Messages" icon={<MessageSquareIcon />} />
             <NavItem soon label="People" icon={<UsersRoundIcon />} />
             <NavItem soon label="Communities" icon={<UsersIcon />} />
-            <NavItem mobileOnly label="Signal" icon={<PlusIcon />} onClick={focusComposer} />
+            <NavItem mobileOnly label="Launch" icon={<PlusIcon />} onClick={focusComposer} />
           </nav>
 
           <Button
@@ -51,7 +51,7 @@ export function FieldShell({ you, panel, children }: { you: AuthorLabel & { emai
             onClick={focusComposer}
           >
             <PlusIcon />
-            Send a signal
+            Launch
           </Button>
 
           <div className="mt-auto hidden items-center gap-2 rounded-md border border-border p-2 md:flex">
