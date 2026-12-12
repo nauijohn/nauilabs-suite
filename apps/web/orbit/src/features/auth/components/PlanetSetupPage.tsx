@@ -8,9 +8,9 @@ import { CircleAlertIcon } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { safeRedirect } from '#lib/safe-redirect'
-import { createProfile } from '#services/profiles.service'
+import { createPlanet } from '#services/planets.service'
 
-import { bioError, displayNameError, handleError, profileFailure } from '../lib/planet-messages'
+import { bioError, displayNameError, handleError, planetFailure } from '../lib/planet-messages'
 import { AuthShell } from './AuthShell'
 import { ErrorSummary } from './ErrorSummary'
 import { PlanetFields } from './PlanetFields'
@@ -30,13 +30,13 @@ export function PlanetSetupPage({
   redirect?: string
 }) {
   const navigate = useNavigate()
-  const create = useMutation(createProfile())
+  const create = useMutation(createPlanet())
   const [handle, setHandle] = useState(initialHandle)
   const [displayName, setDisplayName] = useState(initialDisplayName)
   const [bio, setBio] = useState('')
   const [attempted, setAttempted] = useState(false)
 
-  const failure = create.isError ? profileFailure(create.error) : null
+  const failure = create.isError ? planetFailure(create.error) : null
   const errors = {
     handle: (attempted ? handleError(handle) : null) ?? (failure?.target === 'handle' ? failure.message : null),
     displayName: attempted ? displayNameError(displayName) : null,

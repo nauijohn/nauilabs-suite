@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { authorLabel, initialsOf } from '../author'
 
-const launch = (handle: string, displayName: string) => ({ author: { handle, displayName } })
+const launch = (handle: string, displayName: string) => ({ planet: { handle, displayName } })
 
 describe('author labels', () => {
   it("uses the author's display name and @handle", () => {

@@ -77,14 +77,14 @@ export function LaunchCard({ launch, author, mine }: { launch: Launch; author: A
         <div className="flex flex-wrap items-center gap-1">
           <Button
             variant="ghost"
-            aria-pressed={launch.likedByMe}
+            aria-pressed={launch.resonatedByMe}
             className="-mb-2 -ml-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground aria-pressed:text-accent-foreground dark:hover:bg-glass-hover"
-            onClick={() => (launch.likedByMe ? unlike : like).mutate(launch.id)}
+            onClick={() => (launch.resonatedByMe ? unlike : like).mutate(launch.id)}
             disabled={toggling}
           >
-            {launch.likedByMe ? 'Resonating' : 'Resonate'}
-            <span className="font-mono text-xs tabular-nums" aria-label={`${launch.likes} so far`}>
-              {launch.likes}
+            {launch.resonatedByMe ? 'Resonating' : 'Resonate'}
+            <span className="font-mono text-xs tabular-nums" aria-label={`${launch.resonances} so far`}>
+              {launch.resonances}
             </span>
           </Button>
           {failed && (

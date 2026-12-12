@@ -10,7 +10,7 @@ import { type FormEvent, useState } from 'react'
 
 import { safeRedirect } from '#lib/safe-redirect'
 import { signUp } from '#services/auth.service'
-import { createProfile } from '#services/profiles.service'
+import { createPlanet } from '#services/planets.service'
 
 import { emailError, newPasswordError, PASSWORD_HINT, signUpFailure, termsError } from '../lib/messages'
 import { displayNameError, handleError } from '../lib/planet-messages'
@@ -22,7 +22,7 @@ import { PlanetFields } from './PlanetFields'
 export function SignUpPage({ redirect }: { redirect?: string }) {
   const navigate = useNavigate()
   const register = useMutation(signUp())
-  const planet = useMutation(createProfile())
+  const planet = useMutation(createPlanet())
   const [handle, setHandle] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -141,7 +141,7 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
                 )}
               </FieldError>
             ) : (
-              <FieldDescription id="su-email-hint">Used to confirm your account. Never shown on your profile.</FieldDescription>
+              <FieldDescription id="su-email-hint">Used to confirm your account. Never shown on your planet.</FieldDescription>
             )}
           </Field>
 

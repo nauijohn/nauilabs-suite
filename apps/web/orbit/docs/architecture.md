@@ -5,7 +5,7 @@ Each folder in `src/` has one job. If you can't tell where a file belongs, the t
 ```text
 src/
   apis/              axios instances and interceptors          platform.api.ts, orbit.api.ts
-  services/          TanStack Query options per backend domain  auth.service.ts, posts.service.ts
+  services/          TanStack Query options per backend domain  auth.service.ts, launches.service.ts
   store/<scope>/     zustand client state                       feed/{states,actions}.ts
   routes/            TanStack Router file routes (thin)         _authenticated/index.tsx
   features/<domain>/ the UI and logic for one domain
@@ -46,7 +46,7 @@ routes → features → components, lib
 ## Naming
 
 - Components are `PascalCase.tsx`, one exported component per file. Small private helpers in the same file are fine.
-- Services are `<domain>.service.ts`, with functions named for what they do: `getFeed`, `createPost`, `signUp`.
+- Services are `<domain>.service.ts`, with functions named for what they do: `getField`, `createLaunch`, `signUp`.
 - APIs are `<backend-api>.api.ts`, one per backend API: `platform.api.ts`, `orbit.api.ts`.
 - Store scopes are `store/<scope>/states.ts` (with `use<Scope>Store` and `initial<Scope>State`) and `store/<scope>/actions.ts`.
 - Routes follow TanStack Router file conventions. `routeTree.gen.ts` is generated, so don't edit it. Commit it.

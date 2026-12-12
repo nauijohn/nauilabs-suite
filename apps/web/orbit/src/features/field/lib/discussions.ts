@@ -2,7 +2,7 @@
 export interface Discussion {
   readonly id: string
   readonly title: string
-  readonly likes: number
+  readonly resonances: number
 }
 
 const TITLE_MAX = 60
@@ -17,12 +17,12 @@ export function titleOf(content: string): string {
 
 /** The launches drawing the most resonance right now: top `limit` with at least one. */
 export function activeDiscussions(
-  launches: ReadonlyArray<{ readonly id: string; readonly content: string; readonly likes: number }>,
+  launches: ReadonlyArray<{ readonly id: string; readonly content: string; readonly resonances: number }>,
   limit = 3,
 ): ReadonlyArray<Discussion> {
   return [...launches]
-    .filter((launch) => launch.likes > 0)
-    .sort((a, b) => b.likes - a.likes)
+    .filter((launch) => launch.resonances > 0)
+    .sort((a, b) => b.resonances - a.resonances)
     .slice(0, limit)
-    .map((launch) => ({ id: launch.id, title: titleOf(launch.content), likes: launch.likes }))
+    .map((launch) => ({ id: launch.id, title: titleOf(launch.content), resonances: launch.resonances }))
 }

@@ -56,4 +56,48 @@ export const orbitMigrations: Record<string, Effect.Effect<void, unknown, SqlCli
     )`
     yield* sql`CREATE INDEX follows_followee_idx ON follows (followee_id, created_at)`
   }),
+  /**
+   * Orbit's own words, from the database to the screen (terminology.md):
+   * profiles -> planets, posts -> launches, likes -> resonances,
+   * follows -> orbits (a satellite orbits a planet). Renamed in place, so
+   * existing rows stay; SQLite rewrites the foreign keys, CHECKs and index
+   * definitions that point at renamed tables and columns. Indexes are
+   * recreated only to carry the new names.
+   */
+  "0002_orbit_terms": Effect.gen(function* () {
+    const sql = yield* SqlClient
+    for (const index of [
+      "posts_author_idx",
+      "posts_field_idx",
+      "posts_root_idx",
+      "posts_parent_idx",
+      "posts_branched_from_idx",
+      "likes_user_idx",
+      "follows_followee_idx",
+    ]) {
+      yield* sql`DROP INDEX ${sql(index)}`
+    }
+
+    yield* sql`ALTER TABLE profiles RENAME TO planets`
+
+    yield* sql`ALTER TABLE posts RENAME TO launches`
+    yield* sql`ALTER TABLE launches RENAME COLUMN author_id TO planet_id`
+    yield* sql`ALTER TABLE launches RENAME COLUMN branched_from_id TO drifted_from_id`
+
+    yield* sql`ALTER TABLE likes RENAME TO resonances`
+    yield* sql`ALTER TABLE resonances RENAME COLUMN post_id TO launch_id`
+    yield* sql`ALTER TABLE resonances RENAME COLUMN user_id TO planet_id`
+
+    yield* sql`ALTER TABLE follows RENAME TO orbits`
+    yield* sql`ALTER TABLE orbits RENAME COLUMN follower_id TO satellite_id`
+    yield* sql`ALTER TABLE orbits RENAME COLUMN followee_id TO planet_id`
+
+    yield* sql`CREATE INDEX launches_planet_idx ON launches (planet_id, created_at)`
+    yield* sql`CREATE INDEX launches_field_idx ON launches (created_at) WHERE parent_id IS NULL`
+    yield* sql`CREATE INDEX launches_root_idx ON launches (root_id, created_at)`
+    yield* sql`CREATE INDEX launches_parent_idx ON launches (parent_id)`
+    yield* sql`CREATE INDEX launches_drifted_from_idx ON launches (drifted_from_id)`
+    yield* sql`CREATE INDEX resonances_planet_idx ON resonances (planet_id, created_at)`
+    yield* sql`CREATE INDEX orbits_planet_idx ON orbits (planet_id, created_at)`
+  }),
 }

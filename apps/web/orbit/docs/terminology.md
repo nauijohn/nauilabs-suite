@@ -4,16 +4,24 @@ Orbit by NauiLabs names its things after space: things launched into a
 gravitational field, and the waves they send back. Use these words in everything people see: labels,
 buttons, counts, empty states, notifications, emails.
 
-**Where the words apply in code:**
+**Where the words apply in code: everywhere.** One vocabulary runs from the
+database to the screen, so nothing needs translating between layers:
 
-- **Web app (`apps/web/orbit`)**: files, components, types and service
-  functions use the Orbit terms too, so the code matches the screen:
-  `LaunchCard`, `LaunchComposer`, `launches.service.ts`, `getField()`,
-  `createLaunch()`, the `Launch` type.
-- **API, backend, contracts and database** keep the generic names (`posts`,
-  `replies`, `likes`, `follows`, `messages`). They are the wire contract, and
-  user-facing wording can change without breaking clients. The web app's
-  services are where the two meet: `createLaunch()` calls `POST /posts`.
+| Layer          | Example                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| Database       | tables `planets`, `launches`, `resonances`, `orbits`; `launches.planet_id`, `drifted_from_id`; `orbits.satellite_id` → `planet_id` |
+| API            | `GET /launches?window=`, `POST /launches/:id/resonance`, `GET /planets/me`, problem types `planet-not-found`, `launch-not-found` |
+| Contracts      | `Launch` (`planetId`, `planet`, `resonances`, `resonatedByMe`), `NewLaunch`, `Planet`, `NewPlanet` |
+| Backend        | `modules/orbit/launches`, `modules/orbit/planets`, the `Launches` and `Planets` services |
+| Web app        | `LaunchCard`, `launches.service.ts`, `planets.service.ts`, `createLaunch()`, `getMyPlanet()` |
+
+One table holds every kind of launch: an **echo** is a launch with a
+`parent_id`, a **ripple** is an echo of an echo (same `root_id`), and a
+**drift** is a launch with `drifted_from_id`. When a new term is added
+(say Beam), it gets the same treatment in every layer.
+
+`author` is not an Orbit term: code says "the planet that launched it"
+(`planetId`), and screens show that planet's name and @handle.
 
 ## Content
 
@@ -44,11 +52,11 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 The model is one-way following (no friend requests); mutual follows are
 named, not approved.
 
-A planet is an Orbit profile (`profiles` table in the Orbit database): a
-handle (`@imani`, 3–20 letters, numbers or underscores, stored lowercase), a
-display name and an optional bio. You pick them at sign-up; an account
-without one is sent to `/setup` before it reaches the Field. Code says
-`Profile`; screens say "planet".
+A planet (`planets` table in the Orbit database) has a handle (`@imani`,
+3–20 letters, numbers or underscores, stored lowercase), a display name and
+an optional bio. You pick them at sign-up; an account without one is sent to
+`/setup` before it reaches the Field. A satellite orbiting a planet is a row
+in `orbits`.
 
 ## Zooming the Field
 
@@ -57,7 +65,7 @@ never turns into an endless scroll. It opens on the last **7 days**; the
 "Zoom" control widens it to **30 days**, **1 year** or **Everything**, and is
 stored in the URL as `?zoom=30d|365d|all` (7 days needs no parameter). An
 empty window offers "Zoom out" to the next wider one. The API takes the same
-values: `GET /posts?window=7d|30d|365d|all`.
+values: `GET /launches?window=7d|30d|365d|all`.
 
 ## The picture
 

@@ -4,7 +4,7 @@ State has exactly one owner. Decide which kind a piece of state is before you wr
 
 | Kind               | What it is                                                                                      | Owner                         | Examples                                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| **Server state**   | Anything the backend returned that can be fetched again                                         | **TanStack Query**            | the signed-in user (`getSession`), the feed, a post, a profile |
+| **Server state**   | Anything the backend returned that can be fetched again                                         | **TanStack Query**            | the signed-in user (`getSession`), the Field, a launch, a planet |
 | **Client state**   | Anything only the browser knows, which must survive navigation or be read outside one component | **zustand** (`store/<scope>`) | feed audience filter, composer draft that survives navigation  |
 | **Local UI state** | Ephemeral, belongs to one mounted component                                                     | `useState`                    | a form draft, which menu is open, "copied!"                    |
 
@@ -15,9 +15,9 @@ State has exactly one owner. Decide which kind a piece of state is before you wr
 **The parameters that select server data are client state.** They live in zustand and are passed into the query options. The query key includes them, so changing a parameter changes the key: new data is fetched, and data fetched before is served from the cache.
 
 ```text
-zustand (store/feed)                 TanStack Query (services/posts.service)
+zustand (store/feed)                 TanStack Query (services/launches.service)
   audience, cursor ──────────────▶     getFeed(params)
-                                         queryKey: ["orbit-posts", "feed", params]
+                                         queryKey: ["orbit-launches", "feed", params]
 ```
 
 ## The session is server state, so there is no auth store
@@ -42,11 +42,11 @@ export function setAudience(audience: FeedState["audience"]) {
 }
 export function toFeedQuery(state: FeedState): FeedQuery { /* only the params that narrow it */ }
 
-// services/posts.service.ts: server state
+// services/launches.service.ts: server state
 export function getFeed(params: FeedQuery) {
   return queryOptions({
-    queryKey: postKeys.feed(params),
-    queryFn: async () => parse(PostList, (await orbitApi.get("/posts", { params })).data),
+    queryKey: launchKeys.feed(params),
+    queryFn: async () => parse(LaunchList, (await orbitApi.get("/launches", { params })).data),
     placeholderData: keepPreviousData,
   });
 }
@@ -62,7 +62,7 @@ The route's loader warms the same query with `toFeedQuery(useFeedStore.getState(
 
 | Do                                                                                                          | Don't                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `useQuery(getPost(id))` in every component that needs it                                                    | `usePostsStore.setState({ post: data })` after a fetch                                                  |
+| `useQuery(getLaunch(id))` in every component that needs it                                                    | `useLaunchesStore.setState({ launch: data })` after a fetch                                                  |
 | Derive values during render                                                                                 | Store derived values, or sync them with `useEffect`                                                     |
 | Put filters and paging in zustand and pass them to query options                                            | Keep them in `useState` when the list should keep its place after navigating away and back              |
 | Invalidate in the service's `mutationOptions` (`onSuccess: (…, { client }) => client.invalidateQueries(…)`) | Patch the cache by hand in components, or refetch with `useEffect`                                      |
@@ -93,11 +93,11 @@ zustand stores are in memory by default. Persist one with `persist` only when th
 Every service exports a key factory, and every key starts with the domain's root:
 
 ```ts
-export const postKeys = {
-  all: ["orbit-posts"] as const,
-  feeds: () => [...postKeys.all, "feed"] as const,
-  feed: (params: FeedQuery) => [...postKeys.feeds(), params] as const,
-  detail: (id: string) => [...postKeys.all, "detail", id] as const,
+export const launchKeys = {
+  all: ["orbit-launches"] as const,
+  feeds: () => [...launchKeys.all, "feed"] as const,
+  feed: (params: FeedQuery) => [...launchKeys.feeds(), params] as const,
+  detail: (id: string) => [...launchKeys.all, "detail", id] as const,
 };
 ```
 
