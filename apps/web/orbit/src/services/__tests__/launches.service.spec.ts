@@ -25,6 +25,8 @@ const launch = (id: string, extra: Partial<Launch> = {}): Launch => ({
   resonatedByMe: false,
   echoes: 0,
   topEchoes: [],
+  echoers: [],
+  echoerCount: 0,
   planet: { handle: 'imani', displayName: 'Imani' },
   createdAt: at,
   ...extra,
@@ -197,5 +199,35 @@ describe('resonating a launch while its preview is showing', () => {
     const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
     expect(shown).toMatchObject({ resonances: 1, resonatedByMe: true })
     expect(shown?.topEchoes.map((x) => [x.id, x.resonances])).toEqual([['A', 2], ['C', 1]])
+  })
+})
+
+describe('who joined in, after you echo', () => {
+  const p = (handle: string) => ({ handle, displayName: handle })
+  const mine = launch('E9', { parentId: 'L1', planet: { handle: 'imani', displayName: 'Imani' } })
+  const echoAs = async (start: Partial<Launch>) => {
+    const client = new QueryClient()
+    client.setQueryData(launchKeys.field('7d'), [launch('L1', { topEchoes: [launch('E1')], ...start })])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({ data: mine })
+    await run(client, createEcho(), { launchId: 'L1', content: 'hi' })
+    return client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+  }
+
+  it('puts you first and counts you, when everyone who echoed was already shown', async () => {
+    const shown = await echoAs({ echoers: [p('june'), p('theo')], echoerCount: 2 })
+    expect(shown?.echoers.map((x) => x.handle)).toEqual(['imani', 'june', 'theo'])
+    expect(shown?.echoerCount).toBe(3)
+  })
+
+  it('moves you to the front without counting you twice', async () => {
+    const shown = await echoAs({ echoers: [p('june'), p('imani')], echoerCount: 2 })
+    expect(shown?.echoers.map((x) => x.handle)).toEqual(['imani', 'june'])
+    expect(shown?.echoerCount).toBe(2)
+  })
+
+  it('keeps three faces, and leaves the total alone when it may already include you', async () => {
+    const shown = await echoAs({ echoers: [p('june'), p('theo'), p('mara')], echoerCount: 5 })
+    expect(shown?.echoers.map((x) => x.handle)).toEqual(['imani', 'june', 'theo'])
+    expect(shown?.echoerCount).toBe(5)
   })
 })

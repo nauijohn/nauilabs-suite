@@ -47,7 +47,7 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
       aria-labelledby="composer-label"
       className="glass grid max-h-[52dvh] grid-cols-[auto_minmax(0,1fr)] items-start gap-3 overflow-y-auto rounded-xl p-4 sm:p-5"
     >
-      <Monogram initials={you.initials} />
+      <Monogram tone={you.tone} initials={you.initials} />
       <div className="grid gap-2">
         <label id="composer-label" htmlFor={LAUNCH_COMPOSER_ID} className="text-sm font-semibold">
           Launch something

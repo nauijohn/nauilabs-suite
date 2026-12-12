@@ -37,6 +37,23 @@ const isList = (queryKey: readonly unknown[]) => queryKey[1] === 'field' || quer
 
 /** How many echoes the server previews under each launch (`topEchoes`). */
 const PREVIEW_MAX = 2
+/** How many planets who echoed a launch the server names (`echoers`). */
+const ECHOERS_MAX = 3
+
+/**
+ * You just echoed `launch`: you're now the latest to join in. You're only
+ * counted as new when every echoer was already shown, since only then can we
+ * tell you weren't among them.
+ */
+function joinEchoers(launch: Launch, you: Launch['planet']): Launch {
+  const known = launch.echoers.some((p) => p.handle === you.handle)
+  const everyoneShown = launch.echoerCount <= launch.echoers.length
+  return {
+    ...launch,
+    echoers: [you, ...launch.echoers.filter((p) => p.handle !== you.handle)].slice(0, ECHOERS_MAX),
+    echoerCount: !known && everyoneShown ? launch.echoerCount + 1 : launch.echoerCount,
+  }
+}
 
 /**
  * Applies `change` to every cached copy of every launch: each Field window,
@@ -194,11 +211,11 @@ export function createEcho() {
       )
       countEchoes(client, launchId, 1)
       // Your echo shows under the launch in the Field while its preview has room.
-      updateEverywhere(client, (launch) =>
-        launch.id === launchId && launch.topEchoes.length < PREVIEW_MAX
-          ? { ...launch, topEchoes: [...launch.topEchoes, echo] }
-          : launch,
-      )
+      updateEverywhere(client, (launch) => {
+        if (launch.id !== launchId) return launch
+        const joined = joinEchoers(launch, echo.planet)
+        return joined.topEchoes.length < PREVIEW_MAX ? { ...joined, topEchoes: [...joined.topEchoes, echo] } : joined
+      })
     },
   })
 }

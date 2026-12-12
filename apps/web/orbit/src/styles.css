@@ -40,6 +40,19 @@
   --color-glass-edge: rgb(247 241 233 / 0.12);
   --color-glass-edge-strong: rgb(247 241 233 / 0.24);
   --color-espresso: rgb(13 9 7);
+  /* Monogram colours, one per planet (lib/author toneOf): a soft tint and a readable ink. */
+  --color-planet-0: var(--planet-0);
+  --color-planet-0-ink: var(--planet-0-ink);
+  --color-planet-1: var(--planet-1);
+  --color-planet-1-ink: var(--planet-1-ink);
+  --color-planet-2: var(--planet-2);
+  --color-planet-2-ink: var(--planet-2-ink);
+  --color-planet-3: var(--planet-3);
+  --color-planet-3-ink: var(--planet-3-ink);
+  --color-planet-4: var(--planet-4);
+  --color-planet-4-ink: var(--planet-4-ink);
+  --color-planet-5: var(--planet-5);
+  --color-planet-5-ink: var(--planet-5-ink);
 
   --animate-rise: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
@@ -171,6 +184,18 @@
   --orbit-surface: oklch(0.955 0.02 70);
   --selected-surface: oklch(0.945 0.01 72);
   --destructive-surface: oklch(0.955 0.022 25);
+  --planet-0: oklch(0.91 0.045 72);
+  --planet-0-ink: oklch(0.4 0.08 72);
+  --planet-1: oklch(0.91 0.045 30);
+  --planet-1-ink: oklch(0.4 0.08 30);
+  --planet-2: oklch(0.91 0.045 150);
+  --planet-2-ink: oklch(0.4 0.08 150);
+  --planet-3: oklch(0.91 0.045 230);
+  --planet-3-ink: oklch(0.4 0.08 230);
+  --planet-4: oklch(0.91 0.045 305);
+  --planet-4-ink: oklch(0.4 0.08 305);
+  --planet-5: oklch(0.91 0.045 190);
+  --planet-5-ink: oklch(0.4 0.08 190);
 
   --shell: var(--background);
   --rail: var(--card);
@@ -220,6 +245,18 @@
   --orbit-surface: oklch(0.285 0.03 68);
   --selected-surface: oklch(0.305 0.014 68);
   --destructive-surface: oklch(0.28 0.045 25);
+  --planet-0: oklch(0.34 0.055 72);
+  --planet-0-ink: oklch(0.88 0.06 72);
+  --planet-1: oklch(0.34 0.055 30);
+  --planet-1-ink: oklch(0.88 0.06 30);
+  --planet-2: oklch(0.34 0.055 150);
+  --planet-2-ink: oklch(0.88 0.06 150);
+  --planet-3: oklch(0.34 0.055 230);
+  --planet-3-ink: oklch(0.88 0.06 230);
+  --planet-4: oklch(0.34 0.055 305);
+  --planet-4-ink: oklch(0.88 0.06 305);
+  --planet-5: oklch(0.34 0.055 190);
+  --planet-5-ink: oklch(0.88 0.06 190);
 
   --shell: oklch(0.165 0.004 62);
   --rail: oklch(0.195 0.005 62);

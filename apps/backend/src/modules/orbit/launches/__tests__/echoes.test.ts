@@ -220,3 +220,33 @@ describe("orbit echoes: in the Field", () => {
     expect(((await res.json()) as Shown).topEchoes.map((e) => e.content)).toEqual(["hello"])
   })
 })
+
+type WithEchoers = Shown & { echoers: Array<{ handle: string; displayName: string }>; echoerCount: number }
+
+describe("orbit echoes: who joined in", () => {
+  test("a launch lists up to 3 planets who echoed it, latest first, each once, with the total", async () => {
+    app = await makeTestApp()
+    const imani = await planet(app)
+    const launched = await launch(imani)
+    const people = []
+    for (const handle of ["june", "theo", "mara", "ravi"]) people.push(await planet(app.client(), `${handle}@b.co`, handle))
+    const [june, theo, mara, ravi] = people as [TestClient, TestClient, TestClient, TestClient]
+    for (const [who, content] of [[june, "one"], [theo, "two"], [june, "three"], [mara, "four"], [ravi, "five"]] as const) {
+      await echo(who, launched.id, content)
+      app.advance("1 minute")
+    }
+    const [shown] = (await (await imani.fetch(`${ORBIT}/launches`)).json()) as Array<WithEchoers>
+    expect(shown?.echoers.map((p) => p.handle)).toEqual(["ravi", "mara", "june"])
+    expect(shown?.echoerCount).toBe(4)
+  })
+
+  test("a deleted echo no longer counts its planet as joining in", async () => {
+    app = await makeTestApp()
+    const imani = await planet(app)
+    const launched = await launch(imani)
+    const said = (await (await echo(imani, launched.id)).json()) as Launch
+    await imani.fetch(`${ORBIT}/launches/${said.id}`, { method: "DELETE" })
+    const [shown] = (await (await imani.fetch(`${ORBIT}/launches`)).json()) as Array<WithEchoers>
+    expect(shown).toMatchObject({ echoers: [], echoerCount: 0 })
+  })
+})

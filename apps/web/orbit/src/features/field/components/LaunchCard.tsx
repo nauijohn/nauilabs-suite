@@ -8,7 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@nauilabs/ui/components/alert-dialog'
-import { Button, buttonVariants } from '@nauilabs/ui/components/button'
+import { buttonVariants } from '@nauilabs/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,18 +17,20 @@ import {
 } from '@nauilabs/ui/components/dropdown-menu'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
-import { EllipsisIcon } from 'lucide-react'
+import { EllipsisIcon, MessageCircleIcon } from 'lucide-react'
 import { useState } from 'react'
 
+import { Facepile } from '#components/Facepile'
 import { Monogram } from '#components/Monogram'
 import { relativeTime } from '#lib/relative-time'
-import { deleteLaunch, type Launch, resonate, unresonate } from '#services/launches.service'
+import { deleteLaunch, type Launch } from '#services/launches.service'
 
 import type { AuthorLabel } from '#lib/author'
 import { echoCount } from '../lib/echoes'
 import { writeFailure } from '../lib/messages'
 import { EchoComposer } from './EchoComposer'
 import { EchoPreview } from './EchoPreview'
+import { ResonateButton } from './ResonateButton'
 import { ThreadLink } from './ThreadLink'
 
 /**
@@ -50,6 +52,7 @@ export function LaunchCard({
   mine,
   variant = 'field',
   onDeleted,
+  you,
 }: {
   launch: Launch
   author: AuthorLabel
@@ -57,15 +60,15 @@ export function LaunchCard({
   variant?: LaunchCardVariant
   /** Called once a delete succeeds, so a panel or page showing it can close. */
   onDeleted?: () => void
+  /** You, for the monogram beside the inline echo box (Field only). */
+  you?: AuthorLabel
 }) {
   const isEcho = variant === 'echo'
   const noun = isEcho ? 'echo' : 'launch'
-  const like = useMutation(resonate())
-  const unlike = useMutation(unresonate())
   const remove = useMutation(deleteLaunch())
   const [confirming, setConfirming] = useState(false)
-  const toggling = like.isPending || unlike.isPending
-  const failed = like.error ?? unlike.error ?? remove.error
+  const [resonateError, setResonateError] = useState<Error | null>(null)
+  const failed = resonateError ?? remove.error
 
   return (
     <article
@@ -76,7 +79,7 @@ export function LaunchCard({
         isEcho ? 'gap-x-3 p-3' : 'glass-soft p-4 transition-colors hover:bg-glass-field sm:p-5',
       )}
     >
-      <Monogram size={isEcho ? 'sm' : undefined} initials={author.initials} />
+      <Monogram size={isEcho ? 'sm' : undefined} tone={author.tone} initials={author.initials} />
       <div className="grid min-w-0 gap-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span
@@ -117,35 +120,35 @@ export function LaunchCard({
           {launch.content}
         </p>
         <div className="flex flex-wrap items-center gap-1">
-          <Button
-            variant="ghost"
-            aria-pressed={launch.resonatedByMe}
-            className="-mb-2 -ml-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground aria-pressed:text-accent-foreground dark:hover:bg-glass-hover"
-            onClick={() => (launch.resonatedByMe ? unlike : like).mutate(launch.id)}
-            disabled={toggling}
-          >
-            {launch.resonatedByMe ? 'Resonating' : 'Resonate'}
-            <span className="font-mono text-xs tabular-nums" aria-label={`${launch.resonances} so far`}>
-              {launch.resonances}
-            </span>
-          </Button>
+          <ResonateButton
+            launch={launch}
+            subject={isEcho ? `${author.name}’s echo` : undefined}
+            onOutcome={setResonateError}
+          />
           {variant === 'field' && (
             <ThreadLink launchId={launch.id} className={echoLinkClass}>
-              Echo
-              <EchoNumber count={launch.echoes} />
+              <MessageCircleIcon aria-hidden="true" className="size-5" />
+              <span className="sr-only">Echo, </span>
+              {launch.echoes}
+              <span className="sr-only"> so far</span>
             </ThreadLink>
           )}
           {variant === 'thread' && <span className="ml-2 text-sm text-muted-foreground">{echoCount(launch.echoes)}</span>}
+          {variant === 'field' && (
+            <span className="ml-auto">
+              <Facepile planets={launch.echoers} total={launch.echoerCount} />
+            </span>
+          )}
           {failed && (
-            <span role="alert" className="text-sm text-destructive">
+            <span role="alert" className="basis-full text-sm text-destructive">
               {writeFailure(failed)}
             </span>
           )}
         </div>
         {variant === 'field' && (
-          <div className="grid gap-3 border-t border-glass-line pt-3">
-            <EchoPreview launch={launch} />
-            <EchoComposer launchId={launch.id} variant="inline" />
+          <div className="-mx-1 grid gap-4 rounded-xl bg-glass-panel p-3 ring-1 ring-glass-line sm:p-4">
+            <EchoPreview launch={launch} label={author.name} />
+            <EchoComposer launchId={launch.id} variant="inline" you={you} label={author.name} />
           </div>
         )}
       </div>
@@ -181,13 +184,5 @@ export function LaunchCard({
 
 const echoLinkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  '-mb-2 h-11 gap-2 px-2 font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground dark:hover:bg-glass-hover',
+  'h-11 gap-1.5 px-2.5 font-mono text-sm text-muted-foreground tabular-nums hover:bg-glass-hover hover:text-foreground dark:hover:bg-glass-hover',
 )
-
-function EchoNumber({ count }: { count: number }) {
-  return (
-    <span className="font-mono text-xs tabular-nums" aria-label={`${count} so far`}>
-      {count}
-    </span>
-  )
-}

@@ -10,6 +10,8 @@ export interface Launch {
   readonly resonatedByMe: boolean
   readonly echoes: number
   readonly topEchoes: ReadonlyArray<Launch>
+  readonly echoers: ReadonlyArray<{ readonly handle: string; readonly displayName: string }>
+  readonly echoerCount: number
   readonly planet: { readonly handle: string; readonly displayName: string }
   readonly createdAt: string
 }
@@ -31,6 +33,10 @@ export const Launch = Schema.Struct({
    * shown under it in the Field. Always empty on an echo.
    */
   topEchoes: Schema.Array(Schema.suspend((): Schema.Codec<Launch> => Launch)),
+  /** Up to 3 planets who echoed it, each once, the latest to echo first. Always empty on an echo. */
+  echoers: Schema.Array(Schema.Struct({ handle: Schema.String, displayName: Schema.String })),
+  /** How many different planets echoed it (deleted echoes don't count). */
+  echoerCount: Schema.Number,
   /** How the planet that launched it is shown. */
   planet: Schema.Struct({ handle: Schema.String, displayName: Schema.String }),
   /** ISO-8601 timestamp. */

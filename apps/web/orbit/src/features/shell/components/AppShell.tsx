@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             side="bottom"
             trigger={<Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label={`Account: ${you.name}`} />}
           >
-            <Monogram size="sm" initials={you.initials} />
+            <Monogram size="sm" tone={you.tone} initials={you.initials} />
           </UserMenu>
         </div>
         {children}
