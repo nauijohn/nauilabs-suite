@@ -5,14 +5,14 @@ import { Authentication } from "../../../platform/auth/security.ts"
 import { PlanetRequired } from "../planets/contracts/errors.ts"
 import { OptionalAuthentication } from "../viewer.ts"
 import { EchoTargetInvalid, LaunchNotFound, NotYourLaunch } from "./contracts/errors.ts"
-import { FieldWindow, NewLaunch } from "./contracts/requests.ts"
+import { FeedSort, FieldWindow, NewLaunch } from "./contracts/requests.ts"
 import { Launch } from "./contracts/responses.ts"
 
 /** Public reads. A session, if there is one, fills in `resonatedByMe`. Handlers: ./handlers. */
 export class LaunchesGroup extends HttpApiGroup.make("orbitLaunches")
   .add(
     HttpApiEndpoint.get("feed", "/launches", {
-      query: { window: Schema.optional(FieldWindow) },
+      query: { window: Schema.optional(FieldWindow), sort: Schema.optional(FeedSort) },
       success: Schema.Array(Launch),
     }),
     HttpApiEndpoint.get("get", "/launches/:id", {
