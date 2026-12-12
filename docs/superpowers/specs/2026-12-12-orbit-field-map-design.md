@@ -193,3 +193,7 @@ ring, older is never closer, the result is clamped to that range). The
 builder then stops and asks the owner to write the body. If the owner would
 rather not, the builder writes the linear version. The PR is not opened with
 the TODO still in place.
+
+Outcome: the owner left the choice to the builder. The builder chose the
+square-root curve over linear, because in the browser the linear version
+bunched three weeks of launches against the planet on the "Everything" zoom.

@@ -57,27 +57,23 @@ export function windowMs(window: FieldWindow, planetCreatedAt: string, now: numb
 /**
  * How far from the planet's centre a launch of this age sits.
  *
- * TODO(you): write the body. This is the rule that gives the map its shape.
+ * A square-root curve: distance rises fast and then flattens. Most launches
+ * people look at are recent; a straight line bunches them against the planet
+ * and leaves the outer two thirds nearly empty. This spreads today's launches
+ * apart and squeezes the old ones together at the edge. A launch a quarter of
+ * the window old is already half way out.
+ *
+ * The rings come from this same function, so they bunch the same way.
  *
  * The contract (pinned by map.spec.ts):
  *   - age 0                → exactly MAP.inner
  *   - age === windowMs     → exactly MAP.outer
- *   - older is never closer (the result never decreases as age grows)
+ *   - older is never closer
  *   - clamped: a negative age (clock skew) gives MAP.inner, an age past the
  *     window gives MAP.outer
- *
- * The choice:
- *   - Linear (distance grows evenly with age) is the honest picture, but most
- *     launches people care about are recent, so they bunch up against the
- *     planet while the outer two thirds sit nearly empty.
- *   - A curve that rises fast and then flattens (a square root, say) spreads
- *     today's launches apart and squeezes the old ones together at the edge.
- *     The rings come from this same function, so they bunch the same way:
- *     at the 7-day zoom the "1 day" ring moves well out from the planet.
  */
 export function launchRadius(ageMs: number, windowMs: number): number {
-  // Placeholder so the map runs: linear. Replace with the rule you choose.
-  const travelled = Math.min(1, Math.max(0, ageMs / windowMs))
+  const travelled = Math.sqrt(Math.min(1, Math.max(0, ageMs / windowMs)))
   return MAP.inner + (MAP.outer - MAP.inner) * travelled
 }
 

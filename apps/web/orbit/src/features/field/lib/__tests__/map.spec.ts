@@ -67,6 +67,10 @@ describe('launchRadius', () => {
     expect([...radii].sort((a, b) => a - b)).toEqual(radii)
   })
 
+  it('spreads recent launches out: a quarter of the window old is already half way', () => {
+    expect(launchRadius(w / 4, w)).toBeCloseTo((MAP.inner + MAP.outer) / 2)
+  })
+
   it('keeps a launch dated in the future at the inner edge', () => {
     expect(launchRadius(-5000, w)).toBe(MAP.inner)
   })
