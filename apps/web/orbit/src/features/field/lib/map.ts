@@ -81,11 +81,25 @@ export function launchRadius(ageMs: number, windowMs: number): number {
   return MAP.inner + (MAP.outer - MAP.inner) * travelled
 }
 
-/** An age in words, as a ring is labelled: "12 days", "1 month", "2 years". */
+const HOUR_MS = 3_600_000
+const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`
+
+/**
+ * An age in words, as a ring is labelled: "8 hours", "12 days", "6 months",
+ * "3.6 years". Each unit hands over late enough that the thirds of any
+ * planet's life read differently: a day-old planet gets hours, a
+ * two-month-old one days.
+ */
 export function ageLabel(ms: number): string {
+  const hours = Math.max(1, Math.round(ms / HOUR_MS))
+  if (hours < 48 && hours % 24 !== 0) return plural(hours, 'hour')
   const days = Math.max(1, Math.round(ms / DAY_MS))
-  const [count, unit] = days < 30 ? [days, 'day'] : days < 365 ? [Math.floor(days / 30), 'month'] : [Math.floor(days / 365), 'year']
-  return `${count} ${unit}${count === 1 ? '' : 's'}`
+  if (days < 60) return plural(days, 'day')
+  if (days < 730) {
+    const months = Math.round(days / 30.44)
+    return months % 12 === 0 ? plural(months / 12, 'year') : plural(months, 'month')
+  }
+  return plural(Math.round((days / 365.25) * 10) / 10, 'year')
 }
 
 /** The fixed windows' rings: age in days, and the label (a 30-day view says "30 days", not "1 month"). */

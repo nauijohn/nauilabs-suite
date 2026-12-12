@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@nauilabs/ui/components/ale
 import { Button } from '@nauilabs/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlertIcon } from 'lucide-react'
+import { useState } from 'react'
 
 import { type FieldWindow, getPlanetLaunches } from '#services/launches.service'
 import { getSatellites, type Planet } from '#services/planets.service'
@@ -33,6 +34,8 @@ export function FieldMapView({
 }) {
   const satellites = useQuery(getSatellites(planet.handle))
   const launches = useQuery(getPlanetLaunches(planet.handle))
+  // Ages are measured from when the map opened: read once, so drawing it stays pure.
+  const [now] = useState(() => Date.now())
   const failed = satellites.isError ? satellites.error : launches.isError ? launches.error : null
 
   if (failed) {
@@ -61,14 +64,13 @@ export function FieldMapView({
 
   // Both or nothing: half a map would say "no satellites" while they are still on their way.
   const loaded = satellites.data && launches.data ? { satellites: satellites.data, launches: launches.data } : null
-  const now = Date.now()
   const wider = nextWiderWindow(zoom)
 
   return (
     <section
       aria-label="Map"
       aria-busy={loaded === null}
-      className="grid min-h-0 grid-rows-[minmax(16rem,1fr)_auto] justify-items-center gap-2 overflow-y-auto overscroll-y-contain pt-3 pb-6"
+      className="grid min-h-0 grid-rows-[minmax(22rem,1fr)_auto] justify-items-center gap-2 overflow-y-auto overscroll-y-contain pt-3 pb-6"
     >
       <FieldMap
         planet={planet}

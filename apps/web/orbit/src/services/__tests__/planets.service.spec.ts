@@ -48,6 +48,6 @@ describe('getSatellites', () => {
 
   it('rejects an answer that is not a list of planets', async () => {
     vi.mocked(orbitApi.get).mockResolvedValue({ data: [{ handle: 'ana' }] })
-    await expect(new QueryClient().fetchQuery({ ...getSatellites('imani'), retry: false })).rejects.toThrow()
+    await expect(new QueryClient().fetchQuery({ ...getSatellites('imani'), retry: false })).rejects.toThrow(/userId/)
   })
 })

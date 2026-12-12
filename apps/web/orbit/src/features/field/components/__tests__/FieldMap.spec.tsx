@@ -85,13 +85,33 @@ describe('FieldMap, the scene', () => {
     expect([...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))).toEqual(['b', 'c', 'a'])
   })
 
-  it('opens a launch on click and on Enter', () => {
+  it('opens a launch on click, and is a real link so Enter and a new tab work too', () => {
     const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
     const dot = container.querySelector('[data-launch="a"]')!
-    fireEvent.click(dot)
+    expect(dot.tagName.toLowerCase()).toBe('a')
+    expect(dot.getAttribute('href')).toBe('?launch=a')
+    expect(fireEvent.click(dot)).toBe(false)
     expect(onOpenLaunch).toHaveBeenLastCalledWith('a')
-    fireEvent.keyDown(dot, { key: 'Enter' })
-    expect(onOpenLaunch).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a launch link alone when it is opened in a new tab', () => {
+    const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
+    expect(fireEvent.click(container.querySelector('[data-launch="a"]')!, { metaKey: true })).toBe(true)
+    expect(onOpenLaunch).not.toHaveBeenCalled()
+  })
+
+  it('does not hold still just because the Pause button has focus', () => {
+    const { container } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
+    const held = [...container.querySelectorAll('[class*="animation-play-state"]')]
+    expect(held.length).toBeGreaterThan(0)
+    for (const el of held) expect(el.getAttribute('class')).not.toContain('focus-within')
+  })
+
+  it('gives every satellite and launch a target big enough for a finger', () => {
+    const { container } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
+    const targets = [...container.querySelectorAll('[data-hit]')]
+    expect(targets).toHaveLength(3)
+    for (const target of targets) expect(Number(target.getAttribute('r'))).toBeGreaterThanOrEqual(13)
   })
 
   it('pauses and plays from a button', () => {
@@ -111,6 +131,17 @@ describe('FieldMap, the scene', () => {
   })
 })
 
+/** A click as a browser reports one from a finger, a mouse, or (detail 0) the keyboard. */
+const press = (el: Element, pointerType: string, detail = 1) => {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail })
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  let followed = true
+  act(() => {
+    followed = fireEvent(el, event)
+  })
+  return followed
+}
+
 describe('FieldMap, pointing at things', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
@@ -126,7 +157,7 @@ describe('FieldMap, pointing at things', () => {
   it('shows who a satellite is, with a way to its planet', () => {
     renderMap({ satellites: [planet('ana', 'Ana', { bio: 'Tide watcher', satellites: 3, orbiting: 5 })] })
     point(screen.getByRole('link', { name: 'Ana, @ana, satellite' }))
-    const card = screen.getByRole('group', { name: 'Ana' })
+    const card = screen.getByRole('region', { name: 'Ana' })
     expect(card.textContent).toContain('@ana')
     expect(card.textContent).toContain('Tide watcher')
     expect(card.textContent).toContain('3 satellites')
@@ -139,7 +170,7 @@ describe('FieldMap, pointing at things', () => {
     const name = 'N'.repeat(120)
     renderMap({ satellites: [planet('ana', name, { bio: null, satellites: 1 })] })
     point(screen.getByRole('link', { name: `${name}, @ana, satellite` }))
-    const card = screen.getByRole('group', { name })
+    const card = screen.getByRole('region', { name })
     expect(card.textContent).not.toContain('null')
     expect(card.textContent).toContain('1 satellite ·')
     expect(card.querySelector('[data-name]')!.className).toContain('truncate')
@@ -167,24 +198,37 @@ describe('FieldMap, pointing at things', () => {
   it('on touch, the first tap on a satellite opens its card and the card’s link goes there', () => {
     renderMap()
     const satellite = screen.getByRole('link', { name: 'Ana, @ana, satellite' })
-    fireEvent.touchStart(satellite)
-    let followed = true
-    act(() => {
-      followed = fireEvent.click(satellite)
-    })
-    expect(followed).toBe(false)
+    expect(press(satellite, 'touch')).toBe(false)
     expect(screen.getByRole('link', { name: 'Open planet' }).getAttribute('href')).toBe('/planets/ana')
+    // The card is open now, so a second tap goes through.
+    expect(press(satellite, 'touch')).toBe(true)
   })
 
   it('on touch, the first tap on a launch opens its card, not the conversation', () => {
     const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
-    const dot = container.querySelector('[data-launch="a"]')!
-    fireEvent.touchStart(dot)
-    act(() => {
-      fireEvent.click(dot)
-    })
+    press(container.querySelector('[data-launch="a"]')!, 'touch')
     expect(onOpenLaunch).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }))
     expect(onOpenLaunch).toHaveBeenLastCalledWith('a')
+  })
+
+  it('goes straight through for a mouse or the keyboard, even after a finger touched it', () => {
+    renderMap()
+    const satellite = screen.getByRole('link', { name: 'Ana, @ana, satellite' })
+    // A touch that became a scroll: no click followed it.
+    fireEvent.pointerDown(satellite, { pointerType: 'touch' })
+    fireEvent.touchStart(satellite)
+    expect(press(satellite, 'mouse')).toBe(true)
+    expect(press(satellite, '', 0)).toBe(true)
+    expect(screen.queryByRole('link', { name: 'Open planet' })).toBeNull()
+  })
+
+  it('moves again when the thing its card was open for is gone', () => {
+    const { container, rerender, onOpenLaunch } = renderMap()
+    point(screen.getByRole('link', { name: 'Ana, @ana, satellite' }))
+    expect(container.querySelector('[data-map]')!.getAttribute('data-paused')).toBe('true')
+    // Ana left orbit while her card was open.
+    rerender(<FieldMap planet={imani} satellites={[ben]} launches={[]} window="7d" now={NOW} onOpenLaunch={onOpenLaunch} />)
+    expect(container.querySelector('[data-map]')!.getAttribute('data-paused')).toBeNull()
   })
 })

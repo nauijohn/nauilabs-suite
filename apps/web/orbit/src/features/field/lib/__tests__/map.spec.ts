@@ -81,13 +81,15 @@ describe('launchRadius', () => {
 })
 
 describe('ageLabel', () => {
-  it('counts days, then months, then years', () => {
+  it('counts hours, then days, then months, then years', () => {
+    expect(ageLabel(DAY_MS / 3)).toBe('8 hours')
     expect(ageLabel(DAY_MS)).toBe('1 day')
     expect(ageLabel(12 * DAY_MS)).toBe('12 days')
-    expect(ageLabel(45 * DAY_MS)).toBe('1 month')
+    expect(ageLabel(45 * DAY_MS)).toBe('45 days')
     expect(ageLabel(182 * DAY_MS)).toBe('6 months')
     expect(ageLabel(365 * DAY_MS)).toBe('1 year')
-    expect(ageLabel(800 * DAY_MS)).toBe('2 years')
+    expect(ageLabel(730 * DAY_MS)).toBe('2 years')
+    expect(ageLabel(1333 * DAY_MS)).toBe('3.6 years')
   })
 })
 
@@ -99,7 +101,15 @@ describe('ringsFor', () => {
   })
 
   it('splits everything into thirds of the planet’s age', () => {
-    expect(ringsFor('all', 90 * DAY_MS).map((r) => r.label)).toEqual(['1 month', '2 months', '3 months'])
+    expect(ringsFor('all', 90 * DAY_MS).map((r) => r.label)).toEqual(['30 days', '2 months', '3 months'])
+  })
+
+  it('never gives two rings the same label, however young or old the planet', () => {
+    expect(ringsFor('all', windowMs('all', ago(5 * 60_000), NOW)).map((r) => r.label)).toEqual(['8 hours', '16 hours', '1 day'])
+    for (let days = 1; days <= 2000; days++) {
+      const labels = ringsFor('all', days * DAY_MS).map((r) => r.label)
+      expect(new Set(labels).size, `${days} days: ${labels.join(', ')}`).toBe(3)
+    }
   })
 
   it('ends on the outer ring, each ring no closer than the last', () => {

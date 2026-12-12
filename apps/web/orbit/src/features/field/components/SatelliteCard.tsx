@@ -9,7 +9,7 @@ import { planetLabel } from '#lib/author'
 export function SatelliteCard({ planet }: { planet: Planet }) {
   const label = planetLabel(planet)
   return (
-    <div role="group" aria-label={label.name} className="grid gap-2.5">
+    <section aria-label={label.name} className="grid gap-2.5">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
         <Monogram initials={label.initials} tone={label.tone} size="sm" />
         <div className="grid min-w-0">
@@ -31,6 +31,6 @@ export function SatelliteCard({ planet }: { planet: Planet }) {
       >
         Open planet
       </Link>
-    </div>
+    </section>
   )
 }

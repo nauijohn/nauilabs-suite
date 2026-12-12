@@ -3,7 +3,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@nauilabs/ui/comp
 import { cn } from '@nauilabs/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { PauseIcon, PlayIcon } from 'lucide-react'
-import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
+import { type MouseEvent, useRef, useState } from 'react'
 
 import type { FieldWindow, Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
@@ -35,9 +35,13 @@ import { excerpt, launchedWhen, MAP, placeLaunches, placeSatellites, ringsFor, w
 const SQUASH = 0.42
 const TILT = -24
 
-/** Stops an animation while the map is pointed at, focused in, or paused. Written out whole for Tailwind. */
-const HOLD =
-  'group-hover/map:[animation-play-state:paused] group-focus-within/map:[animation-play-state:paused] group-data-[paused=true]/map:[animation-play-state:paused]'
+/**
+ * Stops an animation while the map is pointed at or paused. Keyboard focus on
+ * a satellite or launch opens its card, which pauses the map too; focus alone
+ * must not, or the Pause button would freeze the scene just by being focused.
+ * Written out whole for Tailwind.
+ */
+const HOLD = 'group-hover/map:[animation-play-state:paused] group-data-[paused=true]/map:[animation-play-state:paused]'
 
 const FAST = `motion-safe:animate-orbit motion-safe:[animation-duration:44s] ${HOLD}`
 const MID = `motion-safe:animate-orbit motion-safe:[animation-duration:72s] ${HOLD}`
@@ -81,7 +85,7 @@ export function FieldMap({
   satellites,
   launches,
   window,
-  now = Date.now(),
+  now,
   onOpenLaunch,
   className,
 }: {
@@ -92,26 +96,34 @@ export function FieldMap({
   /** What this planet launched. Anything older than the window is left out. */
   launches: ReadonlyArray<Launch>
   window: FieldWindow
-  /** The moment ages are measured from; tests pin it. */
-  now?: number
+  /** The moment ages are measured from. */
+  now: number
   onOpenLaunch: (id: string) => void
   className?: string
 }) {
   const [paused, setPaused] = useState(false)
   /** Whose card is open, if any: one at a time, and the map holds still while it is. */
   const [pointed, setPointed] = useState<string | null>(null)
+  const span = windowMs(window, planet.createdAt, now)
+  const placedLaunches = placeLaunches(launches, span, now)
+  const launchKey = (id: string) => `launch:${id}`
+  const satelliteKey = (id: string) => `satellite:${id}`
+  // A card whose satellite or launch has since gone (it left orbit, or aged out) no longer holds the map still.
+  const cardOpen =
+    pointed !== null &&
+    (placedLaunches.some(({ launch }) => launchKey(launch.id) === pointed) ||
+      satellites.some((satellite) => satelliteKey(satellite.userId) === pointed))
   const card = (key: string) => ({
     open: pointed === key,
     onOpenChange: (open: boolean) => setPointed((was) => (open ? key : was === key ? null : was)),
   })
-  const span = windowMs(window, planet.createdAt, now)
   const you = planetLabel(planet)
 
   return (
-    <div data-map="" data-paused={paused || pointed !== null ? 'true' : undefined} className={cn('group/map relative', className)}>
+    <div data-map="" data-paused={paused || cardOpen ? 'true' : undefined} className={cn('group/map relative', className)}>
+      {/* No role: the links inside must stay reachable, which `img` would hide. */}
       <svg
         viewBox="-200 -200 400 400"
-        role="group"
         aria-label={`${you.name}’s planet, the satellites orbiting it, and its launches`}
         className="size-full"
       >
@@ -135,14 +147,14 @@ export function FieldMap({
         <circle r="120" fill="url(#field-map-glow)" />
 
         {/* Age rings: how far a launch of that age has travelled. */}
-        {ringsFor(window, span).map(({ r, label }) => (
-          <g key={label} aria-hidden="true">
+        {ringsFor(window, span).map(({ r, label }, index) => (
+          <g key={index} aria-hidden="true">
             <circle r={r} fill="none" strokeDasharray="2 5" className="stroke-foreground/20" />
             <text
               data-ring=""
               x={r * 0.74 + 4}
               y={r * 0.74 + 4}
-              className="fill-muted-foreground font-mono text-[5.5px] tracking-[0.1em] uppercase"
+              className="fill-muted-foreground font-mono text-[7px] tracking-[0.1em] uppercase"
             >
               {label}
             </text>
@@ -155,11 +167,11 @@ export function FieldMap({
         ))}
 
         {/* Launches, newest first, so Tab walks them in that order. */}
-        {placeLaunches(launches, span, now).map(({ launch, r, angle }, index) => (
+        {placedLaunches.map(({ launch, r, angle }, index) => (
           <g key={launch.id} transform={`rotate(${angle})`}>
             <g className={cn('motion-safe:animate-fly-out', DELAYS[index % DELAYS.length])}>
               <g transform={`translate(${r} 0)`}>
-                <LaunchDot launch={launch} now={now} onOpen={() => onOpenLaunch(launch.id)} {...card(`launch:${launch.id}`)} />
+                <LaunchDot launch={launch} now={now} onOpen={() => onOpenLaunch(launch.id)} {...card(launchKey(launch.id))} />
               </g>
             </g>
           </g>
@@ -182,7 +194,7 @@ export function FieldMap({
                 <g transform={`rotate(${start}) translate(${r} 0) rotate(${-start})`}>
                   <g className={counter}>
                     <g transform={`scale(1 ${1 / SQUASH})`}>
-                      <SatelliteDot planet={satellite} {...card(`satellite:${satellite.userId}`)} />
+                      <SatelliteDot planet={satellite} {...card(satelliteKey(satellite.userId))} />
                     </g>
                   </g>
                 </g>
@@ -213,18 +225,20 @@ interface CardState {
 
 /**
  * Touch has no hover, so a tap that would have gone straight through opens the
- * card first. Returns true when it did, and the caller leaves the tap at that.
+ * card first. `peeked` returns true when it did, and the caller leaves the tap
+ * at that. A mouse click or the keyboard (a click with no detail) always goes
+ * through, whatever a finger did before.
  */
 function useTapToPeek({ open, onOpenChange }: CardState) {
-  const touched = useRef(false)
+  /** For browsers whose click doesn't say what made it: the last pointer that went down here. */
+  const lastPointer = useRef('')
   return {
-    onTouchStart: () => {
-      touched.current = true
+    onPointerDown: (event: { pointerType: string }) => {
+      lastPointer.current = event.pointerType
     },
     peeked: (event: MouseEvent) => {
-      const viaTouch = touched.current
-      touched.current = false
-      if (!viaTouch || open) return false
+      const pointer = (event.nativeEvent as { pointerType?: string }).pointerType ?? lastPointer.current
+      if (event.detail === 0 || pointer !== 'touch' || open) return false
       event.preventDefault()
       onOpenChange(true)
       return true
@@ -245,16 +259,16 @@ function SatelliteDot({ planet, ...card }: { planet: Planet } & CardState) {
         data-satellite={planet.handle}
         aria-label={`${label.name}, ${label.handle}, satellite`}
         className="group/item outline-none"
-        onTouchStart={tap.onTouchStart}
+        onPointerDown={tap.onPointerDown}
         onClick={tap.peeked}
       >
-        {/* A wider target than the dot itself. */}
-        <circle r="11" className="fill-transparent" />
-        <circle r="7.5" className={cn(tone.dot, 'stroke-bronze/50')} />
-        <text y="2" textAnchor="middle" aria-hidden="true" className={cn(tone.ink, 'font-mono text-[5.5px] font-semibold')}>
+        {/* A target wide enough for a finger, whatever the dot's size. */}
+        <circle data-hit="" r="14" className="fill-transparent" />
+        <circle r="9" className={cn(tone.dot, 'stroke-bronze/50')} />
+        <text y="2.5" textAnchor="middle" aria-hidden="true" className={cn(tone.ink, 'font-mono text-[7px] font-semibold')}>
           {label.initials}
         </text>
-        <circle r="10" className={FOCUS_RING} />
+        <circle r="12" className={FOCUS_RING} />
       </HoverCardTrigger>
       <HoverCardContent side="top" sideOffset={8}>
         <SatelliteCard planet={planet} />
@@ -263,36 +277,36 @@ function SatelliteDot({ planet, ...card }: { planet: Planet } & CardState) {
   )
 }
 
-/** One launch: a particle with a trail pointing back at the planet. Opens its conversation. */
+/**
+ * One launch: a particle with a trail pointing back at the planet. A real
+ * link to its conversation (`?launch=`), so Enter and "open in new tab" work;
+ * a plain click opens the panel in place.
+ */
 function LaunchDot({ launch, now, onOpen, ...card }: { launch: Launch; now: number; onOpen: () => void } & CardState) {
   const tap = useTapToPeek(card)
   const open = () => {
     card.onOpenChange(false)
     onOpen()
   }
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    open()
-  }
   return (
     <HoverCard {...card}>
       <HoverCardTrigger
         delay={120}
-        render={<g />}
-        role="link"
-        tabIndex={0}
+        href={`?launch=${encodeURIComponent(launch.id)}`}
         data-launch={launch.id}
         aria-label={`Launched ${launchedWhen(launch.createdAt, now)}: ${excerpt(launch.content, 80)}`}
-        onTouchStart={tap.onTouchStart}
+        onPointerDown={tap.onPointerDown}
         onClick={(event) => {
-          if (!tap.peeked(event)) open()
+          // A new tab or window is the browser's to open.
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          if (tap.peeked(event)) return
+          event.preventDefault()
+          open()
         }}
-        onKeyDown={onKeyDown}
-        className="group/item cursor-pointer outline-none"
+        className="group/item outline-none"
       >
-        {/* A wider target than the particle itself. */}
-        <circle r="9" className="fill-transparent" />
+        {/* A target wide enough for a finger, whatever the particle's size. */}
+        <circle data-hit="" r="13" className="fill-transparent" />
         <line
           x1="-16"
           x2="-3"
