@@ -17,6 +17,7 @@ import {
 } from '@nauilabs/ui/components/dropdown-menu'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { EllipsisIcon, MessageCircleIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -86,7 +87,9 @@ export function LaunchCard({
             id={`launch-${launch.id}-author`}
             className={cn('font-display font-semibold tracking-[-0.01em]', isEcho ? 'text-base' : 'text-lg')}
           >
-            {author.name}
+            <Link to="/planets/$handle" params={{ handle: launch.planet.handle }} className="hover:underline focus-visible:underline">
+              {author.name}
+            </Link>
           </span>
           <span className="font-mono text-xs text-muted-foreground">{author.handle}</span>
           <span aria-hidden="true" className="text-muted-foreground">

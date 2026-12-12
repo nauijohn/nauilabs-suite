@@ -13,8 +13,10 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedObserveRouteImport } from './routes/_authenticated/observe'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedLaunchesLaunchIdRouteImport } from './routes/_authenticated/launches/$launchId'
+import { Route as AuthenticatedPlanetsHandleRouteImport } from './routes/_authenticated/planets/$handle'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -35,6 +37,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedObserveRoute = AuthenticatedObserveRouteImport.update({
+  id: '/observe',
+  path: '/observe',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -46,43 +53,71 @@ const AuthenticatedLaunchesLaunchIdRoute =
     path: '/launches/$launchId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedPlanetsHandleRoute =
+  AuthenticatedPlanetsHandleRouteImport.update({
+    id: '/planets/$handle',
+    path: '/planets/$handle',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/observe': typeof AuthenticatedObserveRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/launches/$launchId': typeof AuthenticatedLaunchesLaunchIdRoute
+  '/planets/$handle': typeof AuthenticatedPlanetsHandleRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/observe': typeof AuthenticatedObserveRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/': typeof AuthenticatedIndexRoute
   '/launches/$launchId': typeof AuthenticatedLaunchesLaunchIdRoute
+  '/planets/$handle': typeof AuthenticatedPlanetsHandleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/_authenticated/observe': typeof AuthenticatedObserveRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/launches/$launchId': typeof AuthenticatedLaunchesLaunchIdRoute
+  '/_authenticated/planets/$handle': typeof AuthenticatedPlanetsHandleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/setup' | '/launches/$launchId'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/observe'
+    | '/setup'
+    | '/launches/$launchId'
+    | '/planets/$handle'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/sign-up' | '/setup' | '/' | '/launches/$launchId'
+  to:
+    | '/sign-in'
+    | '/sign-up'
+    | '/observe'
+    | '/setup'
+    | '/'
+    | '/launches/$launchId'
+    | '/planets/$handle'
   id:
     | '__root__'
     | '/_authenticated'
     | '/sign-in'
     | '/sign-up'
+    | '/_authenticated/observe'
     | '/_authenticated/setup'
     | '/_authenticated/'
     | '/_authenticated/launches/$launchId'
+    | '/_authenticated/planets/$handle'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -121,6 +156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/observe': {
+      id: '/_authenticated/observe'
+      path: '/observe'
+      fullPath: '/observe'
+      preLoaderRoute: typeof AuthenticatedObserveRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/setup': {
       id: '/_authenticated/setup'
       path: '/setup'
@@ -135,19 +177,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLaunchesLaunchIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/planets/$handle': {
+      id: '/_authenticated/planets/$handle'
+      path: '/planets/$handle'
+      fullPath: '/planets/$handle'
+      preLoaderRoute: typeof AuthenticatedPlanetsHandleRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedObserveRoute: typeof AuthenticatedObserveRoute
   AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedLaunchesLaunchIdRoute: typeof AuthenticatedLaunchesLaunchIdRoute
+  AuthenticatedPlanetsHandleRoute: typeof AuthenticatedPlanetsHandleRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedObserveRoute: AuthenticatedObserveRoute,
   AuthenticatedSetupRoute: AuthenticatedSetupRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedLaunchesLaunchIdRoute: AuthenticatedLaunchesLaunchIdRoute,
+  AuthenticatedPlanetsHandleRoute: AuthenticatedPlanetsHandleRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

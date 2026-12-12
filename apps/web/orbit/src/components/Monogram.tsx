@@ -10,6 +10,13 @@ const TONES = [
   'bg-planet-5 text-planet-5-ink',
 ] as const
 
+const SIZES = {
+  xs: 'size-7 text-[0.5625rem]',
+  sm: 'size-8 text-[0.625rem]',
+  md: 'size-10 text-xs',
+  lg: 'size-16 text-base',
+} as const
+
 /**
  * A person's initials in a circle: Orbit's avatar until photos exist. With a
  * `tone` (from `planetLabel`) each planet keeps its own colour everywhere.
@@ -22,7 +29,7 @@ export function Monogram({
 }: {
   initials: string
   tone?: number
-  size?: 'xs' | 'sm' | 'md'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   className?: string
 }) {
   return (
@@ -31,7 +38,7 @@ export function Monogram({
       className={cn(
         'grid shrink-0 place-items-center rounded-full font-mono font-semibold ring-1 ring-bronze/40',
         tone === undefined ? 'bg-accent text-accent-foreground' : TONES[tone % TONES.length],
-        size === 'xs' ? 'size-7 text-[0.5625rem]' : size === 'sm' ? 'size-8 text-[0.625rem]' : 'size-10 text-xs',
+        SIZES[size],
         className,
       )}
     >

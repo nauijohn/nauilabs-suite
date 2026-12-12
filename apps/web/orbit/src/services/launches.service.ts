@@ -28,12 +28,15 @@ export const launchKeys = {
   launch: (id: string) => [...launchKeys.all, 'launch', id] as const,
   /** A launch's echoes, oldest first. */
   echoes: (id: string) => [...launchKeys.all, 'echoes', id] as const,
+  /** What one planet has launched, newest first, for its profile. Keyed by lowercase handle. */
+  planet: (handle: string) => [...launchKeys.all, 'planet', handle.toLowerCase()] as const,
 }
 
 const launchPath = (id: string) => `/launches/${encodeURIComponent(id)}`
 
-/** True for the caches that hold a list of launches: Field windows and threads. */
-const isList = (queryKey: readonly unknown[]) => queryKey[1] === 'field' || queryKey[1] === 'echoes'
+/** True for the caches that hold a list of launches: Field windows, threads and profiles. */
+const isList = (queryKey: readonly unknown[]) =>
+  queryKey[1] === 'field' || queryKey[1] === 'echoes' || queryKey[1] === 'planet'
 
 /** How many echoes the server previews under each launch (`topEchoes`). */
 const PREVIEW_MAX = 2
@@ -115,6 +118,18 @@ export function getField(window: FieldWindow = '7d') {
   })
 }
 
+/** `GET /planets/handle/:handle/launches`: what a planet has launched, newest first. */
+export function getPlanetLaunches(handle: string) {
+  return queryOptions({
+    queryKey: launchKeys.planet(handle),
+    queryFn: async (): Promise<ReadonlyArray<Launch>> => {
+      const { data } = await orbitApi.get<unknown>(`/planets/handle/${encodeURIComponent(handle)}/launches`)
+      return decodeField(data)
+    },
+    retry: retryUnlessGone,
+  })
+}
+
 /** `POST /launches`: the signed-in user is the author. Refetches the Field so the server's ranking holds. */
 export function createLaunch() {
   return mutationOptions({
@@ -124,7 +139,10 @@ export function createLaunch() {
       return decodeLaunch(data)
     },
     onSuccess: (_launch, _input, _result, { client }) =>
-      client.invalidateQueries({ queryKey: [...launchKeys.all, 'field'] }),
+      Promise.all([
+        client.invalidateQueries({ queryKey: [...launchKeys.all, 'field'] }),
+        client.invalidateQueries({ queryKey: [...launchKeys.all, 'planet'] }),
+      ]),
   })
 }
 
