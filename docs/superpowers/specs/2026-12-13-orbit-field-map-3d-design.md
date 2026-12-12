@@ -95,3 +95,18 @@ itself is checked in a real browser.
 ## Left to the builder
 
 Sizes, speeds, camera limits, shader detail.
+
+## After review
+
+An independent read of the first build changed these:
+
+- Planet colours go through a real OKLCH conversion (`oklch` in `lib/map3d.ts`), so a body is the colour of its monogram. The hue numbers had been fed to HSL.
+- The planet blocks the pointer: what is behind it cannot be hovered or clicked.
+- No cards open while the scene is being dragged.
+- Held still (hovered, paused, card open, reduced motion) the scene draws only when something changes, not every frame.
+- A lost graphics context or a shader that will not build swaps in the flat map (`onFail`); neither throws, so the error boundary alone missed them.
+- The wheel scrolls the page once the zoom is at its limit in that direction. Touch on the map still turns the scene only; on a short phone, scroll from beside or below it.
+- A resize keeps the zoom. The slow turn is the same speed at any refresh rate. The List closes when a launch is picked.
+
+Left as they are: no keyboard way to turn or zoom (the List reaches everything); ring labels may be drawn in the fallback font if the mono font arrives late; touch cannot scroll the page from on top of the map.
+

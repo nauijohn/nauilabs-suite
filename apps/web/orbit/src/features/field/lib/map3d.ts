@@ -21,6 +21,27 @@ export const TONE_HUES = [72, 30, 150, 230, 305, 190] as const
 
 export type Vec3 = readonly [x: number, y: number, z: number]
 
+/**
+ * A colour written the way styles.css writes it (OKLCH: lightness 0 to 1,
+ * chroma, hue in degrees) as linear red, green and blue: what a shader adds
+ * and multiplies. The hue numbers in the stylesheet only mean the same colour
+ * here if they go through this; fed to HSL, 72 is a yellow-green, not bronze.
+ * Anything a screen can't show is clipped at zero.
+ */
+export function oklch(lightness: number, chroma: number, hue: number): Vec3 {
+  const a = chroma * Math.cos((hue * Math.PI) / 180)
+  const b = chroma * Math.sin((hue * Math.PI) / 180)
+  // OKLab to the eye's three cone responses, cubed, then to linear sRGB (Björn Ottosson's matrices).
+  const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    Math.max(0, 4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short),
+    Math.max(0, -1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short),
+    Math.max(0, -0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short),
+  ]
+}
+
 export interface Orbit3D {
   /** Distance from the planet's centre. */
   readonly r: number

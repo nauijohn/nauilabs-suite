@@ -107,7 +107,7 @@ export function Scene({
   const launchesRef = useRef<Group>(null)
   const satelliteRefs = useRef(new Map<string, Group>())
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     // A tab that was in the background comes back with one huge step; cap it.
     const step = Math.min(delta, 0.1)
     if (!still) seconds.current += step
@@ -122,9 +122,14 @@ export function Scene({
       group.rotation.y = now * 0.25 + satellite.seed * 6
     }
     if (launchesRef.current) {
-      flown.current = reducedMotion ? 1 : Math.min(1, flown.current + step / FLY_OUT)
+      // The fly-out waits for the launches to arrive, and is not held by `still`:
+      // a cursor resting on the map as it opens must not pin them to the planet.
+      if (reducedMotion) flown.current = 1
+      else if (launches.length > 0) flown.current = Math.min(1, flown.current + step / FLY_OUT)
       const eased = 1 - (1 - flown.current) ** 3
       launchesRef.current.scale.setScalar(0.15 + 0.85 * eased)
+      // While held still the scene draws only when asked; keep asking until they have landed.
+      if (flown.current < 1 && launches.length > 0) state.invalidate()
     }
   })
 
@@ -144,7 +149,8 @@ export function Scene({
     onPointerOver: (event: ThreeEvent<PointerEvent>) => {
       // Nearest thing wins: nothing behind it is pointed at too.
       event.stopPropagation()
-      onPoint(pointedAt(key, event))
+      // A button held down means the scene is being turned, not pointed at. (A tap is handled by onClick.)
+      if (event.nativeEvent.buttons === 0) onPoint(pointedAt(key, event))
     },
     onPointerOut: () => onLeave(key),
     onClick: (event: ThreeEvent<MouseEvent>) => {
@@ -164,6 +170,13 @@ export function Scene({
       <group ref={planetRef}>
         <Body tone={planet.tone} seed={planet.seed} radius={1} detail={96} />
       </group>
+      {/* The planet hides what is behind it from the pointer too: only things with handlers block. */}
+      <Target
+        radius={1}
+        onPointerOver={(event) => event.stopPropagation()}
+        onPointerOut={() => {}}
+        onClick={(event) => event.stopPropagation()}
+      />
 
       {satellites.map((satellite) => (
         <group
@@ -354,14 +367,20 @@ const VIEW_ASPECT = 1.3
 /**
  * Stands the camera far enough back that the outer ring fits, whatever shape
  * the map is: a tall, narrow phone needs more distance than a wide window.
- * Runs when the map opens and when it changes size, not while you zoom.
+ * When the map changes shape it moves by the difference, keeping your zoom.
  */
 function Framing() {
   const camera = useThree((state) => state.camera)
+  const invalidate = useThree((state) => state.invalidate)
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height))
+  /** How much further back this shape needed last time, so a resize keeps whatever zoom you chose. */
+  const fitted = useRef<number | null>(null)
   useEffect(() => {
-    camera.position.setLength(VIEW_DISTANCE * Math.max(1, VIEW_ASPECT / aspect))
-  }, [camera, aspect])
+    const fit = Math.max(1, VIEW_ASPECT / aspect)
+    camera.position.setLength(fitted.current === null ? VIEW_DISTANCE * fit : (camera.position.length() * fit) / fitted.current)
+    fitted.current = fit
+    invalidate()
+  }, [camera, aspect, invalidate])
   return null
 }
 
@@ -373,6 +392,7 @@ function Framing() {
 function Controls({ turning, onGrab }: { turning: boolean; onGrab: () => void }) {
   const camera = useThree((state) => state.camera)
   const canvas = useThree((state) => state.gl.domElement)
+  const invalidate = useThree((state) => state.invalidate)
   const controls = useRef<OrbitControls | null>(null)
   const latest = useRef({ turning, onGrab })
 
@@ -388,19 +408,36 @@ function Controls({ turning, onGrab }: { turning: boolean; onGrab: () => void })
     made.enableDamping = true
     made.dampingFactor = 0.08
     made.minDistance = 6
-    made.maxDistance = 60
+    made.maxDistance = 48
     made.autoRotateSpeed = 0.4
     made.autoRotate = latest.current.turning
     const grab = () => latest.current.onGrab()
+    // While the scene is held still it draws only when asked: a turn or a zoom asks.
+    const moved = () => invalidate()
     made.addEventListener('start', grab)
+    made.addEventListener('change', moved)
     controls.current = made
+
+    // The controls swallow every wheel turn over the map. Once zoomed as far as it
+    // goes in that direction, let the wheel through, so the page behind can scroll.
+    const frame = canvas.parentElement
+    const wheel = (event: WheelEvent) => {
+      const distance = camera.position.distanceTo(made.target)
+      const spent = event.deltaY > 0 ? distance >= made.maxDistance - 0.01 : distance <= made.minDistance + 0.01
+      if (spent) event.stopPropagation()
+    }
+    frame?.addEventListener('wheel', wheel, { capture: true })
+
     return () => {
+      frame?.removeEventListener('wheel', wheel, { capture: true })
       made.removeEventListener('start', grab)
+      made.removeEventListener('change', moved)
       made.dispose()
       controls.current = null
     }
-  }, [camera, canvas])
+  }, [camera, canvas, invalidate])
 
-  useFrame(() => controls.current?.update())
+  // Given the time passed, so the slow turn is the same speed on a 60 Hz and a 120 Hz screen.
+  useFrame((_, delta) => controls.current?.update(delta))
   return null
 }

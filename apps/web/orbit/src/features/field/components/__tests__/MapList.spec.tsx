@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -76,6 +76,12 @@ describe('MapList', () => {
     expect(within(launches).getAllByRole('button')).toHaveLength(2)
     fireEvent.click(within(launches).getByRole('button', { name: /Rebuilt the antenna/ }))
     expect(onOpenLaunch).toHaveBeenCalledWith('l1')
+  })
+
+  it('puts itself away once a launch is picked, so it is not left open behind the conversation', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: /Rebuilt the antenna/ }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Launches' })).toBeNull())
   })
 
   it('says when each launch left', () => {

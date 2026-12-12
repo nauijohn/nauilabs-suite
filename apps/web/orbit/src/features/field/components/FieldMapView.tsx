@@ -45,6 +45,8 @@ export function FieldMapView({
   const [now] = useState(() => Date.now())
   // Asked once: the answer doesn't change, and asking makes a canvas.
   const [webgl] = useState(supportsWebGL)
+  /** The 3D scene said it can no longer draw. The flat map takes over until the page is opened again. */
+  const [lost, setLost] = useState(false)
   const failed = satellites.isError ? satellites.error : launches.isError ? launches.error : null
 
   if (failed) {
@@ -88,12 +90,16 @@ export function FieldMapView({
     <section
       aria-label="Map"
       aria-busy={loaded === null}
-      className="grid min-h-0 grid-rows-[minmax(18rem,1fr)_auto] justify-items-center gap-2 overflow-y-auto overscroll-y-contain pt-3 pb-6"
+      className="grid min-h-0 grid-rows-[minmax(12rem,1fr)_auto] justify-items-center gap-2 overflow-y-auto overscroll-y-contain pt-3 pb-6"
     >
-      {webgl ? (
+      {webgl && !lost ? (
         <MapBoundary fallback={<FieldMap {...map} />}>
-          <Suspense fallback={<div aria-hidden="true" className={map.className} />}>
-            <FieldMap3D {...map} />
+          <Suspense
+            fallback={
+              <p className={`${map.className} grid place-items-center font-mono text-xs text-muted-foreground`}>Loading the map…</p>
+            }
+          >
+            <FieldMap3D {...map} onFail={() => setLost(true)} />
           </Suspense>
         </MapBoundary>
       ) : (
@@ -127,7 +133,11 @@ export function FieldMapView({
   )
 }
 
-/** Catches a 3D scene that fails (a lost graphics context, a chunk that won't load) and shows the flat map instead. */
+/**
+ * Catches a 3D scene that throws (its code won't download, the renderer can't
+ * start) and shows the flat map instead. A lost graphics context throws
+ * nothing; the scene reports that through `onFail`.
+ */
 class MapBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false }
 

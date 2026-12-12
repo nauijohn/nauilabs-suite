@@ -1,6 +1,6 @@
-import { AdditiveBlending, BackSide, CanvasTexture, Color, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { AdditiveBlending, BackSide, CanvasTexture, Color, LinearSRGBColorSpace, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three'
 
-import { TONE_HUES } from '../../lib/map3d'
+import { oklch, TONE_HUES } from '../../lib/map3d'
 
 /**
  * How the bodies on the 3D map are painted. Nothing here is a picture: every
@@ -78,32 +78,38 @@ const SURFACE = /* glsl */ `
     vec3 unit = normalize(vObject);
     vec3 p = unit * 2.2 + uSeed * 37.0;
     float warp = fbm(p * 1.3);
-    // Rocky worlds: blotches of high and low ground.
-    float terrain = fbm(p * 1.6 + warp * 1.4);
-    // Gas worlds: bands by latitude, stirred at the edges, with finer streaks inside them.
-    float latitude = unit.y * 4.5 + warp * 1.1;
-    float bands = 0.62 * fbm(vec3(warp * 0.8, latitude, uSeed * 9.0)) + 0.38 * fbm(vec3(warp * 2.0, latitude * 3.1, uSeed * 5.0));
-    float height = mix(terrain, bands, uBands);
+    float height;
+    vec3 slope = vec3(0.0);
+    // Each world is one or the other, so only its own half is worked out.
+    if (uBands > 0.5) {
+      // Gas: bands by latitude, stirred at the edges, with finer streaks inside them.
+      float latitude = unit.y * 4.5 + warp * 1.1;
+      height = 0.62 * fbm(vec3(warp * 0.8, latitude, uSeed * 9.0)) + 0.38 * fbm(vec3(warp * 2.0, latitude * 3.1, uSeed * 5.0));
+    } else {
+      // Rock: blotches of high and low ground.
+      height = fbm(p * 1.6 + warp * 1.4);
+      // Relief: which way the ground rises, so ridges can catch the light.
+      float e = 0.04;
+      slope = vec3(
+        fbm((unit + vec3(e, 0, 0)) * 3.6 + uSeed * 37.0),
+        fbm((unit + vec3(0, e, 0)) * 3.6 + uSeed * 37.0),
+        fbm((unit + vec3(0, 0, e)) * 3.6 + uSeed * 37.0)
+      ) - fbm(unit * 3.6 + uSeed * 37.0);
+    }
 
     vec3 colour = mix(uDeep, uMid, smoothstep(0.3, 0.5, height));
     colour = mix(colour, uLight, smoothstep(0.52, 0.74, height));
     colour *= 0.78 + 0.44 * fbm(p * 6.0);
 
-    // Relief: lean the surface where the ground rises, so ridges catch the light. Gas has none.
-    float e = 0.04;
-    vec3 slope = vec3(
-      fbm((unit + vec3(e, 0, 0)) * 3.6 + uSeed * 37.0),
-      fbm((unit + vec3(0, e, 0)) * 3.6 + uSeed * 37.0),
-      fbm((unit + vec3(0, 0, e)) * 3.6 + uSeed * 37.0)
-    ) - fbm(unit * 3.6 + uSeed * 37.0);
     vec3 normal = normalize(vNormalWorld);
-    vec3 rough = normalize(normal - vTurn * (slope - dot(slope, unit) * unit) * (7.0 * (1.0 - uBands)));
+    // Lean the surface where the ground rises. Gas has no slope, so it stays smooth.
+    vec3 rough = normalize(normal - vTurn * (slope - dot(slope, unit) * unit) * 7.0);
 
     float facing = dot(rough, uSun);
     // A soft line between day and night, as an atmosphere gives; full night stays almost black.
     float day = smoothstep(-0.1, 0.25, dot(normal, uSun)) * (0.18 + 0.82 * max(facing, 0.0));
     vec3 toEye = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - max(dot(normal, toEye), 0.0), 3.5);
+    float rim = pow(clamp(1.0 - dot(normal, toEye), 0.0, 1.0), 3.5);
 
     vec3 lit = colour * (0.012 + 1.3 * day);
     lit += uAtmosphere * rim * smoothstep(-0.25, 0.4, dot(normal, uSun)) * 0.5;
@@ -135,8 +141,9 @@ const HALO = /* glsl */ `
   }
 `
 
-const hsl = (hue: number, saturation: number, lightness: number) =>
-  new Color().setHSL((((hue % 360) + 360) % 360) / 360, saturation, lightness)
+/** A colour in the stylesheet's own notation, so a planet here is the colour of its monogram. */
+const colour = (lightness: number, chroma: number, hue: number) =>
+  new Color().setRGB(...oklch(lightness, chroma, hue), LinearSRGBColorSpace)
 
 /** How much bigger than its planet the halo shell is. */
 export const HALO_SCALE = 1.16
@@ -148,10 +155,10 @@ export function surfaceMaterial(tone: number, seed: number): ShaderMaterial {
     vertexShader: VERTEX,
     fragmentShader: SURFACE,
     uniforms: {
-      uDeep: { value: hsl(hue - 14, 0.5, 0.07) },
-      uMid: { value: hsl(hue, 0.42, 0.26) },
-      uLight: { value: hsl(hue + 16, 0.36, 0.56) },
-      uAtmosphere: { value: hsl(hue, 0.55, 0.66) },
+      uDeep: { value: colour(0.24, 0.07, hue - 12) },
+      uMid: { value: colour(0.52, 0.1, hue) },
+      uLight: { value: colour(0.8, 0.075, hue + 14) },
+      uAtmosphere: { value: colour(0.82, 0.1, hue) },
       uSun: { value: SUN },
       uSeed: { value: seed },
       uBands: { value: seed > 0.5 ? 1 : 0 },
@@ -166,7 +173,7 @@ export function haloMaterial(tone: number): ShaderMaterial {
     vertexShader: VERTEX,
     fragmentShader: HALO,
     uniforms: {
-      uAtmosphere: { value: hsl(hue, 0.55, 0.66) },
+      uAtmosphere: { value: colour(0.82, 0.1, hue) },
       uSun: { value: SUN },
       // The shell's own edge, seen from outside: where the glow must have faded to nothing.
       uReach: { value: Math.sqrt(1 - 1 / HALO_SCALE ** 2) },
@@ -179,8 +186,8 @@ export function haloMaterial(tone: number): ShaderMaterial {
 }
 
 /** Orbit's bronze and its warm white, as the scene's own colours (styles.css: --bronze, --foreground, dark). */
-export const BRONZE = hsl(38, 0.42, 0.62)
-export const WARM_WHITE = hsl(36, 0.45, 0.94)
+export const BRONZE = colour(0.7, 0.065, 72)
+export const WARM_WHITE = colour(0.96, 0.03, 75)
 
 /** A soft round glow, for launches: bright in the middle, nothing at the edge. */
 export function glowTexture(): CanvasTexture {

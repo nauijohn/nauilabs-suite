@@ -6,7 +6,11 @@ export function supportsWebGL(): boolean {
   if (typeof WebGL2RenderingContext === 'undefined' && typeof WebGLRenderingContext === 'undefined') return false
   try {
     const canvas = document.createElement('canvas')
-    return (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) !== null
+    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    if (context === null) return false
+    // Hand the context straight back: a browser only allows a few at once, and the map needs one.
+    ;(context as Partial<WebGLRenderingContext>).getExtension?.('WEBGL_lose_context')?.loseContext()
+    return true
   } catch {
     return false
   }

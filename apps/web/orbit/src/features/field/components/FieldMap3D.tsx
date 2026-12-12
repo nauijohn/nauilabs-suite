@@ -47,6 +47,7 @@ export default function FieldMap3D({
   window,
   now,
   onOpenLaunch,
+  onFail,
   className,
 }: {
   /** The planet in the centre. */
@@ -59,13 +60,20 @@ export default function FieldMap3D({
   /** The moment ages are measured from. */
   now: number
   onOpenLaunch: (id: string) => void
+  /**
+   * The scene can no longer draw (the graphics context was lost, or a shader
+   * would not build). Neither throws, so the scene has to say so.
+   */
+  onFail: () => void
   className?: string
 }) {
   const navigate = useNavigate()
   const reducedMotion = useReducedMotion()
   const [paused, setPaused] = useState(false)
   const [hovering, setHovering] = useState(false)
+  /** What the card is about. Kept after the card shuts, so it doesn't go blank while it fades. */
   const [pointed, setPointed] = useState<Pointed | null>(null)
+  const [showing, setShowing] = useState(false)
   const lingering = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(lingering.current), [])
 
@@ -92,7 +100,7 @@ export default function FieldMap3D({
   // Looked up each time, so a card whose satellite or launch has gone closes by itself.
   const satellite = pointed && satellites.find((candidate) => satelliteKey(candidate.userId) === pointed.key)
   const launch = pointed && placed.find((candidate) => launchKey(candidate.launch.id) === pointed.key)?.launch
-  const cardOpen = Boolean(satellite || launch)
+  const cardOpen = showing && Boolean(satellite || launch)
 
   // The card hangs from the spot the pointer was at. Things hold still while it is open, so the spot stays right.
   const anchor = useMemo(
@@ -103,16 +111,17 @@ export default function FieldMap3D({
   function point(next: Pointed) {
     clearTimeout(lingering.current)
     setPointed(next)
+    setShowing(true)
   }
 
-  function leave(key: string) {
+  function leave() {
     clearTimeout(lingering.current)
-    lingering.current = setTimeout(() => setPointed((was) => (was?.key === key ? null : was)), LINGER_MS)
+    lingering.current = setTimeout(() => setShowing(false), LINGER_MS)
   }
 
   function close() {
     clearTimeout(lingering.current)
-    setPointed(null)
+    setShowing(false)
   }
 
   function pick(picked: Pointed) {
@@ -147,7 +156,17 @@ export default function FieldMap3D({
         aria-hidden="true"
         className={cn('absolute inset-0 touch-none', cardOpen ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing')}
       >
-        <Canvas camera={{ position: [0, 5.5, 14.5], fov: 42, near: 0.1, far: 400 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
+        <Canvas
+          camera={{ position: [0, 5.5, 14.5], fov: 42, near: 0.1, far: 400 }}
+          dpr={[1, 2]}
+          gl={{ antialias: true, alpha: true }}
+          // Held still, nothing changes from one frame to the next: draw only when something does.
+          frameloop={still ? 'demand' : 'always'}
+          onCreated={({ gl }) => {
+            gl.domElement.addEventListener('webglcontextlost', onFail)
+            gl.debug.onShaderError = () => onFail()
+          }}
+        >
           <Scene
             planet={centre}
             satellites={sceneSatellites}
@@ -172,7 +191,7 @@ export default function FieldMap3D({
         <HoverCardContent
           anchor={anchor}
           side="top"
-          sideOffset={16}
+          sideOffset={28}
           onPointerEnter={() => clearTimeout(lingering.current)}
           onPointerLeave={close}
         >

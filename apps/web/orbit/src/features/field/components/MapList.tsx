@@ -2,6 +2,7 @@ import { Button } from '@nauilabs/ui/components/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@nauilabs/ui/components/popover'
 import { Link } from '@tanstack/react-router'
 import { ListIcon } from 'lucide-react'
+import { useState } from 'react'
 
 import { Monogram } from '#components/Monogram'
 import { planetLabel } from '#lib/author'
@@ -32,8 +33,10 @@ export function MapList({
   onOpenLaunch: (id: string) => void
   className?: string
 }) {
+  const [open, setOpen] = useState(false)
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={<Button variant="outline" size="sm" aria-label="List what is on the map" className={className} />}
       >
@@ -75,7 +78,11 @@ export function MapList({
             <ul aria-labelledby="map-list-launches" className="grid">
               {launches.map((launch) => (
                 <li key={launch.id}>
-                  <Button variant="ghost" className={`${row} h-auto justify-start font-normal whitespace-normal`} onClick={() => onOpenLaunch(launch.id)}>
+                  <Button variant="ghost" className={`${row} h-auto justify-start font-normal whitespace-normal`} onClick={() => {
+                      // The conversation opens over the map; the list would be left open behind it.
+                      setOpen(false)
+                      onOpenLaunch(launch.id)
+                    }}>
                     <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">{excerpt(launch.content, 80)}</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">{launchedWhen(launch.createdAt, now)}</span>
                   </Button>
