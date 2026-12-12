@@ -60,19 +60,29 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit()
     if (event.key === 'Escape' && draft === '') {
-      setAttempted(false)
-      if (launch.isError) launch.reset()
       event.currentTarget.blur()
     }
   }
 
   // A finger has no hover: a tap focuses the text box, and focus opens the island.
-  function onPointer(event: PointerEvent, over: boolean) {
-    if (event.pointerType !== 'touch') setHovered(over)
+  function onPointer(event: PointerEvent<HTMLDivElement>, over: boolean) {
+    if (event.pointerType === 'touch') return
+    setHovered(over)
+    if (!over && !event.currentTarget.contains(document.activeElement)) settle()
+  }
+
+  // Leaving with nothing written takes any complaint with it: "write something
+  // first" has nothing left to point at, and would hold the island open for good.
+  function settle() {
+    if (draft !== '') return
+    setAttempted(false)
+    if (launch.isError) launch.reset()
   }
 
   function onBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    setFocused(false)
+    settle()
   }
 
   return (
@@ -99,13 +109,15 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
             open ? 'max-w-[46rem] rounded-xl' : 'max-w-80 rounded-3xl',
           )}
         >
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 px-2 py-2">
+          {/* A label, so a tap anywhere on the pill lands in the text box. */}
+          <label htmlFor={LAUNCH_COMPOSER_ID} className="grid cursor-text grid-cols-[auto_minmax(0,1fr)] items-start gap-3 px-2 py-2">
             <Monogram size="sm" tone={you.tone} initials={you.initials} />
             <div className="grid">
-              <label id="composer-label" htmlFor={LAUNCH_COMPOSER_ID} className="sr-only">
+              <span id="composer-label" className="sr-only">
                 Launch something
-              </label>
+              </span>
               <GrowingTextarea
+                aria-labelledby="composer-label"
                 id={LAUNCH_COMPOSER_ID}
                 value={draft}
                 placeholder="What’s on your mind?"
@@ -116,10 +128,10 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
                 onKeyDown={onKeyDown}
                 aria-invalid={error !== null}
                 aria-describedby={error ? 'composer-error' : 'composer-count'}
-                className="rounded-none border-0 bg-transparent px-0 py-1 pr-2 text-base shadow-none focus-visible:ring-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
+                className="max-h-[min(15rem,28dvh)] rounded-none border-0 bg-transparent px-0 py-1 pr-2 text-base shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
               />
             </div>
-          </div>
+          </label>
 
           {/* A row that is 0fr tall when shut and 1fr when open: height animates without measuring. */}
           <div

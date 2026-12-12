@@ -45,6 +45,8 @@ describe('TopBar', () => {
     for (const label of ['Activity', 'Messages', 'Communities']) {
       const tab = screen.getByRole('button', { name: `${label}, coming soon` })
       expect(tab.getAttribute('aria-disabled')).toBe('true')
+      // In words at every width, not by dimming alone.
+      expect(tab.querySelector('[data-soon]')!.className).not.toMatch(/hidden/)
     }
     expect(screen.queryByRole('link', { name: /Activity/ })).toBeNull()
   })

@@ -11,6 +11,9 @@ import { UserMenu, type You } from './UserMenu'
 const tab =
   'h-10 gap-2 px-3 text-sm font-semibold text-muted-foreground hover:bg-glass-hover hover:text-foreground dark:hover:bg-glass-hover [&_svg:not([class*=size-])]:size-4'
 
+/** Tablets have room for the words or the pictures, not both: the words stay. */
+const ICON = 'hidden lg:contents'
+
 /**
  * The bar across the top of every signed-in page: Orbit's mark, the
  * destinations as tabs, and the account menu, on one floating glass card.
@@ -42,9 +45,9 @@ export function TopBar({ you }: { you: You }) {
                   aria-label={`${label}, coming soon`}
                   className={cn(tab, 'cursor-default opacity-60 hover:bg-transparent hover:text-muted-foreground dark:hover:bg-transparent')}
                 >
-                  {icon}
+                  <span className={ICON}>{icon}</span>
                   {label}
-                  <span className="hidden font-mono text-[0.625rem] font-normal lg:inline">soon</span>
+                  <span data-soon className="font-mono text-[0.625rem] font-normal">soon</span>
                 </Button>
               )
             }
@@ -62,7 +65,7 @@ export function TopBar({ you }: { you: You }) {
                   here && 'bg-glass-field text-foreground shadow-[inset_0_-2px_0_var(--bronze)]',
                 )}
               >
-                {icon}
+                <span className={ICON}>{icon}</span>
                 {label}
               </Link>
             )

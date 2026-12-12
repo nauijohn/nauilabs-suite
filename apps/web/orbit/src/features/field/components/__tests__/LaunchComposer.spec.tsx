@@ -74,13 +74,51 @@ describe('LaunchComposer island', () => {
     expect(island.dataset.engaged).toBe('true')
   })
 
-  it('stays open while it shows an error', () => {
+  it('stays open while it shows an error and focus is inside', () => {
     const { island, box } = renderComposer()
     fireEvent.focus(box)
+    fireEvent.submit(island)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(island.dataset.open).toBe('true')
+  })
+
+  it('keeps an error about a draft you still hold, even after you leave', () => {
+    const { island, box } = renderComposer()
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: 'x'.repeat(300) } })
     fireEvent.submit(island)
     fireEvent.blur(box, { relatedTarget: screen.getByText('elsewhere') })
     expect(screen.getByRole('alert')).toBeTruthy()
     expect(island.dataset.open).toBe('true')
+  })
+
+  it('puts "write something first" away when focus leaves with nothing written', () => {
+    const { island, box } = renderComposer()
+    fireEvent.focus(box)
+    fireEvent.submit(island)
+    fireEvent.blur(box, { relatedTarget: screen.getByText('elsewhere') })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(island.dataset.open).toBe('false')
+  })
+
+  it('puts it away when the cursor leaves, too, if focus never came in', () => {
+    const { island } = renderComposer()
+    fireEvent.pointerEnter(island)
+    fireEvent.submit(island)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    fireEvent.pointerLeave(island)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(island.dataset.open).toBe('false')
+  })
+
+  it('shows where focus is', () => {
+    const { box } = renderComposer()
+    expect(box.className).toContain('focus-visible:shadow-')
+  })
+
+  it('opens when the pill is tapped anywhere, not just on the words', () => {
+    const { island, box } = renderComposer()
+    expect(island.querySelector('label')!.contains(box)).toBe(true)
   })
 
   it('has a text box that cannot be dragged to a new size', () => {
