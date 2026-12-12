@@ -1,9 +1,11 @@
+import { problemType } from '@nauilabs/contracts/platform/problems'
 import { FieldWindow, NewLaunch } from '@nauilabs/contracts/orbit/launches/requests'
 import { Launch as LaunchSchema } from '@nauilabs/contracts/orbit/launches/responses'
 import { type QueryClient, mutationOptions, queryOptions } from '@tanstack/react-query'
 import { Schema } from 'effect'
 
 import { orbitApi } from '#apis/orbit.api'
+import { problemTypeOf } from '#lib/api-error'
 
 /**
  * Launches and their echoes: the Field, threads, launching, echoing,
@@ -119,10 +121,18 @@ export function deleteLaunch() {
   })
 }
 
+/**
+ * A thread whose launch was deleted answers 404 every time: say so at once
+ * rather than after three retries. Other failures still get the usual retries.
+ */
+const retryUnlessGone = (failureCount: number, error: Error) =>
+  problemTypeOf(error) !== problemType('launch-not-found') && failureCount < 3
+
 /** `GET /launches/:id`: one launch, for its page and the side panel. */
 export function getLaunch(id: string) {
   return queryOptions({
     queryKey: launchKeys.launch(id),
+    retry: retryUnlessGone,
     queryFn: async (): Promise<Launch> => decodeLaunch((await orbitApi.get<unknown>(launchPath(id))).data),
   })
 }
@@ -131,6 +141,7 @@ export function getLaunch(id: string) {
 export function getEchoes(id: string) {
   return queryOptions({
     queryKey: launchKeys.echoes(id),
+    retry: retryUnlessGone,
     queryFn: async (): Promise<ReadonlyArray<Launch>> =>
       decodeField((await orbitApi.get<unknown>(`${launchPath(id)}/echoes`)).data),
   })

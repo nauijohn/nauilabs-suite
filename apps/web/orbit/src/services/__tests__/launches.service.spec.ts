@@ -1,9 +1,11 @@
+import { problemType } from '@nauilabs/contracts/platform/problems'
 import { QueryClient, type MutationOptions } from '@tanstack/react-query'
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import { orbitApi } from '#apis/orbit.api'
 
-import { createEcho, deleteLaunch, type Launch, launchKeys, resonate } from '../launches.service'
+import { createEcho, deleteLaunch, getEchoes, getLaunch, type Launch, launchKeys, resonate } from '../launches.service'
 
 vi.mock('#apis/orbit.api', () => ({
   orbitApi: {
@@ -107,5 +109,22 @@ describe('resonate', () => {
     await run(client, resonate(), 'L1')
 
     expect(client.getQueryData<Launch>(launchKeys.launch('L1'))).toMatchObject({ resonances: 1, resonatedByMe: true })
+  })
+})
+
+function failure(status: number, type?: string) {
+  const response = { status, data: type ? { type } : {}, headers: {}, statusText: '', config: { headers: new AxiosHeaders() } } as AxiosResponse
+  return new AxiosError('failed', undefined, undefined, undefined, response)
+}
+
+describe('threads of a deleted launch', () => {
+  it.each([
+    ['getLaunch', getLaunch('L1')],
+    ['getEchoes', getEchoes('L1')],
+  ])('%s says "gone" at once instead of retrying a 404, but still retries a blip', (_name, options) => {
+    const retry = options.retry as (failureCount: number, error: Error) => boolean
+    expect(retry(0, failure(404, problemType('launch-not-found')))).toBe(false)
+    expect(retry(0, failure(503))).toBe(true)
+    expect(retry(3, failure(503))).toBe(false)
   })
 })
