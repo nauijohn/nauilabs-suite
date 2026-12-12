@@ -7,7 +7,7 @@ import { CircleAlertIcon } from 'lucide-react'
 import { getSession } from '#services/auth.service'
 import { getField } from '#services/launches.service'
 
-import { authorLabel, selfLabel } from '../lib/author'
+import { authorLabel, initialsOf } from '../lib/author'
 import { writeFailure } from '../lib/messages'
 import { LaunchComposer } from './LaunchComposer'
 import { FieldPanel } from './FieldPanel'
@@ -20,7 +20,8 @@ export function FieldPage() {
   const { data: user } = useSuspenseQuery(getSession())
   const field = useQuery(getField())
   if (!user) return null
-  const you = { ...selfLabel(user.email), email: user.email }
+  const local = user.email.split('@')[0] || user.email
+  const you = { name: local, handle: `@${local}`, initials: initialsOf(local), email: user.email }
 
   return (
     <FieldShell you={you} panel={<FieldPanel launches={field.data} />}>
@@ -56,7 +57,7 @@ export function FieldPage() {
             The Field is quiet. Be the first to launch.
           </p>
         ) : (
-          field.data.map((launch) => <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch.authorId, user)} />)
+          field.data.map((launch) => <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch)} />)
         )}
       </section>
     </FieldShell>
