@@ -80,7 +80,17 @@ people are responding to now, fading with age), **Latest** (`sort=latest`,
 newest first) and **People** (`?tab=people`, `ObservePage`), which searches
 planets by handle and name (`GET /planets?q=`; the newest planets when the
 box is empty). "Observe" was the old name for the people search; `/observe`
-redirects to the People tab. A profile (`/planets/:handle`, `PlanetProfile`)
+redirects to the People tab.
+
+Explore is laid out as a home feed: the composer on top, the tabs, then the
+launches. In the feed each launch (`LaunchCard variant="feed"`) carries its
+resonance in a column down its left edge, with its rank above it on Trending.
+A launch nobody has echoed shows only an "Echo" link; one with echoes shows
+them and the echo box. On wide screens a side rail has **People to orbit**
+(`PeopleToOrbit`: the newest planets you don't orbit yet) and Active
+discussions.
+
+A profile (`/planets/:handle`, `PlanetProfile`)
 shows the counts, "Orbits you", Orbit / Leave orbit, and then either the
 planet's **Orbit** (its map, `PlanetOrbit`) or its **Launches** as a list
 (`?view=launches`, `PlanetLaunches`). In code and the database:
