@@ -11,10 +11,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@org/ui/components",
-    "utils": "@org/ui/lib/utils",
-    "hooks": "@org/ui/hooks",
-    "lib": "@org/ui/lib",
-    "ui": "@org/ui/components"
+    "components": "@nauilabs/ui/components",
+    "utils": "@nauilabs/ui/lib/utils",
+    "hooks": "@nauilabs/ui/hooks",
+    "lib": "@nauilabs/ui/lib",
+    "ui": "@nauilabs/ui/components"
   }
 }

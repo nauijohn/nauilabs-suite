@@ -1,4 +1,4 @@
-import { problemType } from '@org/contracts/platform/problems'
+import { problemType } from '@nauilabs/contracts/platform/problems'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 

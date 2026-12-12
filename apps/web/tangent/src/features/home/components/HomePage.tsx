@@ -1,5 +1,5 @@
-import { Button } from '@org/ui/components/button'
-import { Spinner } from '@org/ui/components/spinner'
+import { Button } from '@nauilabs/ui/components/button'
+import { Spinner } from '@nauilabs/ui/components/spinner'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { DateTime } from 'effect'
 

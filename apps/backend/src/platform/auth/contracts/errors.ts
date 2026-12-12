@@ -1,2 +1,2 @@
 /** Shared with the web apps: see packages/contracts. */
-export * from "@org/contracts/platform/auth/errors"
+export * from "@nauilabs/contracts/platform/auth/errors"

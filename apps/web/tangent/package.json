@@ -1,5 +1,5 @@
 {
-  "name": "@org/tangent",
+  "name": "@nauilabs/tangent",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
     "@fontsource-variable/google-sans": "^5.3.4",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/roboto": "^5.3.1",
-    "@org/contracts": "workspace:*",
-    "@org/ui": "workspace:*",
+    "@nauilabs/contracts": "workspace:*",
+    "@nauilabs/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",

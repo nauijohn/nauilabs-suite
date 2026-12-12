@@ -37,8 +37,8 @@ export default defineConfig({
   },
   webServer: {
     command: isCI
-      ? 'bun nx run @org/tangent:preview'
-      : 'bun nx run @org/tangent:dev',
+      ? 'bun nx run @nauilabs/tangent:preview'
+      : 'bun nx run @nauilabs/tangent:dev',
     url: webServerAddress,
     reuseExistingServer: true,
     cwd: workspaceRoot,

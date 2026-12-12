@@ -1,5 +1,5 @@
-import { problemType } from '@org/contracts/platform/problems'
-import { Email, PasswordInput } from '@org/contracts/platform/auth/requests'
+import { problemType } from '@nauilabs/contracts/platform/problems'
+import { Email, PasswordInput } from '@nauilabs/contracts/platform/auth/requests'
 import { Schema } from 'effect'
 
 import { inHowLong, isUnreachable, problemTypeOf, retryAfterSeconds } from '#lib/api-error'

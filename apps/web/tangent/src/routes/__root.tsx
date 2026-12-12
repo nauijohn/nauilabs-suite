@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from '@org/ui/components/alert'
-import { Button, buttonVariants } from '@org/ui/components/button'
+import { Alert, AlertDescription, AlertTitle } from '@nauilabs/ui/components/alert'
+import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Link, Outlet, useRouter } from '@tanstack/react-router'

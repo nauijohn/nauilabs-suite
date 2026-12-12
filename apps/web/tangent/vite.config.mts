@@ -44,7 +44,7 @@ export default defineConfig(() => ({
     },
   },
   test: {
-    name: '@org/tangent',
+    name: '@nauilabs/tangent',
     watch: false,
     globals: true,
     environment: 'jsdom',
