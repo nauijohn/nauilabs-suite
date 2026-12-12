@@ -33,3 +33,26 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<typeo
     </InputGroup>
   )
 }
+
+/** Handle field: a fixed "@" in front, input lowercased as it's typed. */
+export function HandleInput({ className, onChange, ...props }: Omit<ComponentProps<typeof InputGroupInput>, 'type'>) {
+  return (
+    <InputGroup className={cn(glassField, 'px-0', className)}>
+      <InputGroupAddon align="inline-start" className="pl-3 text-muted-foreground">
+        @
+      </InputGroupAddon>
+      <InputGroupInput
+        type="text"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className="h-full pl-1 text-base md:text-base"
+        onChange={(e) => {
+          e.target.value = e.target.value.toLowerCase()
+          onChange?.(e)
+        }}
+        {...props}
+      />
+    </InputGroup>
+  )
+}

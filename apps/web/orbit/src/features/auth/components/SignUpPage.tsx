@@ -10,29 +10,40 @@ import { type FormEvent, useState } from 'react'
 
 import { safeRedirect } from '#lib/safe-redirect'
 import { signUp } from '#services/auth.service'
+import { createProfile } from '#services/profiles.service'
 
 import { emailError, newPasswordError, PASSWORD_HINT, signUpFailure, termsError } from '../lib/messages'
+import { displayNameError, handleError } from '../lib/planet-messages'
 import { AuthShell } from './AuthShell'
 import { GlassInput, PasswordInput } from './GlassInput'
 import { ErrorSummary } from './ErrorSummary'
+import { PlanetFields } from './PlanetFields'
 
 export function SignUpPage({ redirect }: { redirect?: string }) {
   const navigate = useNavigate()
   const register = useMutation(signUp())
+  const planet = useMutation(createProfile())
+  const [handle, setHandle] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [terms, setTerms] = useState(false)
   // Errors show after the first submit, then update as the user types.
   const [attempted, setAttempted] = useState(false)
 
+  const busy = register.isPending || planet.isPending
   const failure = register.isError ? signUpFailure(register.error) : null
   const errors = {
+    handle: attempted ? handleError(handle) : null,
+    displayName: attempted ? displayNameError(displayName) : null,
     email: (attempted ? emailError(email) : null) ?? (failure?.target === 'email' ? failure.message : null),
     password: attempted ? newPasswordError(password) : null,
     terms: attempted ? termsError(terms) : null,
   }
   const invalid = (
     [
+      ['su-handle', 'Handle', errors.handle],
+      ['su-name', 'Display name', errors.displayName],
       ['su-email', 'Email', errors.email],
       ['su-password', 'Password', errors.password],
       // Base UI puts the id on its hidden <input>, so the summary links to the field wrapper.
@@ -43,10 +54,25 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     setAttempted(true)
-    if (emailError(email) || newPasswordError(password) || termsError(terms)) return
+    if (handleError(handle) || displayNameError(displayName) || emailError(email) || newPasswordError(password) || termsError(terms)) {
+      return
+    }
+    const name = displayName.trim()
+    // Two steps, two databases: the account, then the planet. If the planet
+    // step fails (say the handle was just taken), the person is already signed
+    // in, so they finish on /setup with what they typed.
     register.mutate(
       { email: email.trim(), password },
-      { onSuccess: () => navigate({ href: safeRedirect(redirect), replace: true }) },
+      {
+        onSuccess: () =>
+          planet.mutate(
+            { handle, displayName: name },
+            {
+              onSuccess: () => navigate({ href: safeRedirect(redirect), replace: true }),
+              onError: () => navigate({ to: '/setup', search: { handle, displayName: name, redirect }, replace: true }),
+            },
+          ),
+      },
     )
   }
 
@@ -77,6 +103,15 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
         )}
 
         <FieldGroup>
+          <PlanetFields
+            idPrefix="su"
+            handle={handle}
+            displayName={displayName}
+            errors={errors}
+            onHandle={setHandle}
+            onDisplayName={setDisplayName}
+          />
+
           <Field data-invalid={errors.email !== null}>
             <FieldLabel htmlFor="su-email">Email</FieldLabel>
             <GlassInput
@@ -146,9 +181,9 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
           </Field>
         </FieldGroup>
 
-        <Button type="submit" size="lg" className="h-[50px] w-full text-base font-bold" disabled={register.isPending}>
-          {register.isPending && <Spinner />}
-          {register.isPending ? 'Creating your account…' : 'Create account'}
+        <Button type="submit" size="lg" className="h-[50px] w-full text-base font-bold" disabled={busy}>
+          {busy && <Spinner />}
+          {busy ? 'Creating your account…' : 'Create account'}
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">
