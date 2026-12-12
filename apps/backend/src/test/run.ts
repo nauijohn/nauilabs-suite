@@ -14,11 +14,11 @@ export const runWith =
 
 /** Runs an effect against fresh in-memory Orbit (and platform) databases, with Orbit service layers wired to OrbitSql. */
 export const runOrbit =
-  <ROut>(services: Layer.Layer<ROut, never, SqlClient>) =>
+  <ROut>(services: Layer.Layer<ROut, never, SqlClient | OrbitSql>) =>
   <A, E>(eff: Effect.Effect<A, E, ROut | OrbitSql>): Promise<A> =>
     Effect.runPromise(
       eff.pipe(
-        Effect.provide(withOrbitSql(services).pipe(Layer.provideMerge(OrbitDbTest))),
+        Effect.provide((withOrbitSql(services) as Layer.Layer<ROut, never, OrbitSql>).pipe(Layer.provideMerge(OrbitDbTest))),
         Effect.provide(TestClock.layer()),
       ) as Effect.Effect<A, E>,
     )

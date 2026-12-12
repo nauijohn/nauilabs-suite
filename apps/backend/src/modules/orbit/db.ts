@@ -18,12 +18,7 @@ export class OrbitSql extends Context.Service<OrbitSql, SqlClient>()("orbit/Orbi
 
 /** An Orbit database for a file path (or ":memory:"), migrated. */
 export const orbitDbLayer = (filename: string): Layer.Layer<OrbitSql> =>
-  Layer.effect(
-    OrbitSql,
-    Effect.gen(function* () {
-      return yield* SqlClient
-    }),
-  ).pipe(
+  Layer.effect(OrbitSql, Effect.service(SqlClient)).pipe(
     Layer.provide(
       SqliteMigrator.layer({ loader: SqliteMigrator.fromRecord(orbitMigrations) }).pipe(
         Layer.orDie,
@@ -50,11 +45,6 @@ export const OrbitDbLive: Layer.Layer<OrbitSql> = Layer.unwrap(
 export const withOrbitSql = <A, E, R>(layer: Layer.Layer<A, E, R>): Layer.Layer<A, E, Exclude<R, SqlClient> | OrbitSql> =>
   layer.pipe(
     Layer.provide(
-      Layer.effect(
-        SqlClient,
-        Effect.gen(function* () {
-          return yield* OrbitSql
-        }),
-      ),
+      Layer.effect(SqlClient, Effect.service(OrbitSql)),
     ),
   ) as never
