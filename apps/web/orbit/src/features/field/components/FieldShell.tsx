@@ -17,7 +17,7 @@ export const LAUNCH_COMPOSER_ID = 'field-composer'
  * bottom bar on phones), the stream in the middle, and a side panel on wide
  * screens. Only Field is built; the other destinations say so plainly.
  */
-export function FieldShell({ you, panel, children }: { you: AuthorLabel & { email: string }; panel: ReactNode; children: ReactNode }) {
+export function FieldShell({ you, panel, children }: { you: AuthorLabel; panel: ReactNode; children: ReactNode }) {
   const signOut = useSignOut()
   const focusComposer = () => document.getElementById(LAUNCH_COMPOSER_ID)?.focus()
 
@@ -58,7 +58,7 @@ export function FieldShell({ you, panel, children }: { you: AuthorLabel & { emai
             <Monogram size="sm" initials={you.initials} />
             <span className="grid min-w-0 flex-1 text-sm">
               <span className="truncate font-semibold">{you.name}</span>
-              <span className="truncate font-mono text-xs text-muted-foreground">{you.email}</span>
+              <span className="truncate font-mono text-xs text-muted-foreground">{you.handle}</span>
             </span>
             <Button
               variant="ghost"

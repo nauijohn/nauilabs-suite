@@ -131,6 +131,11 @@ export function problemType(error: unknown): string | null {
 ```
 
 - **Field and screen errors:** map problem types (`…/email-taken`, `…/invalid-credentials`, `…/rate-limited`) to messages in `features/<domain>/lib/`. A 400 from schema validation names the field that failed.
+- **Orbit problem types the app branches on:**
+  - `…/profile-not-found` (404): `GET /profiles/me` for an account with no planet yet. `getMyProfile()` turns it into `null`, and the `_authenticated` guard sends you to `/setup`.
+  - `…/profile-required` (403): a write (launch, resonate, delete) from an account with no planet.
+  - `…/handle-taken` (409): someone already has that handle. It's shown on the handle field ("That handle is taken. Try another.").
+  - `…/not-your-post` (403): deleting someone else's launch. The UI only offers Delete on your own launches, so this means a stale screen.
 - **Rate limits:** a 429 carries a `Retry-After` header. Show the wait time, and don't retry automatically.
 - **Network errors:** no `response` at all means the API couldn't be reached. Say that, rather than "something went wrong".
 
