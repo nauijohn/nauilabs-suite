@@ -81,17 +81,17 @@ describe('createApi', () => {
       const api = createApi('/api/orbit/v1', refresh)
       const { adapter, calls } = scripted([200, 200], [{ 'x-access-expired': '1' }])
       api.defaults.adapter = adapter
-      const response = await api.get('/posts')
+      const response = await api.get('/launches')
       expect(response.data).toEqual({ call: 2 })
       expect(refresh).toHaveBeenCalledTimes(1)
-      expect(calls).toEqual(['/api/orbit/v1/posts', '/api/orbit/v1/posts'])
+      expect(calls).toEqual(['/api/orbit/v1/launches', '/api/orbit/v1/launches'])
     })
 
     it('keeps the visitor answer when the refresh fails (signed out)', async () => {
       const api = createApi('/api/orbit/v1', async () => false)
       const { adapter, calls } = scripted([200], [{ 'x-access-expired': '1' }])
       api.defaults.adapter = adapter
-      expect((await api.get('/posts')).data).toEqual({ call: 1 })
+      expect((await api.get('/launches')).data).toEqual({ call: 1 })
       expect(calls).toHaveLength(1)
     })
 
@@ -100,7 +100,7 @@ describe('createApi', () => {
       const api = createApi('/api/orbit/v1', refresh)
       const { adapter, calls } = scripted([200, 200], [{ 'x-access-expired': '1' }, { 'x-access-expired': '1' }])
       api.defaults.adapter = adapter
-      expect((await api.get('/posts')).data).toEqual({ call: 2 })
+      expect((await api.get('/launches')).data).toEqual({ call: 2 })
       expect(refresh).toHaveBeenCalledTimes(1)
       expect(calls).toHaveLength(2)
     })

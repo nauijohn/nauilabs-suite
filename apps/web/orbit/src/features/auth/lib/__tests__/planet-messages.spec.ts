@@ -2,7 +2,7 @@ import { problemType } from '@nauilabs/contracts/platform/problems'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { bioError, displayNameError, handleError, profileFailure } from '../planet-messages'
+import { bioError, displayNameError, handleError, planetFailure } from '../planet-messages'
 
 function failed(status: number, data: unknown = {}) {
   const response = { status, data, headers: {}, statusText: '', config: { headers: new AxiosHeaders() } } as AxiosResponse
@@ -29,14 +29,14 @@ describe('planet set-up messages', () => {
   })
 
   it('puts a taken handle next to the handle field', () => {
-    expect(profileFailure(failed(409, { type: problemType('handle-taken') }))).toEqual({
+    expect(planetFailure(failed(409, { type: problemType('handle-taken') }))).toEqual({
       target: 'handle',
       message: 'That handle is taken. Try another.',
     })
   })
 
   it('reports anything else on the form', () => {
-    expect(profileFailure(new AxiosError('Network Error'))).toEqual({
+    expect(planetFailure(new AxiosError('Network Error'))).toEqual({
       target: 'form',
       message: 'Can’t reach Orbit right now. Check your connection and try again.',
     })

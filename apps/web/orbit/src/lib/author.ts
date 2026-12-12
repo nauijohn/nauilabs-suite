@@ -11,11 +11,11 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase()
 }
 
-/** A planet as a label. Works for a launch's `author` and for your own profile. */
+/** A planet as a label. Works for the planet on a launch and for your own. */
 export function planetLabel(planet: { readonly handle: string; readonly displayName: string }): AuthorLabel {
   return { name: planet.displayName, handle: `@${planet.handle}`, initials: initialsOf(planet.displayName) }
 }
 
-export function authorLabel(launch: { readonly author: { readonly handle: string; readonly displayName: string } }): AuthorLabel {
-  return planetLabel(launch.author)
+export function authorLabel(launch: { readonly planet: { readonly handle: string; readonly displayName: string } }): AuthorLabel {
+  return planetLabel(launch.planet)
 }

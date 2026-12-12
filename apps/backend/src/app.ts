@@ -11,10 +11,10 @@ import { Api } from "./api.ts"
 import { ItemsHandlersLive } from "./modules/app1/items/handlers/index.ts"
 import { Items } from "./modules/app1/items/services/items.ts"
 import { HealthHandlersLive } from "./modules/health/handlers/index.ts"
-import { PostsHandlersLive, PostWritesHandlersLive } from "./modules/orbit/posts/handlers/index.ts"
-import { Posts } from "./modules/orbit/posts/services/posts.ts"
-import { ProfilesHandlersLive, ProfileWritesHandlersLive } from "./modules/orbit/profiles/handlers/index.ts"
-import { Profiles } from "./modules/orbit/profiles/services/profiles.ts"
+import { LaunchesHandlersLive, LaunchWritesHandlersLive } from "./modules/orbit/launches/handlers/index.ts"
+import { Launches } from "./modules/orbit/launches/services/launches.ts"
+import { PlanetsHandlersLive, PlanetWritesHandlersLive } from "./modules/orbit/planets/handlers/index.ts"
+import { Planets } from "./modules/orbit/planets/services/planets.ts"
 import { AuthHandlersLive } from "./platform/auth/handlers/index.ts"
 import { UsersHandlersLive } from "./platform/users/handlers/index.ts"
 import { AuthenticationLive, BasicLoginLive } from "./platform/auth/middleware.ts"
@@ -32,10 +32,10 @@ import { ViewerLive } from "./modules/orbit/viewer.ts"
 const HandlersLive = Layer.mergeAll(
   HealthHandlersLive,
   ItemsHandlersLive,
-  PostsHandlersLive,
-  PostWritesHandlersLive,
-  ProfilesHandlersLive,
-  ProfileWritesHandlersLive,
+  LaunchesHandlersLive,
+  LaunchWritesHandlersLive,
+  PlanetsHandlersLive,
+  PlanetWritesHandlersLive,
   AuthHandlersLive,
   UsersHandlersLive,
 )
@@ -55,4 +55,4 @@ export const ApiLive = Layer.mergeAll(
  * whole app), not with Layer.provide on a handlers layer.
  */
 export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | AccessTokens | Password | AppConfig, E, R>) =>
-  Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Posts.layer, Profiles.layer).pipe(Layer.provideMerge(infra))
+  Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Launches.layer, Planets.layer).pipe(Layer.provideMerge(infra))

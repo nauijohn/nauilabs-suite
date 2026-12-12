@@ -4,11 +4,11 @@ import { activeDiscussions, titleOf } from '../discussions'
 
 describe('activeDiscussions', () => {
   const launches = [
-    { id: 'a', content: 'quiet', likes: 0 },
-    { id: 'b', content: 'some', likes: 2 },
-    { id: 'c', content: 'most', likes: 9 },
-    { id: 'd', content: 'more', likes: 5 },
-    { id: 'e', content: 'least', likes: 1 },
+    { id: 'a', content: 'quiet', resonances: 0 },
+    { id: 'b', content: 'some', resonances: 2 },
+    { id: 'c', content: 'most', resonances: 9 },
+    { id: 'd', content: 'more', resonances: 5 },
+    { id: 'e', content: 'least', resonances: 1 },
   ]
   it('lists the most-resonated launches first, skipping ones with none', () => {
     expect(activeDiscussions(launches).map((d) => d.id)).toEqual(['c', 'd', 'b'])

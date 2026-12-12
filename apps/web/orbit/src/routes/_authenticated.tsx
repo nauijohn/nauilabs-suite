@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 import { AppShell } from '#features/shell/components/AppShell'
 import { getSession } from '#services/auth.service'
-import { getMyProfile } from '#services/profiles.service'
+import { getMyPlanet } from '#services/planets.service'
 
 /**
  * Everything behind sign-in. Visitors go to /sign-in and come back here
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_authenticated')({
     const user = await context.queryClient.ensureQueryData(getSession())
     if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href }, replace: true })
 
-    const planet = await context.queryClient.ensureQueryData(getMyProfile())
+    const planet = await context.queryClient.ensureQueryData(getMyPlanet())
     const onSetup = location.pathname === '/setup'
     if (!planet && !onSetup) throw redirect({ to: '/setup', search: { redirect: location.href }, replace: true })
     if (planet && onSetup) throw redirect({ to: '/', replace: true })

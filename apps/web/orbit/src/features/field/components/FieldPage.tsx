@@ -7,7 +7,7 @@ import { CircleAlertIcon } from 'lucide-react'
 
 import { getSession } from '#services/auth.service'
 import { type FieldWindow, getField } from '#services/launches.service'
-import { getMyProfile } from '#services/profiles.service'
+import { getMyPlanet } from '#services/planets.service'
 
 import { authorLabel, planetLabel } from '#lib/author'
 import { writeFailure } from '../lib/messages'
@@ -25,7 +25,7 @@ export function FieldPage({ zoom: rawZoom, onZoom }: { zoom: string | undefined;
   const zoom = parseZoom(rawZoom)
   // The _authenticated route has already loaded both, so these don't suspend.
   const { data: user } = useSuspenseQuery(getSession())
-  const { data: planet } = useSuspenseQuery(getMyProfile())
+  const { data: planet } = useSuspenseQuery(getMyPlanet())
   const field = useQuery(getField(zoom))
   if (!user || !planet) return null
   const you = planetLabel(planet)
@@ -93,7 +93,7 @@ export function FieldPage({ zoom: rawZoom, onZoom }: { zoom: string | undefined;
             </div>
           ) : (
             field.data.map((launch) => (
-              <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch)} mine={launch.authorId === user.id} />
+              <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch)} mine={launch.planetId === user.id} />
             ))
           )}
         </div>

@@ -8,7 +8,7 @@ import { OrbitMark } from '#components/OrbitMark'
 import { StarField } from '#components/StarField'
 import { planetLabel } from '#lib/author'
 import { getSession } from '#services/auth.service'
-import { getMyProfile } from '#services/profiles.service'
+import { getMyPlanet } from '#services/planets.service'
 
 import { AppSidebar } from './AppSidebar'
 import { MobileBar } from './MobileBar'
@@ -23,7 +23,7 @@ import { UserMenu } from './UserMenu'
 export function AppShell({ children }: { children: ReactNode }) {
   // The _authenticated route has already loaded both, so these don't suspend.
   const { data: user } = useSuspenseQuery(getSession())
-  const { data: planet } = useSuspenseQuery(getMyProfile())
+  const { data: planet } = useSuspenseQuery(getMyPlanet())
   if (!user) return null
   // No planet yet means the set-up page, which is a full page of its own.
   if (!planet) return children

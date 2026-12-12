@@ -1,5 +1,5 @@
 import { problemType } from '@nauilabs/contracts/platform/problems'
-import { Bio, DisplayName, Handle } from '@nauilabs/contracts/orbit/profiles/requests'
+import { Bio, DisplayName, Handle } from '@nauilabs/contracts/orbit/planets/requests'
 import { Schema } from 'effect'
 
 import { problemTypeOf } from '#lib/api-error'
@@ -33,7 +33,7 @@ export function bioError(value: string): string | null {
 export type PlanetFailureTarget = 'handle' | 'form'
 
 /** What to show when creating a planet fails, and where: a taken handle belongs next to the handle field. */
-export function profileFailure(error: unknown): { target: PlanetFailureTarget; message: string } {
+export function planetFailure(error: unknown): { target: PlanetFailureTarget; message: string } {
   if (problemTypeOf(error) === problemType('handle-taken')) {
     return { target: 'handle', message: 'That handle is taken. Try another.' }
   }

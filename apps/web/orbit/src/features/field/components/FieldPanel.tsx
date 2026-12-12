@@ -26,7 +26,7 @@ export function FieldPanel({ launches }: { launches: ReadonlyArray<Launch> | und
                     {discussion.title}
                   </span>
                   <span className="font-mono text-xs text-muted-foreground">
-                    {discussion.likes} {discussion.likes === 1 ? 'resonance' : 'resonances'}
+                    {discussion.resonances} {discussion.resonances === 1 ? 'resonance' : 'resonances'}
                   </span>
                 </a>
               </li>
