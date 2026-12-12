@@ -118,7 +118,7 @@ export function SignUpPage({ redirect }: { redirect?: string }) {
               id="su-email"
               placeholder="you@example.com"
               type="email"
-              autoComplete="email"
+              autoComplete="username email"
               inputMode="email"
               value={email}
               onChange={(e) => {

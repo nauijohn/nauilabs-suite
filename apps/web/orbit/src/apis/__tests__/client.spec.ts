@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { createApi, makeRefreshOnce } from '../client'
 
 /** An adapter answering from a status list, recording which paths were called. */
-function scripted(statuses: number[]) {
+function scripted(statuses: number[], headers: Array<Record<string, string>> = []) {
   const calls: string[] = []
   const adapter: AxiosAdapter = async (config: InternalAxiosRequestConfig) => {
     calls.push(`${config.baseURL ?? ''}${config.url ?? ''}`)
     const status = statuses.shift() ?? 200
-    const response = { data: {}, status, statusText: '', headers: {}, config }
+    const response = { data: { call: calls.length }, status, statusText: '', headers: headers.shift() ?? {}, config }
     if (status >= 400) {
       throw Object.assign(new Error(`status ${status}`), { isAxiosError: true, config, response })
     }
@@ -74,4 +74,35 @@ describe('createApi', () => {
       expect(refresh).not.toHaveBeenCalled()
     },
   )
+
+  describe('a public read whose access cookie was rejected (x-access-expired)', () => {
+    it('refreshes once and reads again, so a signed-in reader sees their own resonances', async () => {
+      const refresh = vi.fn<() => Promise<boolean>>(async () => true)
+      const api = createApi('/api/orbit/v1', refresh)
+      const { adapter, calls } = scripted([200, 200], [{ 'x-access-expired': '1' }])
+      api.defaults.adapter = adapter
+      const response = await api.get('/posts')
+      expect(response.data).toEqual({ call: 2 })
+      expect(refresh).toHaveBeenCalledTimes(1)
+      expect(calls).toEqual(['/api/orbit/v1/posts', '/api/orbit/v1/posts'])
+    })
+
+    it('keeps the visitor answer when the refresh fails (signed out)', async () => {
+      const api = createApi('/api/orbit/v1', async () => false)
+      const { adapter, calls } = scripted([200], [{ 'x-access-expired': '1' }])
+      api.defaults.adapter = adapter
+      expect((await api.get('/posts')).data).toEqual({ call: 1 })
+      expect(calls).toHaveLength(1)
+    })
+
+    it('does not loop when the retry is flagged too', async () => {
+      const refresh = vi.fn<() => Promise<boolean>>(async () => true)
+      const api = createApi('/api/orbit/v1', refresh)
+      const { adapter, calls } = scripted([200, 200], [{ 'x-access-expired': '1' }, { 'x-access-expired': '1' }])
+      api.defaults.adapter = adapter
+      expect((await api.get('/posts')).data).toEqual({ call: 2 })
+      expect(refresh).toHaveBeenCalledTimes(1)
+      expect(calls).toHaveLength(2)
+    })
+  })
 })

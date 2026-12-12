@@ -40,7 +40,7 @@ export function PlanetFields({
         <HandleInput
           id={`${idPrefix}-handle`}
           placeholder="imani"
-          autoComplete="username"
+          autoComplete="nickname"
           value={handle}
           onChange={(e) => onHandle(e.target.value)}
           aria-invalid={errors.handle !== null}

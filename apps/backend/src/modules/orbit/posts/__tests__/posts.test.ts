@@ -135,6 +135,22 @@ describe("orbit posts: reading with a bad session", () => {
     expect(res.status).toBe(200)
     expect(((await res.json()) as Array<Post>)[0]).toMatchObject({ likes: 1, likedByMe: false })
   })
+
+  test("a rejected access cookie is flagged, so the web app can refresh and read again", async () => {
+    app = await makeTestApp()
+    await planet(app)
+    app.advance("1 hour")
+    const res = await app.fetch(`${ORBIT}/posts`)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("x-access-expired")).toBe("1")
+  })
+
+  test("no cookie and a valid cookie are not flagged", async () => {
+    app = await makeTestApp()
+    expect((await app.fetch(`${ORBIT}/posts`)).headers.get("x-access-expired")).toBeNull()
+    await planet(app)
+    expect((await app.fetch(`${ORBIT}/posts`)).headers.get("x-access-expired")).toBeNull()
+  })
 })
 
 describe("orbit posts: deleting", () => {
