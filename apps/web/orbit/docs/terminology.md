@@ -35,7 +35,7 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 
 | Generic                  | Orbit term       | In use                                | Status   |
 | ------------------------ | ---------------- | ------------------------------------- | -------- |
-| A user / their profile   | **Planet**       | "You're a planet", "Imani's planet"   | Agreed   |
+| A user / their profile   | **Planet**       | "You're a planet", "Set up your planet" | Built    |
 | Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Agreed   |
 | Following (you follow)   | **Orbiting**     | "You're orbiting 48 people"           | Proposed |
 | Mutual follow            | **Binary**       | "You and Dov are a binary"            | Proposed |
@@ -43,6 +43,21 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 
 The model is one-way following (no friend requests); mutual follows are
 named, not approved.
+
+A planet is an Orbit profile (`profiles` table in the Orbit database): a
+handle (`@imani`, 3–20 letters, numbers or underscores, stored lowercase), a
+display name and an optional bio. You pick them at sign-up; an account
+without one is sent to `/setup` before it reaches the Field. Code says
+`Profile`; screens say "planet".
+
+## Zooming the Field
+
+Launches are kept forever, but the Field shows one window of time, so it
+never turns into an endless scroll. It opens on the last **7 days**; the
+"Zoom" control widens it to **30 days**, **1 year** or **Everything**, and is
+stored in the URL as `?zoom=30d|365d|all` (7 days needs no parameter). An
+empty window offers "Zoom out" to the next wider one. The API takes the same
+values: `GET /posts?window=7d|30d|365d|all`.
 
 ## The picture
 
