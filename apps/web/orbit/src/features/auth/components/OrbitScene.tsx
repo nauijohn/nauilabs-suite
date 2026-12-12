@@ -78,7 +78,6 @@ export function OrbitScene({ className }: { className?: string }) {
         </linearGradient>
       </defs>
 
-      <rect x="-200" y="-200" width="400" height="400" className="fill-espresso" />
       {STARS.map(([x, y, r]) => (
         <circle key={`${x},${y}`} cx={x} cy={y} r={r} className="fill-foreground/40" />
       ))}
@@ -88,10 +87,11 @@ export function OrbitScene({ className }: { className?: string }) {
       {DAY_RINGS.map(({ r, label }) => (
         <g key={r}>
           <circle r={r} fill="none" strokeDasharray="2 5" className="stroke-foreground/20" />
+          {/* Lower right of the ring, clear of the copy in the page's left corners. */}
           <text
-            y={r + 12}
-            textAnchor="middle"
-            className="fill-muted-foreground font-mono text-[9px] tracking-[0.08em] uppercase"
+            x={r * 0.74 + 5}
+            y={r * 0.74 + 5}
+            className="fill-muted-foreground font-mono text-[5.5px] tracking-[0.1em] uppercase"
           >
             {label}
           </text>
