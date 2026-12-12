@@ -52,6 +52,7 @@
       "dependencies": {
         "@effect/platform-bun": "4.2.1",
         "@effect/sql-sqlite-bun": "4.2.1",
+        "@org/contracts": "workspace:*",
         "effect": "^4.2.1",
         "jose": "^6.3.1",
       },
@@ -60,6 +61,7 @@
       "name": "@org/tangent",
       "version": "0.0.1",
       "dependencies": {
+        "@org/contracts": "workspace:*",
         "@org/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-query-devtools": "^5.108.7",
@@ -77,6 +79,13 @@
     "apps/web/tangent-e2e": {
       "name": "@org/tangent-e2e",
       "version": "0.0.1",
+    },
+    "packages/contracts": {
+      "name": "@org/contracts",
+      "version": "0.0.1",
+      "dependencies": {
+        "effect": "^4.2.1",
+      },
     },
     "packages/ui": {
       "name": "@org/ui",
@@ -557,6 +566,8 @@
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@org/backend": ["@org/backend@workspace:apps/backend"],
+
+    "@org/contracts": ["@org/contracts@workspace:packages/contracts"],
 
     "@org/tangent": ["@org/tangent@workspace:apps/web/tangent"],
 

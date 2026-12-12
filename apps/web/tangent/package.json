@@ -9,6 +9,7 @@
     "#hooks/*": "./src/hooks/*.ts"
   },
   "dependencies": {
+    "@org/contracts": "workspace:*",
     "@org/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",

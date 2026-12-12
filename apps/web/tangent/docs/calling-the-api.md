@@ -107,11 +107,17 @@ export function signIn() {
 
 ## Parse every response
 
-Every `queryFn` and `mutationFn` passes the response body through a schema before returning it (`parse(Schema, data)`). Nothing typed by hand, and nothing cast with `as`:
+Every `queryFn` and `mutationFn` passes the response body through a schema before returning it. Nothing is typed by hand, and nothing is cast with `as`.
 
-- **Where the schemas live:** in the backend's client-safe contracts (`apps/backend/src/**/contracts/{requests,responses,errors}.ts`). These are Effect Schemas that import only `effect`.
-- **No hand-written copies:** don't redefine a shape in the frontend. If the shape you need isn't exported, add it to the backend contract.
-- **One import path:** importing straight from `apps/backend` breaks app boundaries in Nx. The contracts move to a shared package (`packages/contracts`) before the first service is written. Until then, this rule is blocked, not waived.
+- **Where the schemas live:** in **`@org/contracts`** (`packages/contracts`), the backend's and the web apps' shared source. These are Effect Schemas that import only `effect`.
+- **No hand-written copies:** if the shape you need isn't there, add it to the package, not to the frontend.
+
+```ts
+import { Schema } from "effect"
+import { UserResponse } from "@org/contracts/platform/users/user"
+
+const user = Schema.decodeUnknownSync(UserResponse)(response.data)
+```
 
 ## Errors
 
