@@ -8,10 +8,10 @@ import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useReducedMotion } from '#hooks/useReducedMotion'
 import { planetLabel, toneOf } from '#lib/author'
-import type { FieldWindow, Launch } from '#services/launches.service'
+import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
-import { placeLaunches, placeSatellites, ringsFor, windowMs } from '../lib/map'
+import { placeLaunches, placeSatellites, ringsFor } from '../lib/map'
 import { launchPoint, seedOf, WORLD } from '../lib/map3d'
 import { LaunchPeek } from './LaunchPeek'
 import { type Pointed, Scene } from './map3d/Scene'
@@ -25,9 +25,10 @@ const launchKey = (id: string) => `launch:${id}`
 const LINGER_MS = 220
 
 /**
- * The Field map in 3D: your planet lit from one side, your satellites on
- * tilted orbits around it, and your launches travelling away past the age
- * rings. Drag to turn it, scroll or pinch to zoom.
+ * A planet's map in 3D: the planet lit from one side, its satellites on
+ * tilted orbits around it, and its launches travelling away past the age
+ * rings. Drag to turn it. Scrolling changes how far back it looks, which is
+ * FieldMapView's doing, not this file's.
  *
  * Where things sit is the same maths as the flat map (lib/map), lifted into
  * space by lib/map3d. This file is the part outside the canvas: what is
@@ -44,7 +45,7 @@ export default function FieldMap3D({
   planet,
   satellites,
   launches,
-  window,
+  span,
   now,
   onOpenLaunch,
   onFail,
@@ -54,9 +55,10 @@ export default function FieldMap3D({
   planet: Planet
   /** The planets orbiting it, the latest to join first. */
   satellites: ReadonlyArray<Planet>
-  /** What this planet launched. Anything older than the window is left out. */
+  /** What this planet launched. Anything older than the span is left out. */
   launches: ReadonlyArray<Launch>
-  window: FieldWindow
+  /** How far back the map looks, in milliseconds. */
+  span: number
   /** The moment ages are measured from. */
   now: number
   onOpenLaunch: (id: string) => void
@@ -77,7 +79,6 @@ export default function FieldMap3D({
   const lingering = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(lingering.current), [])
 
-  const span = windowMs(window, planet.createdAt, now)
   const placed = useMemo(() => placeLaunches(launches, span, now), [launches, span, now])
   const sceneSatellites = useMemo(
     () =>
@@ -94,7 +95,7 @@ export default function FieldMap3D({
     () => placed.map(({ launch, r }) => ({ key: launchKey(launch.id), point: launchPoint(launch.id, r) })),
     [placed],
   )
-  const rings = useMemo(() => ringsFor(window, span).map(({ r, label }) => ({ r: r * WORLD, label })), [window, span])
+  const rings = useMemo(() => ringsFor(span).map(({ r, label }) => ({ r: r * WORLD, label })), [span])
   const centre = useMemo(() => ({ tone: toneOf(planet.handle), seed: seedOf(planet.handle) }), [planet.handle])
 
   // Looked up each time, so a card whose satellite or launch has gone closes by itself.
@@ -218,7 +219,7 @@ export default function FieldMap3D({
         </Button>
       </div>
       <p className="pointer-events-none absolute right-3 bottom-3 hidden font-mono text-xs text-muted-foreground sm:block">
-        Drag to turn · scroll to zoom
+        Drag to turn · scroll to go back in time
       </p>
     </div>
   )

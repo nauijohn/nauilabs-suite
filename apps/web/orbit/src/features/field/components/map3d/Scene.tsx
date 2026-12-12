@@ -385,9 +385,9 @@ function Framing() {
 }
 
 /**
- * Drag to turn the scene around the planet; scroll or pinch to move in and
- * out, within limits. Left alone, and while `turning`, it turns slowly by
- * itself.
+ * Drag to turn the scene around the planet. The camera keeps its distance:
+ * the wheel belongs to time (FieldMapView), not to zoom. Left alone, and
+ * while `turning`, it turns slowly by itself.
  */
 function Controls({ turning, onGrab }: { turning: boolean; onGrab: () => void }) {
   const camera = useThree((state) => state.camera)
@@ -407,29 +407,17 @@ function Controls({ turning, onGrab }: { turning: boolean; onGrab: () => void })
     made.enablePan = false
     made.enableDamping = true
     made.dampingFactor = 0.08
-    made.minDistance = 6
-    made.maxDistance = 48
+    made.enableZoom = false
     made.autoRotateSpeed = 0.4
     made.autoRotate = latest.current.turning
     const grab = () => latest.current.onGrab()
-    // While the scene is held still it draws only when asked: a turn or a zoom asks.
+    // While the scene is held still it draws only when asked: a turn asks.
     const moved = () => invalidate()
     made.addEventListener('start', grab)
     made.addEventListener('change', moved)
     controls.current = made
 
-    // The controls swallow every wheel turn over the map. Once zoomed as far as it
-    // goes in that direction, let the wheel through, so the page behind can scroll.
-    const frame = canvas.parentElement
-    const wheel = (event: WheelEvent) => {
-      const distance = camera.position.distanceTo(made.target)
-      const spent = event.deltaY > 0 ? distance >= made.maxDistance - 0.01 : distance <= made.minDistance + 0.01
-      if (spent) event.stopPropagation()
-    }
-    frame?.addEventListener('wheel', wheel, { capture: true })
-
     return () => {
-      frame?.removeEventListener('wheel', wheel, { capture: true })
       made.removeEventListener('start', grab)
       made.removeEventListener('change', moved)
       made.dispose()

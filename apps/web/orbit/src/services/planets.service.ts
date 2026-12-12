@@ -8,7 +8,7 @@ import { Schema } from 'effect'
 import { orbitApi } from '#apis/orbit.api'
 import { problemTypeOf } from '#lib/api-error'
 
-/** `/api/orbit/v1/planets`: your planet, finding others (Observe), and orbiting them. */
+/** `/api/orbit/v1/planets`: your planet, finding others (Explore's People tab), and orbiting them. */
 
 export type Planet = typeof PlanetSchema.Type
 export type NewPlanet = typeof NewPlanetSchema.Type
@@ -81,7 +81,7 @@ export function createPlanet() {
   })
 }
 
-/** `GET /planets?q=`: Observe's search. An empty box sends no `q`, and the server answers with the newest planets. */
+/** `GET /planets?q=`: the people search. An empty box sends no `q`, and the server answers with the newest planets. */
 export function searchPlanets(query: string) {
   const q = query.trim()
   return queryOptions({

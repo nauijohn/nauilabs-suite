@@ -53,7 +53,7 @@ const ben = planet('ben', 'Ben Okoro')
 const renderMap = (props: Partial<ComponentProps<typeof FieldMap>> = {}) => {
   const onOpenLaunch = vi.fn<(id: string) => void>()
   const view = render(
-    <FieldMap planet={imani} satellites={[ana, ben]} launches={[]} window="7d" now={NOW} onOpenLaunch={onOpenLaunch} {...props} />,
+    <FieldMap planet={imani} satellites={[ana, ben]} launches={[]} span={7 * DAY_MS} now={NOW} onOpenLaunch={onOpenLaunch} {...props} />,
   )
   return { ...view, onOpenLaunch }
 }
@@ -65,9 +65,9 @@ describe('FieldMap, the scene', () => {
     expect([...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))).toEqual(['new'])
   })
 
-  it('labels the rings for the zoom', () => {
+  it('labels the rings for the span', () => {
     const { container } = renderMap()
-    expect([...container.querySelectorAll('[data-ring]')].map((el) => el.textContent)).toEqual(['1 day', '3 days', '7 days'])
+    expect([...container.querySelectorAll('[data-ring]')].map((el) => el.textContent)).toEqual(['2 days', '5 days', '7 days'])
   })
 
   it('names each satellite and links to its planet', () => {
@@ -228,7 +228,7 @@ describe('FieldMap, pointing at things', () => {
     point(screen.getByRole('link', { name: 'Ana, @ana, satellite' }))
     expect(container.querySelector('[data-map]')!.getAttribute('data-paused')).toBe('true')
     // Ana left orbit while her card was open.
-    rerender(<FieldMap planet={imani} satellites={[ben]} launches={[]} window="7d" now={NOW} onOpenLaunch={onOpenLaunch} />)
+    rerender(<FieldMap planet={imani} satellites={[ben]} launches={[]} span={7 * DAY_MS} now={NOW} onOpenLaunch={onOpenLaunch} />)
     expect(container.querySelector('[data-map]')!.getAttribute('data-paused')).toBeNull()
   })
 })

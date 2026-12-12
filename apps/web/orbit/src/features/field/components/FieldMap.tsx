@@ -5,13 +5,13 @@ import { Link } from '@tanstack/react-router'
 import { PauseIcon, PlayIcon } from 'lucide-react'
 import { type MouseEvent, useRef, useState } from 'react'
 
-import type { FieldWindow, Launch } from '#services/launches.service'
+import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
 import { planetLabel } from '#lib/author'
 import { LaunchPeek } from './LaunchPeek'
 import { SatelliteCard } from './SatelliteCard'
-import { excerpt, launchedWhen, MAP, placeLaunches, placeSatellites, ringsFor, windowMs } from '../lib/map'
+import { excerpt, launchedWhen, MAP, placeLaunches, placeSatellites, ringsFor } from '../lib/map'
 
 /**
  * The Field as a map: your planet in the centre, the planets that orbit you
@@ -84,7 +84,7 @@ export function FieldMap({
   planet,
   satellites,
   launches,
-  window,
+  span,
   now,
   onOpenLaunch,
   className,
@@ -93,9 +93,10 @@ export function FieldMap({
   planet: Planet
   /** The planets orbiting it, the latest to join first. */
   satellites: ReadonlyArray<Planet>
-  /** What this planet launched. Anything older than the window is left out. */
+  /** What this planet launched. Anything older than the span is left out. */
   launches: ReadonlyArray<Launch>
-  window: FieldWindow
+  /** How far back the map looks, in milliseconds. */
+  span: number
   /** The moment ages are measured from. */
   now: number
   onOpenLaunch: (id: string) => void
@@ -104,7 +105,6 @@ export function FieldMap({
   const [paused, setPaused] = useState(false)
   /** Whose card is open, if any: one at a time, and the map holds still while it is. */
   const [pointed, setPointed] = useState<string | null>(null)
-  const span = windowMs(window, planet.createdAt, now)
   const placedLaunches = placeLaunches(launches, span, now)
   const launchKey = (id: string) => `launch:${id}`
   const satelliteKey = (id: string) => `satellite:${id}`
@@ -147,7 +147,7 @@ export function FieldMap({
         <circle r="120" fill="url(#field-map-glow)" />
 
         {/* Age rings: how far a launch of that age has travelled. */}
-        {ringsFor(window, span).map(({ r, label }, index) => (
+        {ringsFor(span).map(({ r, label }, index) => (
           <g key={index} aria-hidden="true">
             <circle r={r} fill="none" strokeDasharray="2 5" className="stroke-foreground/20" />
             <text

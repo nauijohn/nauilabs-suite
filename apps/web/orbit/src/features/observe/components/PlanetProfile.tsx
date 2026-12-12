@@ -1,9 +1,10 @@
 import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import { Skeleton } from '@nauilabs/ui/components/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@nauilabs/ui/components/toggle-group'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon } from 'lucide-react'
+import { ArrowLeftIcon, ListIcon, OrbitIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Monogram } from '#components/Monogram'
@@ -13,21 +14,50 @@ import { getMyPlanet, getPlanet, type Planet } from '#services/planets.service'
 import { orbitCounts } from '../lib/orbit-words'
 import { OrbitButton } from './OrbitButton'
 
+/** The two ways to look at a planet: its orbit as a map, or its launches as a list. */
+export type ProfileView = 'orbit' | 'launches'
+
+/** The view from a URL search param; anything but `launches` is the orbit. */
+export const parseProfileView = (value: unknown): ProfileView => (value === 'launches' ? 'launches' : 'orbit')
+
 /**
  * A planet's profile: who they are, their counts, Orbit / Leave orbit, and
- * (as `children`) what they've launched. The route puts the launches in, so
- * this feature never reaches into the Field's.
+ * then either their orbit (`orbit`: the map of who circles them and what they
+ * launched) or their launches as a list (`children`). The route puts both in,
+ * so this feature never reaches into the Field's.
+ *
+ * The orbit fills what is left of the screen and the page stays put, because
+ * the wheel over a map belongs to time. The list scrolls like any page.
  */
-export function PlanetProfile({ handle, children }: { handle: string; children: ReactNode }) {
+export function PlanetProfile({
+  handle,
+  view,
+  onView,
+  orbit,
+  children,
+}: {
+  handle: string
+  view: ProfileView
+  onView: (view: ProfileView) => void
+  /** The planet's map. */
+  orbit: ReactNode
+  /** The planet's launches, as a list. */
+  children: ReactNode
+}) {
   const { data: me } = useSuspenseQuery(getMyPlanet())
   const planet = useQuery(getPlanet(handle))
 
   return (
-    <div className="mx-auto grid h-full min-h-0 w-full max-w-[46rem] content-start overflow-y-auto overscroll-y-contain px-4 pb-8 md:px-8">
+    <div
+      className={cn(
+        'mx-auto grid h-full min-h-0 w-full max-w-[46rem] px-4 md:px-8',
+        view === 'orbit' && planet.data ? 'grid-rows-[auto_auto_auto_minmax(0,1fr)]' : 'content-start overflow-y-auto overscroll-y-contain pb-8',
+      )}
+    >
       <nav className="pt-5 pb-4 md:pt-8">
-        <Link to="/observe" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 w-fit gap-1.5 text-muted-foreground')}>
+        <Link to="/explore" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2 w-fit gap-1.5 text-muted-foreground')}>
           <ArrowLeftIcon className="size-4" />
-          Observe
+          Explore
         </Link>
       </nav>
       {planet.isPending ? (
@@ -42,17 +72,39 @@ export function PlanetProfile({ handle, children }: { handle: string; children: 
       ) : planet.data === null ? (
         <div className="glass-soft grid justify-items-center gap-2 rounded-xl px-6 py-12 text-center">
           <h1 className="font-display text-xl font-semibold">No planet called @{handle.toLowerCase()}</h1>
-          <p className="text-muted-foreground">Check the spelling, or search for them in Observe.</p>
+          <p className="text-muted-foreground">Check the spelling, or search for them in Explore.</p>
         </div>
       ) : (
         <>
           <Header planet={planet.data} isYou={planet.data.userId === me?.userId} />
-          <section aria-labelledby="planet-launches" className="grid gap-3 pt-6">
-            <h2 id="planet-launches" className="font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
+          <ToggleGroup
+            aria-label="View"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="mt-5 justify-self-start"
+            value={[view]}
+            onValueChange={(values) => {
+              const next = values[0] as ProfileView | undefined
+              if (next) onView(next)
+            }}
+          >
+            <ToggleGroupItem value="orbit" className="gap-1.5 px-3">
+              <OrbitIcon />
+              Orbit
+            </ToggleGroupItem>
+            <ToggleGroupItem value="launches" className="gap-1.5 px-3">
+              <ListIcon />
               Launches
-            </h2>
-            {children}
-          </section>
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {view === 'orbit' ? (
+            orbit
+          ) : (
+            <section aria-label="Launches" className="grid gap-3 pt-4">
+              {children}
+            </section>
+          )}
         </>
       )}
     </div>

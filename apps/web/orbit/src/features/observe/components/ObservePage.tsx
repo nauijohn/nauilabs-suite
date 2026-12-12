@@ -14,9 +14,10 @@ import { PlanetRow } from './PlanetRow'
 const SEARCH_DELAY_MS = 250
 
 /**
- * Observe: find planets by handle or name, and orbit them. The search lives in
- * the URL (`?q=`), so it survives reloads and back/forward; an empty box shows
- * the newest planets.
+ * The people search: find planets by handle or name, and orbit them. It is
+ * Explore's People tab, which supplies the heading above it. The search lives
+ * in the URL (`?q=`), so it survives reloads and back/forward; an empty box
+ * shows the newest planets.
  */
 export function ObservePage({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
   // What's in the box right now; the URL (and the search) follows a moment later.
@@ -46,12 +47,7 @@ export function ObservePage({ query, onQuery }: { query: string; onQuery: (query
   const searching = query.trim() !== ''
 
   return (
-    <div className="mx-auto grid h-full min-h-0 w-full max-w-[46rem] grid-rows-[auto_auto_minmax(0,1fr)] px-4 md:px-8">
-      <header className="grid gap-1 pt-5 pb-5 md:pt-8">
-        <p className="font-mono text-xs tracking-[0.12em] text-bronze uppercase">Find people</p>
-        <h1 className="text-[clamp(2rem,1.6rem+1vw,2.75rem)] leading-none font-bold tracking-[-0.045em]">Observe</h1>
-      </header>
-
+    <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
       <search className="relative">
         <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input

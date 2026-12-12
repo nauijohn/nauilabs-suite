@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { orbitApi } from '#apis/orbit.api'
@@ -37,13 +37,34 @@ const me: Planet = {
   orbitsMe: false,
 }
 
-function renderView() {
+function renderView(props: Partial<ComponentProps<typeof FieldMapView>> = {}) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <FieldMapView planet={me} zoom="7d" onZoom={() => {}} onOpenLaunch={() => {}} />
+      <FieldMapView planet={me} mine onOpenLaunch={() => {}} {...props} />
     </QueryClientProvider>,
   )
 }
+
+const DAY = 86_400_000
+const launched = (id: string, daysAgo: number) => ({
+  id,
+  planetId: 'u1',
+  parentId: null,
+  content: `launch ${id}`,
+  resonances: 0,
+  resonatedByMe: false,
+  echoes: 0,
+  topEchoes: [],
+  echoers: [],
+  echoerCount: 0,
+  planet: { handle: 'imani', displayName: 'Imani' },
+  createdAt: new Date(Date.now() - daysAgo * DAY).toISOString(),
+})
+/** The server's answers for one planet: no satellites, these launches. */
+function serveLaunches(launches: ReadonlyArray<unknown>) {
+  vi.mocked(orbitApi.get).mockImplementation((url: string) => Promise.resolve({ data: url.endsWith('/launches') ? launches : [] }))
+}
+const shown = (container: HTMLElement) => [...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))
 
 beforeEach(() => {
   scene.broken = false
@@ -91,5 +112,75 @@ describe('FieldMapView: 3D or flat', () => {
     const { container } = renderView()
     await waitFor(() => expect(container.querySelector('[data-map]')).toBeTruthy())
     expect(screen.queryByTestId('map-3d')).toBeNull()
+  })
+})
+
+describe('FieldMapView: scrolling through time', () => {
+  beforeEach(() => {
+    vi.mocked(supportsWebGL).mockReturnValue(false)
+    serveLaunches([launched('recent', 2), launched('older', 20)])
+  })
+
+  it('opens on the last week', async () => {
+    const { container } = renderView()
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+    expect(screen.getByText('Last 7 days')).toBeTruthy()
+  })
+
+  it('reaches further back as the wheel turns down over the map, and comes back as it turns up', async () => {
+    const { container } = renderView()
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+    const map = container.querySelector('[data-map-frame]')!
+    fireEvent.wheel(map, { deltaY: 1200 })
+    await waitFor(() => expect(shown(container)).toEqual(['recent', 'older']))
+    expect(screen.queryByText('Last 7 days')).toBeNull()
+    fireEvent.wheel(map, { deltaY: -1200 })
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+  })
+
+  it('keeps the page from scrolling while the map has further to go, and lets it scroll at either end', async () => {
+    const { container } = renderView()
+    await waitFor(() => expect(shown(container)).toEqual(['recent']))
+    const map = container.querySelector('[data-map-frame]')!
+    // fireEvent returns false when the event's default was prevented.
+    expect(fireEvent.wheel(map, { deltaY: 100 })).toBe(false)
+    fireEvent.wheel(map, { deltaY: 100_000 })
+    await waitFor(() => expect(screen.getByText('Everything')).toBeTruthy())
+    expect(fireEvent.wheel(map, { deltaY: 100 })).toBe(true)
+    fireEvent.wheel(map, { deltaY: -100_000 })
+    await waitFor(() => expect(screen.getByText('Last day')).toBeTruthy())
+    expect(fireEvent.wheel(map, { deltaY: -100 })).toBe(true)
+  })
+
+  it('has a slider for the same thing, named for what it changes', async () => {
+    renderView()
+    await screen.findByText('Last 7 days')
+    // jsdom counts the slider's visually hidden input as hidden; a browser does not.
+    const slider = screen.getByRole('slider', { hidden: true })
+    expect(document.getElementById(slider.getAttribute('aria-labelledby')!)?.textContent).toBe('How far back: Last 7 days')
+    fireEvent.change(slider, { target: { value: '1000' } })
+    await waitFor(() => expect(screen.getByText('Everything')).toBeTruthy())
+  })
+
+  it('says so when nothing was launched in the span, and offers the way back', async () => {
+    serveLaunches([launched('older', 20)])
+    renderView()
+    expect(await screen.findByText('You haven’t launched anything in the last 7 days.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }))
+    await waitFor(() => expect(screen.getByText('Everything')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Show everything' })).toBeNull()
+  })
+})
+
+describe('FieldMapView: someone else’s planet', () => {
+  beforeEach(() => {
+    vi.mocked(supportsWebGL).mockReturnValue(false)
+    serveLaunches([])
+  })
+
+  it('speaks about them by name, not as you', async () => {
+    renderView({ planet: { ...me, userId: 'u2', handle: 'ana', displayName: 'Ana Reyes' }, mine: false })
+    expect(await screen.findByText('Ana Reyes hasn’t launched anything in the last 7 days.')).toBeTruthy()
+    expect(screen.getByText('No satellites yet. When someone orbits Ana Reyes, they’ll circle here.')).toBeTruthy()
   })
 })
