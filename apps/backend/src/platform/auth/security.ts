@@ -1,11 +1,12 @@
 import { Context } from "effect"
 import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api"
-import { Unauthorized } from "./schema.ts"
+import { InvalidCredentials, RateLimited, Unauthorized } from "./contracts/errors.ts"
 
 /**
  * Passport-style strategies as Effect security middleware. Each middleware
  * declares the credential schemes it accepts (documented in OpenAPI) and
- * provides `CurrentUser` to the endpoints behind it.
+ * provides `CurrentUser` to the endpoints behind it. Implementations live in
+ * ./middleware.ts.
  */
 
 /** Short-lived JWT, sent to every app under /api. */
@@ -21,3 +22,12 @@ export class Authentication extends HttpApiMiddleware.Service<Authentication, { 
   "platform/Authentication",
   { error: Unauthorized, security: { access: accessCookie } },
 ) {}
+
+/**
+ * Email + password via `Authorization: Basic`, used only by the login
+ * endpoint, which trades it for cookies. Like Passport's LocalStrategy.
+ */
+export class BasicLogin extends HttpApiMiddleware.Service<BasicLogin, { provides: CurrentUser }>()("platform/BasicLogin", {
+  error: [InvalidCredentials, RateLimited],
+  security: { basic: HttpApiSecurity.basic },
+}) {}

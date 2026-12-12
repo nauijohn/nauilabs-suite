@@ -15,8 +15,9 @@ import { PlatformApi } from "./platform/api.ts"
  * `.prefix()` only applies to groups added *before* it, so apps go above the
  * `/api` prefix and infra endpoints below it.
  *
- * To add an app: copy modules/app1, give it `.prefix("/<app>/v1")`, add it here
- * with `.addHttpApi(...)`, and add its handlers layer in app.ts.
+ * To add an app: copy modules/app1 (one folder per resource: contracts/,
+ * routes.ts, handlers/, services/), give its api.ts `.prefix("/<app>/v1")`,
+ * add it here with `.addHttpApi(...)`, and add its handlers layer in app.ts.
  */
 export class Api extends HttpApi.make("portfolio")
   .addHttpApi(PlatformApi)

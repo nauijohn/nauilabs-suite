@@ -10,6 +10,27 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-12-platform-auth-design.md`. Read it alongside this plan. Where they disagree, the spec wins.
 
+
+> **Layout update (2026-12-12, user decision):** code is grouped per resource:
+> `platform/<resource>/contracts/{requests,responses,errors}.ts` = request bodies,
+> response shapes, and problem errors, one file per kind and only the kinds a resource
+> has (errors import nothing else from the platform); `platform/<resource>/routes.ts` = only
+> the HttpApiGroups (client-safe, no server imports); `platform/<resource>/handlers/<name>.ts`
+> = one handler per file, with `handlers/index.ts` binding routes to handlers
+> (`HttpApiBuilder.group`); `platform/auth/services/*` = Password, AccessTokens,
+> RefreshTokens, AuthTokens, RateLimiter; `platform/auth/security.ts` = cookie
+> schemes, CurrentUser, Authentication, BasicLogin (errors come from contracts/errors.ts). Tests live in
+> `<folder>/__tests__/`. `me` moved from `/auth/me` to
+> **`/api/platform/v1/users/me`** (group `platformUsers`). Records are **`Model.Class`
+> models** in `platform/<resource>/models/` (`User`, `RefreshToken`; later `Post`,
+> `Profile`, `AuthToken`), with `SqlModel.makeRepository` for CRUD; the SQL client
+> maps snake_case columns ↔ camelCase fields. API responses are the model's
+> `.json` variant, so the public user is `{ id, email, emailVerifiedAt, createdAt }`
+> (**`emailVerifiedAt: string | null` replaces `emailVerified: boolean`**; read
+> `emailVerified === true` below as `emailVerifiedAt !== null`). Where paths below say
+> `auth/api.ts`/`auth/handlers.ts`/`auth/<service>.ts`, read them as these
+> per-resource equivalents.
+
 ## Global Constraints
 
 - All paths below are relative to `apps/backend/`. Run commands from the repo root through Nx: `bun nx <target> @org/backend`.
@@ -27,7 +48,7 @@
 - JWT claims: `sub`, `iss: "nauilabs"`, `aud: "nauilabs-web"`, `iat`, `exp`. Verification accepts `HS256` only. `JWT_SECRET` is at least 32 bytes and is required at startup.
 - No 401 response may carry a `WWW-Authenticate` header.
 - Config env vars: `JWT_SECRET` (required), `DATABASE_URL` (default `file:data/dev.sqlite`), `COOKIE_SECURE`, `APP_BASE_URL` (default `http://localhost:4200`), `TRUST_PROXY` (default `false`), `PORT`.
-- Tests live beside code as `src/**/*.test.ts`, run with `bun test`, and are excluded from `tsconfig.app.json`'s build.
+- Tests live in a `__tests__/` folder inside the folder they cover (e.g. `auth/routes/__tests__/login.test.ts`, `auth/services/__tests__/jwt.test.ts`). They run with `bun test` and are excluded from `tsconfig.app.json`'s build. Where a task's **Test:** path says `<dir>/<name>.test.ts`, read it as `<dir>/__tests__/<name>.test.ts`.
 
 ## Review Focus
 
@@ -287,7 +308,7 @@ test("apps are mounted per-app versioned", async () => {
     - `access_token=…; Path=/api; HttpOnly; SameSite=Lax; Max-Age=900`;
     - `refresh_token=…; Path=/api/platform/v1/auth; HttpOnly; SameSite=Strict`.
   - The access cookie value has 3 dot-separated segments, and the refresh value matches `/^[A-Za-z0-9_-]{43}$/`.
-  - `GET /api/platform/v1/auth/me` → 200 with the same email.
+  - `GET /api/platform/v1/users/me` → 200 with the same email.
   - The same email again → 409 `email-taken`.
   - A password of 7 chars → 400, 129 → 400, exactly 128 → 201.
   - `me` with no cookie → 401 and no `www-authenticate` header. `me` with `Cookie: access_token=garbage` → 401.
@@ -320,7 +341,7 @@ test("apps are mounted per-app versioned", async () => {
   - The access token expires: `TestClock.adjust("16 minutes")` → `me` 401 → refresh → 204 → `me` 200.
   - logout → 204, both cookies cleared, and a following refresh → 401.
   - logout with no cookies → 204.
-  - `GET /api/platform/v1/auth/me` requests carry **no** `refresh_token` cookie (path scoping), so the jar must not send it.
+  - `GET /api/platform/v1/users/me` requests carry **no** `refresh_token` cookie (path scoping), so the jar must not send it.
 - [ ] **Step 2: Run them to confirm they fail.**
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run them to confirm they pass.**
@@ -337,7 +358,7 @@ test("apps are mounted per-app versioned", async () => {
 **Interfaces:**
 - Produces:
   - `class BasicLogin extends HttpApiMiddleware.Service<BasicLogin, { provides: CurrentUser }>()("platform/BasicLogin", { error: [InvalidCredentials, RateLimited], security: { basic: HttpApiSecurity.basic } })` and `BasicLoginLive: Layer<BasicLogin, never, Users | Password>`. Task 10 adds `RateLimiter` to its requirements.
-  - Group `platformLogin`, `.middleware(BasicLogin)`: `login` (POST `/auth/login`, `User`). The handler reads `CurrentUser`, calls `issueTokens(userId)` (a new family), loads the user, and returns `toPublicUser`.
+  - In group `platformAuth`, endpoint-level `.middleware(BasicLogin)`: `login` (POST `/auth/login`, `User`). The handler reads `CurrentUser`, calls `issueTokens(userId)` (a new family), loads the user, and returns `toPublicUser`.
 
 - [ ] **Step 1: Write the failing tests.**
   - Signup `Foo@Example.com` / `pa:ss:word1`, then logout. Login with header `Authorization: Basic base64("foo@example.com:pa:ss:word1")` → 200, and both cookies are set. `me` → 200.

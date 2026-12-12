@@ -3,6 +3,27 @@
 Date: 2026-12-12
 Status: Approved v3 (v2 + JWT access tokens / rotating refresh tokens, browser-only)
 
+
+> **Layout update (2026-12-12, user decision):** code is grouped per resource:
+> `platform/<resource>/contracts/{requests,responses,errors}.ts` = request bodies,
+> response shapes, and problem errors, one file per kind and only the kinds a resource
+> has (errors import nothing else from the platform); `platform/<resource>/routes.ts` = only
+> the HttpApiGroups (client-safe, no server imports); `platform/<resource>/handlers/<name>.ts`
+> = one handler per file, with `handlers/index.ts` binding routes to handlers
+> (`HttpApiBuilder.group`); `platform/auth/services/*` = Password, AccessTokens,
+> RefreshTokens, AuthTokens, RateLimiter; `platform/auth/security.ts` = cookie
+> schemes, CurrentUser, Authentication, BasicLogin (errors come from contracts/errors.ts). Tests live in
+> `<folder>/__tests__/`. `me` moved from `/auth/me` to
+> **`/api/platform/v1/users/me`** (group `platformUsers`). Records are **`Model.Class`
+> models** in `platform/<resource>/models/` (`User`, `RefreshToken`; later `Post`,
+> `Profile`, `AuthToken`), with `SqlModel.makeRepository` for CRUD; the SQL client
+> maps snake_case columns ↔ camelCase fields. API responses are the model's
+> `.json` variant, so the public user is `{ id, email, emailVerifiedAt, createdAt }`
+> (**`emailVerifiedAt: string | null` replaces `emailVerified: boolean`**; read
+> `emailVerified === true` below as `emailVerifiedAt !== null`). Where paths below say
+> `auth/api.ts`/`auth/handlers.ts`/`auth/<service>.ts`, read them as these
+> per-resource equivalents.
+
 ## Intent
 
 The nauilabs suite is one Effect HTTP backend (`apps/backend`) serving several
@@ -90,7 +111,7 @@ Strategy mechanism:
 /api/platform/v1/auth/login      POST   security: basic
 /api/platform/v1/auth/refresh    POST   public (reads refresh cookie)
 /api/platform/v1/auth/logout     POST   public (reads refresh cookie)
-/api/platform/v1/auth/me         GET    security: access cookie
+/api/platform/v1/users/me        GET    security: access cookie
 /api/platform/v1/auth/verify-email              POST  public, { token }
 /api/platform/v1/auth/verify-email/resend       POST  security: access cookie
 /api/platform/v1/auth/password-reset/request    POST  public, { email }

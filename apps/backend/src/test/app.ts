@@ -1,8 +1,8 @@
 import { Duration, Layer } from "effect"
 import { HttpRouter } from "effect/http"
-import { ApiLive, platformServices } from "../app.ts"
-import { AccessTokens } from "../platform/auth/jwt.ts"
-import { Password } from "../platform/auth/password.ts"
+import { ApiLive, appServices } from "../app.ts"
+import { AccessTokens } from "../platform/auth/services/jwt.ts"
+import { Password } from "../platform/auth/services/password.ts"
 import { AppConfig } from "../platform/config.ts"
 import { makeTestTime } from "./clock.ts"
 import { DbTest } from "./db.ts"
@@ -11,7 +11,7 @@ import { DbTest } from "./db.ts"
 export const TestInfra = Layer.mergeAll(DbTest, AccessTokens.layerTest(), Password.layerTest, AppConfig.layerTest())
 
 /** The full app wired with test services (no clock; makeTestApp adds a controllable one). */
-export const AppTestLayer = ApiLive.pipe(Layer.provide(platformServices(TestInfra)))
+export const AppTestLayer = ApiLive.pipe(Layer.provide(appServices(TestInfra)))
 
 type StoredCookie = { value: string; path: string }
 

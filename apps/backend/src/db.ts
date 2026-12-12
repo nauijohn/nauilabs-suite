@@ -1,7 +1,7 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-bun"
 import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
-import { Config, Effect, Layer } from "effect"
+import { Config, Effect, Layer, String } from "effect"
 import { SqlClient } from "effect/sql/SqlClient"
 import { migrations } from "./migrations/sqlite/index.ts"
 
@@ -11,14 +11,24 @@ import { migrations } from "./migrations/sqlite/index.ts"
  * `postgres://` branch here plus a `migrations/postgres` set.
  */
 
-/** SQLite client for a file path (or ":memory:"), with foreign keys on to match Postgres. */
+/**
+ * SQLite client for a file path (or ":memory:"), with foreign keys on to match
+ * Postgres. Columns are snake_case in SQL and camelCase in TypeScript; the
+ * client converts both ways so models and queries never spell it twice.
+ */
 export const sqliteLayer = (filename: string): Layer.Layer<SqlClient> =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const sql = yield* SqlClient
       yield* sql`PRAGMA foreign_keys = ON`
     }),
-  ).pipe(Layer.provideMerge(SqliteClient.layer({ filename })), Layer.orDie)
+  ).pipe(Layer.provideMerge(
+      SqliteClient.layer({
+        filename,
+        transformQueryNames: String.camelToSnake,
+        transformResultNames: String.snakeToCamel,
+      }),
+    ), Layer.orDie)
 
 export const SqlLive: Layer.Layer<SqlClient> = Layer.unwrap(
   Effect.gen(function* () {
