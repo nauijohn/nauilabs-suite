@@ -92,6 +92,6 @@ describe('MapList', () => {
   it('says so plainly when there is nothing to list', () => {
     open({ satellites: [], launches: [] })
     expect(screen.getByText('No satellites yet.')).toBeTruthy()
-    expect(screen.getByText('No launches in this window.')).toBeTruthy()
+    expect(screen.getByText('No launches in this span.')).toBeTruthy()
   })
 })

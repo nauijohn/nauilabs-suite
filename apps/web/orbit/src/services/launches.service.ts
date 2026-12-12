@@ -1,5 +1,5 @@
 import { problemType } from '@nauilabs/contracts/platform/problems'
-import { FieldWindow, NewLaunch } from '@nauilabs/contracts/orbit/launches/requests'
+import { type FeedSort, FieldWindow, NewLaunch } from '@nauilabs/contracts/orbit/launches/requests'
 import { Launch as LaunchSchema } from '@nauilabs/contracts/orbit/launches/responses'
 import { type QueryClient, mutationOptions, queryOptions } from '@tanstack/react-query'
 import { Schema } from 'effect'
@@ -14,7 +14,7 @@ import { problemTypeOf } from '#lib/api-error'
  */
 
 export type Launch = typeof LaunchSchema.Type
-export type { FieldWindow }
+export type { FeedSort, FieldWindow }
 
 const decodeLaunch = Schema.decodeUnknownSync(LaunchSchema)
 const decodeField = Schema.decodeUnknownSync(Schema.Array(LaunchSchema))
@@ -22,8 +22,8 @@ const encodeNewLaunch = Schema.encodeSync(NewLaunch)
 
 export const launchKeys = {
   all: ['orbit-launches'] as const,
-  /** One cache entry per zoom level. */
-  field: (window: FieldWindow) => [...launchKeys.all, 'field', window] as const,
+  /** One cache entry per window and order. */
+  field: (window: FieldWindow, sort?: FeedSort) => [...launchKeys.all, 'field', window, sort ?? 'oldest'] as const,
   /** One launch (or echo), for its page and the side panel. */
   launch: (id: string) => [...launchKeys.all, 'launch', id] as const,
   /** A launch's echoes, oldest first. */
@@ -107,12 +107,12 @@ const swapIn = (client: QueryClient, updated: Launch) =>
 const countEchoes = (client: QueryClient, launchId: string, by: number) =>
   updateEverywhere(client, (launch) => (launch.id === launchId ? { ...launch, echoes: Math.max(0, launch.echoes + by) } : launch))
 
-/** `GET /launches?window=`: the Field for one zoom level, in the order the server ranks it. */
-export function getField(window: FieldWindow = '7d') {
+/** `GET /launches?window=&sort=`: everyone's launches in a window: `trending`, `latest`, or (left out) oldest first. */
+export function getField(window: FieldWindow = '7d', sort?: FeedSort) {
   return queryOptions({
-    queryKey: launchKeys.field(window),
+    queryKey: launchKeys.field(window, sort),
     queryFn: async (): Promise<ReadonlyArray<Launch>> => {
-      const { data } = await orbitApi.get<unknown>('/launches', { params: { window } })
+      const { data } = await orbitApi.get<unknown>('/launches', { params: sort ? { window, sort } : { window } })
       return decodeField(data)
     },
   })

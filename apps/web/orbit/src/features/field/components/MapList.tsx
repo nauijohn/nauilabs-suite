@@ -27,7 +27,7 @@ export function MapList({
   className,
 }: {
   satellites: ReadonlyArray<Planet>
-  /** The launches on the map now: those inside the zoom window. */
+  /** The launches on the map now: those inside the span. */
   launches: ReadonlyArray<Launch>
   now: number
   onOpenLaunch: (id: string) => void
@@ -73,7 +73,7 @@ export function MapList({
             Launches
           </h3>
           {launches.length === 0 ? (
-            <p className="px-2 text-sm text-muted-foreground">No launches in this window.</p>
+            <p className="px-2 text-sm text-muted-foreground">No launches in this span.</p>
           ) : (
             <ul aria-labelledby="map-list-launches" className="grid">
               {launches.map((launch) => (

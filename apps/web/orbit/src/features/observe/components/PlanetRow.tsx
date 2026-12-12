@@ -6,7 +6,7 @@ import type { Planet } from '#services/planets.service'
 
 import { OrbitButton } from './OrbitButton'
 
-/** One planet in Observe's results: who they are, whether they orbit you, and Orbit. */
+/** One planet in the people search: who they are, whether they orbit you, and Orbit. */
 export function PlanetRow({ planet, isYou }: { planet: Planet; isYou: boolean }) {
   const label = planetLabel(planet)
   return (

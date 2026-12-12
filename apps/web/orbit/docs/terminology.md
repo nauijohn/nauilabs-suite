@@ -33,13 +33,13 @@ shown as faces by a launch's counts (`Facepile`). On screen, Resonate is a
 waves icon and Echo a speech-bubble icon, each with its count; screen
 readers hear "Resonate, 4 so far" and "Echo, 3 so far".
 
-The Field has two views. The list is the feed. The **map** (`?view=map`,
-`FieldMapView` and `FieldMap`) is your own planet: your satellites circle it
-(`GET /planets/handle/:handle/satellites`, `getSatellites()`, at most 24, the
-latest to join first) and your own launches sit further out the older they
-are, past rings that follow the zoom. On screen the toggle says "List" and
-"Map"; a satellite's card says "Orbits you" and "Open planet", a launch's
-says "Open conversation".
+The Field (`/`, `FieldPage`) is your own planet, drawn as a **map**
+(`FieldMapView`, with `FieldMap3D` or the flat `FieldMap`): your satellites
+circle it (`GET /planets/handle/:handle/satellites`, `getSatellites()`, at
+most 24, the latest to join first) and your own launches sit further out the
+older they are, past three age rings. You launch from here. A satellite's
+card says "Orbits you" and "Open planet", a launch's says "Open
+conversation". A profile shows the same map for that planet.
 
 `author` is not an Orbit term: code says "the planet that launched it"
 (`planetId`), and screens show that planet's name and @handle.
@@ -48,7 +48,7 @@ says "Open conversation".
 
 | Generic              | Orbit term    | Verb / action           | In use                                   | Status  |
 | -------------------- | ------------- | ----------------------- | ---------------------------------------- | ------- |
-| Home feed            | **Field**     |                         | "Field", "3 new launches in your Field"  | Built   |
+| Home (your planet)   | **Field**     |                         | "Field", "Your orbit"                    | Built   |
 | Post                 | **Launch**    | Launch                  | "Imani launched", "her latest launch"    | Built   |
 | Like                 | **Resonate**  | Resonate                | "31 resonances"                          | Built   |
 | Comment              | **Echo**      | Echo                    | "Echo back…", "12 echoes"                | Built   |
@@ -69,18 +69,24 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 | Following (you follow)   | **Orbiting**     | "12 satellites · orbiting 30"         | Built    |
 | Mutual follow            | **Binary**       | "You and Dov are a binary"            | Proposed |
 | Follow / unfollow        | **Orbit** / **Leave orbit** | button labels; "Orbits you" | Built    |
-| Search / discover people | **Observe**      | "Observe", "Search people…"           | Built    |
+| Discover launches and people | **Explore**  | "Explore", "Trending", "Search people…" | Built  |
 
 The model is one-way following (no friend requests); mutual follows are
 named, not approved.
 
-Observe (`/observe`, `ObservePage`) searches planets by handle and name
-(`GET /planets?q=`; the newest planets when the box is empty). A profile
-(`/planets/:handle`, `PlanetProfile` + `PlanetLaunches`) shows the counts,
-"Orbits you", Orbit / Leave orbit and what they've launched. In code and the
-database: `orbits (satellite_id, planet_id)`, `orbitPlanet()` / `leaveOrbit()`,
-and `Planet.orbitedByMe` / `orbitsMe`. Orbiting doesn't change the Field yet:
-it still shows everyone.
+Explore (`/explore`, `ExplorePage`) is where everyone's launches are. It has
+three tabs: **Trending** (`GET /launches?window=30d&sort=trending`: what
+people are responding to now, fading with age), **Latest** (`sort=latest`,
+newest first) and **People** (`?tab=people`, `ObservePage`), which searches
+planets by handle and name (`GET /planets?q=`; the newest planets when the
+box is empty). "Observe" was the old name for the people search; `/observe`
+redirects to the People tab. A profile (`/planets/:handle`, `PlanetProfile`)
+shows the counts, "Orbits you", Orbit / Leave orbit, and then either the
+planet's **Orbit** (its map, `PlanetOrbit`) or its **Launches** as a list
+(`?view=launches`, `PlanetLaunches`). In code and the database:
+`orbits (satellite_id, planet_id)`, `orbitPlanet()` / `leaveOrbit()`, and
+`Planet.orbitedByMe` / `orbitsMe`. Orbiting doesn't change Explore yet: it
+shows everyone.
 
 A planet (`planets` table in the Orbit database) has a handle (`@imani`,
 3–20 letters, numbers or underscores, stored lowercase), a display name and
@@ -88,19 +94,23 @@ an optional bio. You pick them at sign-up; an account without one is sent to
 `/setup` before it reaches the Field. A satellite orbiting a planet is a row
 in `orbits`.
 
-## Zooming the Field
+## Moving through time
 
-Launches are kept forever, but the Field shows one window of time, so it
-never turns into an endless scroll. It opens on the last **7 days**; the
-"Zoom" control widens it to **30 days**, **1 year** or **Everything**, and is
-stored in the URL as `?zoom=30d|365d|all` (7 days needs no parameter). An
-empty window offers "Zoom out" to the next wider one. The API takes the same
-values: `GET /launches?window=7d|30d|365d|all`.
+Launches are kept forever, but a map shows one span of time, so nothing
+turns into an endless scroll. It opens on the last **7 days**. Scrolling
+over the map changes the span, from the last day to **Everything** (the
+planet's whole life); the slider under the map ("How far back") does the same
+for a keyboard or a finger. The rings relabel as it moves. Once the span can
+go no further, the wheel scrolls the page again. The maths is in
+`features/field/lib/span.ts`. The span is not kept in the URL.
+
+Explore's feeds look back a fixed 30 days. The API's windows are
+`GET /launches?window=7d|30d|365d|all`.
 
 ## The picture
 
-Orbit exists to get away from endless scrolling. The Field (a feed) stays,
-but the idea is a picture you look at: you are a planet, the people who
+Orbit exists to get away from endless scrolling. Explore has a feed, but
+the idea is a picture you look at: you are a planet, the people who
 follow you circle it as satellites, and each launch leaves your planet and
 drifts outward as days pass. The sign-in and sign-up pages draw this
 (`OrbitScene`); a live version built from real data, including the topics

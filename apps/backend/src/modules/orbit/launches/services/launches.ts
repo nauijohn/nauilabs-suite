@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql/SqlClient"
 import type { Fragment } from "effect/sql/Statement"
 import { withOrbitSql } from "../../db.ts"
 import { EchoTargetInvalid, LaunchNotFound, NotYourLaunch } from "../contracts/errors.ts"
-import type { FieldWindow, NewLaunch } from "../contracts/requests.ts"
+import type { FeedSort, FieldWindow, NewLaunch } from "../contracts/requests.ts"
 import type { Launch } from "../contracts/responses.ts"
 import { LaunchRow } from "../models/launch.ts"
 
@@ -64,7 +64,11 @@ export class Launches extends Context.Service<
   Launches,
   {
     /** Top-level, non-deleted launches inside the window, in `rankFeed` order. */
-    readonly field: (window: FieldWindow, viewer: Option.Option<string>) => Effect.Effect<ReadonlyArray<Launch>>
+    readonly field: (
+      window: FieldWindow,
+      viewer: Option.Option<string>,
+      sort?: FeedSort,
+    ) => Effect.Effect<ReadonlyArray<Launch>>
     readonly findById: (id: string, viewer: Option.Option<string>) => Effect.Effect<Option.Option<Launch>>
     readonly create: (planetId: string, input: NewLaunch) => Effect.Effect<Launch>
     /** Resonate; doing it twice is a no-op. None if the launch is missing or deleted. */
@@ -185,14 +189,14 @@ export class Launches extends Context.Service<
         const now = Effect.map(DateTime.now, DateTime.formatIso)
 
         return Launches.of({
-          field: Effect.fn("Launches.field")(function* (window, viewer) {
+          field: Effect.fn("Launches.field")(function* (window, viewer, sort) {
             const cutoff =
               window === "all"
                 ? null
                 : DateTime.formatIso(DateTime.subtract(yield* DateTime.now, { days: WINDOW_DAYS[window] }))
             const where =
               cutoff === null ? sql`p.parent_id IS NULL` : sql`p.parent_id IS NULL AND p.created_at >= ${cutoff}`
-            return rankFeed(yield* withTopEchoes(viewer, yield* select(viewer, where)))
+            return rankFeed(yield* withTopEchoes(viewer, yield* select(viewer, where)), sort, DateTime.toEpochMillis(yield* DateTime.now))
           }),
           findById,
           byPlanet: Effect.fn("Launches.byPlanet")(function* (planetId, viewer) {
@@ -252,15 +256,30 @@ export class Launches extends Context.Service<
   )
 }
 
+/** An echo takes more effort than a resonance, so it counts for this many of them. */
+const ECHO_WEIGHT = 2
+/** How fast pull fades. Higher: yesterday's hit drops sooner. 1.5 is close to Hacker News's 1.8, a little kinder to older launches. */
+const GRAVITY = 1.5
+/** Added to the age, so a minute-old launch with one resonance doesn't outrank everything. */
+const HEAD_START_HOURS = 2
+
 /**
- * Decides the order launches appear in the feed.
- *
- * TODO(you): choose the feed ranking. Options:
- *   - chronological (newest first): predictable, what most "following" feeds do
- *   - engagement-weighted (resonances decayed by age, à la HN): surfaces good launches,
- *     but older popular launches can crowd out new ones
- * Must not mutate `launches` (return a new array). They arrive oldest first.
+ * How strongly a launch is pulling right now: its responses, divided by a
+ * power of its age. The `+ 1` lets a launch nobody has answered yet still
+ * rank by freshness.
  */
-export const rankFeed = (launches: ReadonlyArray<Launch>): ReadonlyArray<Launch> => {
-  return launches
+export const trendingScore = (launch: Launch, now: number): number => {
+  const hours = Math.max(0, now - Date.parse(launch.createdAt)) / 3_600_000
+  return (launch.resonances + ECHO_WEIGHT * launch.echoes + 1) / (hours + HEAD_START_HOURS) ** GRAVITY
+}
+
+/**
+ * Decides the order launches appear in the feed. They arrive oldest first and
+ * stay that way unless an order is asked for. Never mutates `launches`.
+ */
+export const rankFeed = (launches: ReadonlyArray<Launch>, sort: FeedSort | undefined, now: number): ReadonlyArray<Launch> => {
+  if (sort === undefined) return launches
+  const newestFirst = (a: Launch, b: Launch) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+  if (sort === "latest") return [...launches].sort(newestFirst)
+  return [...launches].sort((a, b) => trendingScore(b, now) - trendingScore(a, now) || newestFirst(a, b))
 }

@@ -1,5 +1,5 @@
 import { relativeTime } from '#lib/relative-time'
-import type { FieldWindow, Launch } from '#services/launches.service'
+import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
 /**
@@ -15,7 +15,7 @@ export const MAP = {
   planet: 24,
   /** Where a launch from this instant sits: just clear of the planet. */
   inner: 40,
-  /** The outer ring: a launch as old as the zoom window. */
+  /** The outer ring: a launch as old as the span. */
   outer: 172,
 } as const
 
@@ -39,19 +39,6 @@ export interface PlacedSatellite {
   readonly planet: Planet
   readonly orbit: 0 | 1 | 2
   readonly start: number
-}
-
-const FIXED_WINDOW_DAYS = { '7d': 7, '30d': 30, '365d': 365 } as const
-
-/**
- * How much time the map spans. The fixed windows are their own length;
- * "Everything" spans the planet's whole life, since nothing it launched can
- * be older. Never shorter than a day, so a brand-new planet still has rings.
- */
-export function windowMs(window: FieldWindow, planetCreatedAt: string, now: number): number {
-  if (window !== 'all') return FIXED_WINDOW_DAYS[window] * DAY_MS
-  const lived = now - Date.parse(planetCreatedAt)
-  return Number.isFinite(lived) ? Math.max(lived, DAY_MS) : DAY_MS
 }
 
 /**
@@ -98,20 +85,15 @@ export function ageLabel(ms: number): string {
   return plural(Math.round((days / 365.25) * 10) / 10, 'year')
 }
 
-/** The fixed windows' rings: age in days, and the label (a 30-day view says "30 days", not "1 month"). */
-const RING_MARKS: Record<Exclude<FieldWindow, 'all'>, ReadonlyArray<readonly [days: number, label: string]>> = {
-  '7d': [[1, '1 day'], [3, '3 days'], [7, '7 days']],
-  '30d': [[7, '7 days'], [14, '14 days'], [30, '30 days']],
-  '365d': [[30, '1 month'], [182, '6 months'], [365, '1 year']],
-}
-
-/** The three age rings for a zoom level. "Everything" marks thirds of the planet's life. */
-export function ringsFor(window: FieldWindow, windowMs: number): ReadonlyArray<Ring> {
-  const marks =
-    window === 'all'
-      ? [1, 2, 3].map((third) => [(windowMs * third) / 3, ageLabel((windowMs * third) / 3)] as const)
-      : RING_MARKS[window].map(([days, label]) => [days * DAY_MS, label] as const)
-  return marks.map(([age, label]) => ({ r: launchRadius(age, windowMs), label }))
+/**
+ * The three age rings for a span: thirds of it, the outer one being all of it.
+ * The rings stay where they are as the span changes; only their labels move.
+ */
+export function ringsFor(spanMs: number): ReadonlyArray<Ring> {
+  return [1, 2, 3].map((third) => {
+    const age = (spanMs * third) / 3
+    return { r: launchRadius(age, spanMs), label: ageLabel(age) }
+  })
 }
 
 /** The direction a launch left in, 0–359 degrees: taken from its id, so it never moves between visits. */

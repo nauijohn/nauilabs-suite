@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
-import { ageLabel, DAY_MS, excerpt, launchedWhen, launchAngle, launchRadius, MAP, placeLaunches, placeSatellites, ringsFor, windowMs } from '../map'
+import { ageLabel, DAY_MS, excerpt, launchedWhen, launchAngle, launchRadius, MAP, placeLaunches, placeSatellites, ringsFor } from '../map'
 
 const NOW = Date.parse('2026-12-12T12:00:00.000Z')
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
@@ -32,23 +32,6 @@ const planet = (handle: string): Planet => ({
   orbiting: 0,
   orbitedByMe: false,
   orbitsMe: true,
-})
-
-describe('windowMs', () => {
-  it('is the length of a fixed window', () => {
-    expect(windowMs('7d', ago(0), NOW)).toBe(7 * DAY_MS)
-    expect(windowMs('30d', ago(0), NOW)).toBe(30 * DAY_MS)
-    expect(windowMs('365d', ago(0), NOW)).toBe(365 * DAY_MS)
-  })
-
-  it('is the time since the planet was created when showing everything', () => {
-    expect(windowMs('all', ago(400 * DAY_MS), NOW)).toBe(400 * DAY_MS)
-  })
-
-  it('is never shorter than a day, so a brand-new planet still has rings', () => {
-    expect(windowMs('all', ago(5 * 60_000), NOW)).toBe(DAY_MS)
-    expect(windowMs('all', 'not a date', NOW)).toBe(DAY_MS)
-  })
 })
 
 describe('launchRadius', () => {
@@ -98,30 +81,24 @@ describe('ageLabel', () => {
 })
 
 describe('ringsFor', () => {
-  it('labels the rings for each fixed window', () => {
-    expect(ringsFor('7d', 7 * DAY_MS).map((r) => r.label)).toEqual(['1 day', '3 days', '7 days'])
-    expect(ringsFor('30d', 30 * DAY_MS).map((r) => r.label)).toEqual(['7 days', '14 days', '30 days'])
-    expect(ringsFor('365d', 365 * DAY_MS).map((r) => r.label)).toEqual(['1 month', '6 months', '1 year'])
+  it('marks thirds of the span, the outer ring being the whole of it', () => {
+    expect(ringsFor(30 * DAY_MS).map((r) => r.label)).toEqual(['10 days', '20 days', '30 days'])
+    expect(ringsFor(90 * DAY_MS).map((r) => r.label)).toEqual(['30 days', '2 months', '3 months'])
+    expect(ringsFor(DAY_MS).map((r) => r.label)).toEqual(['8 hours', '16 hours', '1 day'])
   })
 
-  it('splits everything into thirds of the planet’s age', () => {
-    expect(ringsFor('all', 90 * DAY_MS).map((r) => r.label)).toEqual(['30 days', '2 months', '3 months'])
-  })
-
-  it('never gives two rings the same label, however young or old the planet', () => {
-    expect(ringsFor('all', windowMs('all', ago(5 * 60_000), NOW)).map((r) => r.label)).toEqual(['8 hours', '16 hours', '1 day'])
-    for (let days = 1; days <= 2000; days++) {
-      const labels = ringsFor('all', days * DAY_MS).map((r) => r.label)
-      expect(new Set(labels).size, `${days} days: ${labels.join(', ')}`).toBe(3)
+  it('never repeats a label, whatever the span', () => {
+    for (const days of [1, 2, 3, 5, 7, 12, 45, 61, 200, 365, 800, 2000]) {
+      const labels = ringsFor(days * DAY_MS).map((r) => r.label)
+      expect(new Set(labels).size).toBe(3)
     }
   })
 
-  it('ends on the outer ring, each ring no closer than the last', () => {
-    for (const window of ['7d', '30d', '365d', 'all'] as const) {
-      const radii = ringsFor(window, windowMs(window, ago(500 * DAY_MS), NOW)).map((r) => r.r)
-      expect(radii[2]).toBe(MAP.outer)
-      expect([...radii].sort((a, b) => a - b)).toEqual(radii)
-    }
+  it('keeps the rings where they are as the span changes: only their labels move', () => {
+    const radii = (days: number) => ringsFor(days * DAY_MS).map((r) => r.r)
+    expect(radii(3)).toEqual(radii(400))
+    expect(radii(3)[2]).toBe(MAP.outer)
+    expect(radii(3)[0]!).toBeLessThan(radii(3)[1]!)
   })
 })
 

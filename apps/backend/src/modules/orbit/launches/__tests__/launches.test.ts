@@ -23,6 +23,27 @@ const planet = async (c: TestClient, email = "a@b.co", handle = "imani") => {
 }
 
 describe("orbit launches: reading", () => {
+  test("?sort=latest is newest first, ?sort=trending leads with what people respond to", async () => {
+    app = await makeTestApp()
+    await planet(app)
+    const first = await launch(app, "first")
+    app.advance("1 minute")
+    await refresh(app)
+    await launch(app, "second")
+    app.advance("1 minute")
+    await refresh(app)
+    await launch(app, "third")
+    await resonate(app, first.id)
+    expect((await field(app)).map((p) => p.content)).toEqual(["first", "second", "third"])
+    expect((await field(app, "?sort=latest")).map((p) => p.content)).toEqual(["third", "second", "first"])
+    expect((await field(app, "?sort=trending")).map((p) => p.content)[0]).toBe("first")
+  })
+
+  test("an order the API doesn't know is refused", async () => {
+    app = await makeTestApp()
+    expect((await app.fetch(`${ORBIT}/launches?sort=loudest`)).status).toBe(400)
+  })
+
   test("the Field is public and starts empty", async () => {
     app = await makeTestApp()
     const res = await app.fetch(`${ORBIT}/launches`)

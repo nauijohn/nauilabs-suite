@@ -23,20 +23,21 @@ describe('TopBar', () => {
     render(<TopBar you={you} />)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(nav).getByRole('link', { name: 'Field' }).getAttribute('href')).toBe('/')
-    expect(within(nav).getByRole('link', { name: 'Observe' }).getAttribute('href')).toBe('/observe')
+    expect(within(nav).getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore')
+    expect(within(nav).queryByRole('link', { name: 'Observe' })).toBeNull()
   })
 
   it('marks the tab you are on', () => {
     pathname = '/'
     render(<TopBar you={you} />)
     expect(screen.getByRole('link', { name: 'Field' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Observe' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Explore' }).getAttribute('aria-current')).toBeNull()
   })
 
-  it('counts a planet profile as part of Observe', () => {
+  it('counts a planet profile as part of Explore', () => {
     pathname = '/planets/ana'
     render(<TopBar you={you} />)
-    expect(screen.getByRole('link', { name: 'Observe' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Explore' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('says plainly that unbuilt destinations are coming soon, and does not link them', () => {
@@ -52,7 +53,7 @@ describe('TopBar', () => {
   })
 
   it('has the account menu and a way home', () => {
-    pathname = '/observe'
+    pathname = '/explore'
     render(<TopBar you={you} />)
     expect(screen.getByRole('button', { name: 'Account: Imani' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Orbit, to the Field' }).getAttribute('href')).toBe('/')

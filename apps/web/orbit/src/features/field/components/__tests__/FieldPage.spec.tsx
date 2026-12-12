@@ -70,14 +70,12 @@ function renderPage(props: Partial<ComponentProps<typeof FieldPage>> = {}, me: P
   client.setQueryData(getSession().queryKey, { id: 'u1', email: 'imani@b.co' } as never)
   client.setQueryData(planetKeys.me(), planet('imani', { userId: 'u1', displayName: 'Imani', ...me }))
   const handlers = {
-    onZoom: vi.fn<(zoom: string) => void>(),
-    onView: vi.fn<(view: 'list' | 'map') => void>(),
     onOpenLaunch: vi.fn<(id: string) => void>(),
     onCloseLaunch: vi.fn<() => void>(),
   }
   const view = render(
     <QueryClientProvider client={client}>
-      <FieldPage zoom={undefined} view="list" launch={undefined} {...handlers} {...props} />
+      <FieldPage launch={undefined} {...handlers} {...props} />
     </QueryClientProvider>,
   )
   return { ...view, ...handlers }
@@ -88,62 +86,44 @@ beforeEach(() => {
   vi.mocked(orbitApi.get).mockReset()
 })
 
-describe('FieldPage, list and map', () => {
-  it('shows the feed as a list, with no map', () => {
-    serve({ '/launches': [] })
-    const { container } = renderPage()
-    expect(screen.getByRole('feed')).toBeTruthy()
-    expect(container.querySelector('[data-map]')).toBeNull()
-    expect(screen.getByPlaceholderText('What’s on your mind?')).toBeTruthy()
-    expect(screen.getByRole('complementary')).toBeTruthy()
-  })
-
-  it('shows the map instead of the feed, and keeps the composer and side panel', async () => {
+describe('FieldPage: your planet', () => {
+  it('shows your planet’s map, with the composer and the side panel, and no feed', async () => {
     serve({ '/launches': [], [SATELLITES]: [planet('ana')], [LAUNCHES]: [launch('a')] })
-    const { container } = renderPage({ view: 'map' })
+    const { container } = renderPage()
     await waitFor(() => expect(container.querySelector('[data-satellite="ana"]')).toBeTruthy())
     expect(container.querySelector('[data-launch="a"]')).toBeTruthy()
     expect(screen.queryByRole('feed')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'List' })).toBeNull()
     expect(screen.getByPlaceholderText('What’s on your mind?')).toBeTruthy()
     expect(screen.getByRole('complementary')).toBeTruthy()
   })
 
   it('asks for your own satellites and launches, by your handle', async () => {
     serve({ '/launches': [], [SATELLITES]: [], [LAUNCHES]: [] })
-    renderPage({ view: 'map' })
+    renderPage()
     await waitFor(() => expect(orbitApi.get).toHaveBeenCalledWith(SATELLITES))
     expect(orbitApi.get).toHaveBeenCalledWith(LAUNCHES)
   })
 
-  it('switches view from the toggle', () => {
+  it('links to your profile, where your launches are listed', () => {
     serve({ '/launches': [] })
-    const { onView } = renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
-    expect(onView).toHaveBeenLastCalledWith('map')
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Your launches' }).getAttribute('href')).toBe('/planets/imani')
   })
 
   it('draws a lone planet and says so, when nobody orbits and nothing was launched', async () => {
     serve({ '/launches': [], [SATELLITES]: [], [LAUNCHES]: [] })
-    const { container, onZoom } = renderPage({ view: 'map' })
+    const { container } = renderPage()
     expect(await screen.findByText('No satellites yet. When someone orbits you, they’ll circle here.')).toBeTruthy()
     expect(screen.getByText('You haven’t launched anything in the last 7 days.')).toBeTruthy()
     expect(container.querySelector('[data-planet]')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
-    expect(onZoom).toHaveBeenLastCalledWith('30d')
-  })
-
-  it('says so when nothing was ever launched', async () => {
-    serve({ '/launches': [], [SATELLITES]: [], [LAUNCHES]: [] })
-    renderPage({ view: 'map', zoom: 'all' })
-    expect(await screen.findByText('You haven’t launched anything yet.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Zoom out' })).toBeNull()
   })
 
   it('says how many satellites and launches are left off the map', async () => {
     const satellites = Array.from({ length: 24 }, (_, i) => planet(`s${i}`))
     const launches = Array.from({ length: 50 }, (_, i) => launch(`l${i}`))
     serve({ '/launches': [], [SATELLITES]: satellites, [LAUNCHES]: launches })
-    renderPage({ view: 'map' }, { satellites: 130 })
+    renderPage({}, { satellites: 130 })
     expect(await screen.findByText('24 of 130 satellites')).toBeTruthy()
     expect(screen.getByText('Your 50 newest launches')).toBeTruthy()
   })
@@ -151,7 +131,7 @@ describe('FieldPage, list and map', () => {
   it('says nothing about caps when everything fits', async () => {
     const launches = Array.from({ length: 49 }, (_, i) => launch(`l${i}`))
     serve({ '/launches': [], [SATELLITES]: [planet('ana')], [LAUNCHES]: launches })
-    const { container } = renderPage({ view: 'map' }, { satellites: 1 })
+    const { container } = renderPage({}, { satellites: 1 })
     await waitFor(() => expect(container.querySelector('[data-satellite="ana"]')).toBeTruthy())
     expect(screen.queryByText(/of \d+ satellites/)).toBeNull()
     expect(screen.queryByText('Your 50 newest launches')).toBeNull()
@@ -159,23 +139,18 @@ describe('FieldPage, list and map', () => {
 
   it('says the map didn’t load, and tries again', async () => {
     serve({ '/launches': [], [LAUNCHES]: [] })
-    const { container } = renderPage({ view: 'map' })
+    const { container } = renderPage()
     expect(await screen.findByText('The map didn’t load')).toBeTruthy()
     serve({ '/launches': [], [SATELLITES]: [planet('ana')], [LAUNCHES]: [] })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(container.querySelector('[data-satellite="ana"]')).toBeTruthy())
   })
 
-  it('opens an active discussion in the panel from the map, and jumps to its card from the list', async () => {
+  it('opens an active discussion from the side panel as a conversation', async () => {
     const hot = launch('hot', { content: 'Tides', resonances: 3, planetId: 'u9', planet: { handle: 'june', displayName: 'June' } })
     serve({ '/launches': [hot], [SATELLITES]: [], [LAUNCHES]: [] })
-    const list = renderPage()
-    const link = await screen.findByRole('link', { name: /Tides/ })
-    expect(link.getAttribute('href')).toBe('#launch-hot')
-    list.unmount()
-
-    const map = renderPage({ view: 'map' })
+    const { onOpenLaunch } = renderPage()
     fireEvent.click(await screen.findByRole('link', { name: /Tides/ }))
-    expect(map.onOpenLaunch).toHaveBeenLastCalledWith('hot')
+    expect(onOpenLaunch).toHaveBeenLastCalledWith('hot')
   })
 })

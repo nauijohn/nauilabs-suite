@@ -1,4 +1,4 @@
-import { BellIcon, MessageSquareIcon, TelescopeIcon, UsersIcon } from 'lucide-react'
+import { BellIcon, CompassIcon, MessageSquareIcon, UsersIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LAUNCH_COMPOSER_ID } from '#lib/composer'
@@ -7,8 +7,8 @@ export interface Destination {
   readonly label: string
   readonly icon: ReactNode
   /** Built destinations have a path. The rest say "soon" instead of going nowhere. */
-  readonly to?: '/' | '/observe'
-  /** Other paths that count as being here: a planet's profile is part of Observe. */
+  readonly to?: '/' | '/explore'
+  /** Other paths that count as being here: a planet's profile is part of Explore. */
   readonly within?: string
   /** Left out of the phone bar, which only has room for four and the Launch button. */
   readonly desktopOnly?: boolean
@@ -25,12 +25,12 @@ function FieldIcon() {
   )
 }
 
-/** Where the app can take you. Field and Observe are built; the others say so plainly. */
+/** Where the app can take you. Field and Explore are built; the others say so plainly. */
 export const DESTINATIONS: ReadonlyArray<Destination> = [
   { label: 'Field', icon: <FieldIcon />, to: '/' },
+  { label: 'Explore', icon: <CompassIcon />, to: '/explore', within: '/planets/' },
   { label: 'Activity', icon: <BellIcon /> },
   { label: 'Messages', icon: <MessageSquareIcon />, desktopOnly: true },
-  { label: 'Observe', icon: <TelescopeIcon />, to: '/observe', within: '/planets/' },
   { label: 'Communities', icon: <UsersIcon /> },
 ]
 
