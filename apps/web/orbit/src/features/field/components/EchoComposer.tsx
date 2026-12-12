@@ -5,7 +5,7 @@ import { Textarea } from '@nauilabs/ui/components/textarea'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
 import { CircleAlertIcon } from 'lucide-react'
-import { type FormEvent, type KeyboardEvent, useId, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
 
 import { Monogram } from '#components/Monogram'
 import type { AuthorLabel } from '#lib/author'
@@ -27,6 +27,7 @@ export function EchoComposer(props: Props) {
   const [draft, setDraft] = useState('')
   const [attempted, setAttempted] = useState(false)
   const id = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const invalid = attempted ? draftError(draft) : null
   const error = invalid ?? (echo.isError ? writeFailure(echo.error) : null)
@@ -43,6 +44,8 @@ export function EchoComposer(props: Props) {
         onSuccess: () => {
           setDraft('')
           setAttempted(false)
+          // The inline Echo button leaves once the box is empty: keep the keyboard in the box.
+          if (inline) inputRef.current?.focus()
         },
       },
     )
@@ -85,6 +88,7 @@ export function EchoComposer(props: Props) {
             Add an echo
           </label>
           <Input
+            ref={inputRef}
             id={`${id}-draft`}
             value={draft}
             placeholder="Add an echo…"

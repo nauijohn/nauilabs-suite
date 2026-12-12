@@ -182,3 +182,20 @@ describe('the preview under each launch in the Field', () => {
     expect(client.getQueryState(launchKeys.field('7d'))?.isInvalidated).toBe(true)
   })
 })
+
+describe('resonating a launch while its preview is showing', () => {
+  it('keeps the preview as shown, with fresh counts, even if the server now ranks it differently', async () => {
+    const client = new QueryClient()
+    const e = (id: string, resonances = 1) => launch(id, { parentId: 'L1', resonances })
+    client.setQueryData(launchKeys.field('7d'), [launch('L1', { echoes: 3, topEchoes: [e('A'), e('C')] })])
+    vi.mocked(orbitApi.post).mockResolvedValueOnce({
+      data: launch('L1', { echoes: 3, resonances: 1, resonatedByMe: true, topEchoes: [e('B', 4), e('A', 2)] }),
+    })
+
+    await run(client, resonate(), 'L1')
+
+    const shown = client.getQueryData<Launch[]>(launchKeys.field('7d'))?.[0]
+    expect(shown).toMatchObject({ resonances: 1, resonatedByMe: true })
+    expect(shown?.topEchoes.map((x) => [x.id, x.resonances])).toEqual([['A', 2], ['C', 1]])
+  })
+})

@@ -68,8 +68,21 @@ function removeEverywhere(client: QueryClient, id: string) {
   client.removeQueries({ queryKey: launchKeys.launch(id), exact: true })
 }
 
+/**
+ * Swaps an updated launch into every cache. A launch's preview keeps the
+ * echoes and order already on screen (with the server's fresh counts): the
+ * server re-ranks on every answer, and the preview only re-ranks when the
+ * Field next loads.
+ */
 const swapIn = (client: QueryClient, updated: Launch) =>
-  updateEverywhere(client, (launch) => (launch.id === updated.id ? updated : launch))
+  updateEverywhere(client, (launch) =>
+    launch.id === updated.id
+      ? {
+          ...updated,
+          topEchoes: launch.topEchoes.map((shown) => updated.topEchoes.find((fresh) => fresh.id === shown.id) ?? shown),
+        }
+      : launch,
+  )
 
 const countEchoes = (client: QueryClient, launchId: string, by: number) =>
   updateEverywhere(client, (launch) => (launch.id === launchId ? { ...launch, echoes: Math.max(0, launch.echoes + by) } : launch))
