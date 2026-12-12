@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const you = { ...selfLabel(user.email), email: user.email }
 
   return (
-    <SidebarProvider className="h-dvh overflow-hidden">
+    <SidebarProvider className="h-dvh overflow-hidden **:data-[slot=sidebar-gap]:duration-300 **:data-[slot=sidebar-gap]:ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:**:data-[slot=sidebar-gap]:transition-none">
       <StarField />
       <a
         href="#content"

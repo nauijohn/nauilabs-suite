@@ -9,9 +9,9 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   SidebarTrigger,
 } from '@nauilabs/ui/components/sidebar'
+import { cn } from '@nauilabs/ui/lib/utils'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 
@@ -21,10 +21,19 @@ import { OrbitMark } from '#components/OrbitMark'
 import { DESTINATIONS, focusComposer } from './navigation'
 import { UserMenu, type You } from './UserMenu'
 
+/** One curve and one length for everything that moves when the sidebar folds. */
+const EASE = 'duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none'
+const LABEL = 'transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none'
+
+
 /**
  * The app's sidebar on tablets and up: shadcn's floating Sidebar as a glass
- * card at the window's left edge, like the other panes. It folds down to icons (the trigger, the edge rail
- * or ⌘/Ctrl+B), where each row names itself in a tooltip.
+ * card at the window's left edge, like the other panes. It folds down to icons
+ * (the trigger or ⌘/Ctrl+B), where each row names itself in a tooltip.
+ *
+ * Folding is one movement: the card, its rows and the header all ease on the
+ * same curve, labels fade rather than get cut off, and nothing changes layout
+ * part-way (the trigger slides under the mark instead of the header re-flowing).
  */
 export function AppSidebar({ you }: { you: You }) {
   const pathname = useLocation({ select: (location) => location.pathname })
@@ -33,11 +42,18 @@ export function AppSidebar({ you }: { you: You }) {
     <Sidebar
       variant="floating"
       collapsible="icon"
-      className="*:data-[slot=sidebar-inner]:glass *:data-[slot=sidebar-inner]:rounded-xl *:data-[slot=sidebar-inner]:ring-0"
+      className={cn(EASE, '*:data-[slot=sidebar-inner]:glass *:data-[slot=sidebar-inner]:rounded-xl *:data-[slot=sidebar-inner]:ring-0')}
     >
-      <SidebarHeader className="flex-row items-center justify-between gap-2 px-3 pt-4 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2">
-        <OrbitMark byline wordmarkClassName="group-data-[collapsible=icon]:hidden" />
-        <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
+      <SidebarHeader
+        className={cn('relative overflow-hidden px-3 pt-4 transition-[padding] group-data-[collapsible=icon]:pb-11', EASE)}
+      >
+        <OrbitMark byline wordmarkClassName={cn('whitespace-nowrap', LABEL)} />
+        <SidebarTrigger
+          className={cn(
+            'absolute top-[1.125rem] right-3 text-muted-foreground transition-[top,color,background-color] group-data-[collapsible=icon]:top-14 hover:text-foreground',
+            EASE,
+          )}
+        />
       </SidebarHeader>
 
       <SidebarContent>
@@ -50,23 +66,23 @@ export function AppSidebar({ you }: { you: You }) {
                     <SidebarMenuButton
                       tooltip={label}
                       isActive={pathname === to}
-                      className="h-10 gap-3 font-semibold data-active:font-semibold data-active:shadow-[inset_2px_0_0_var(--bronze)]"
+                      className={cn('h-10 gap-3 font-semibold data-active:font-semibold data-active:shadow-[inset_2px_0_0_var(--bronze)]', EASE)}
                       render={<Link to={to} />}
                     >
                       {icon}
-                      <span>{label}</span>
+                      <span className={LABEL}>{label}</span>
                     </SidebarMenuButton>
                   ) : (
                     <>
                       <SidebarMenuButton
-                          aria-disabled
+                        aria-disabled
                         aria-label={`${label}, coming soon`}
-                        className="h-10 gap-3 font-semibold text-muted-foreground aria-disabled:opacity-70"
+                        className={cn('h-10 gap-3 font-semibold text-muted-foreground aria-disabled:opacity-70', EASE)}
                       >
                         {icon}
-                        <span>{label}</span>
+                        <span className={LABEL}>{label}</span>
                       </SidebarMenuButton>
-                      <SidebarMenuBadge className="top-2.5! font-mono text-[0.625rem] font-normal text-muted-foreground">
+                      <SidebarMenuBadge className="top-2.5! font-mono text-[0.625rem] font-normal text-muted-foreground duration-300 group-data-[state=expanded]:animate-in group-data-[state=expanded]:fade-in motion-reduce:animate-none">
                         soon
                       </SidebarMenuBadge>
                     </>
@@ -84,10 +100,13 @@ export function AppSidebar({ you }: { you: You }) {
                 <SidebarMenuButton
                   tooltip="Launch"
                   onClick={focusComposer}
-                  className="h-10 justify-center bg-primary font-bold text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
+                  className={cn(
+                    'h-10 justify-center bg-primary font-bold text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground',
+                    EASE,
+                  )}
                 >
                   <PlusIcon />
-                  <span>Launch</span>
+                  <span className={LABEL}>Launch</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -102,20 +121,18 @@ export function AppSidebar({ you }: { you: You }) {
               you={you}
               side="top"
               align="start"
-              trigger={<SidebarMenuButton size="lg" aria-label={`Account: ${you.name}`} className="gap-2.5" />}
+              trigger={<SidebarMenuButton size="lg" aria-label={`Account: ${you.name}`} className={cn('gap-2.5', EASE)} />}
             >
               <Monogram size="sm" initials={you.initials} className="group-data-[collapsible=icon]:mx-auto" />
-              <span className="grid min-w-0 flex-1 leading-tight">
+              <span className={cn('grid min-w-0 flex-1 leading-tight', LABEL)}>
                 <span className="truncate font-semibold">{you.name}</span>
                 <span className="truncate font-mono text-xs text-muted-foreground">{you.email}</span>
               </span>
-              <ChevronsUpDownIcon className="text-muted-foreground" />
+              <ChevronsUpDownIcon className={cn('text-muted-foreground', LABEL)} />
             </UserMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-
-      <SidebarRail />
     </Sidebar>
   )
 }
