@@ -1,17 +1,17 @@
 import { AxiosError } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { draftError, POST_MAX, writeFailure } from '../messages'
+import { draftError, LAUNCH_MAX, writeFailure } from '../messages'
 
 describe('draftError', () => {
   it('asks for words when the draft is empty or only spaces', () => {
     expect(draftError('   ')).toBe('Write something first.')
   })
   it('accepts up to the limit, measured without surrounding spaces', () => {
-    expect(draftError(`  ${'a'.repeat(POST_MAX)}  `)).toBeNull()
+    expect(draftError(`  ${'a'.repeat(LAUNCH_MAX)}  `)).toBeNull()
   })
   it('says how far over the limit a draft is', () => {
-    expect(draftError('a'.repeat(POST_MAX + 3))).toMatch(/3 over/)
+    expect(draftError('a'.repeat(LAUNCH_MAX + 3))).toMatch(/3 over/)
   })
 })
 

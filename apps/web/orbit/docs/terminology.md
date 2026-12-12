@@ -4,9 +4,16 @@ Orbit by NauiLabs names its things after space: things launched into a
 gravitational field, and the waves they send back. Use these words in everything people see: labels,
 buttons, counts, empty states, notifications, emails.
 
-Code, API routes and database tables keep the generic names (`posts`,
-`replies`, `likes`, `follows`, `messages`), so the wording can change without
-touching contracts.
+**Where the words apply in code:**
+
+- **Web app (`apps/web/orbit`)**: files, components, types and service
+  functions use the Orbit terms too, so the code matches the screen:
+  `LaunchCard`, `LaunchComposer`, `launches.service.ts`, `getField()`,
+  `createLaunch()`, the `Launch` type.
+- **API, backend, contracts and database** keep the generic names (`posts`,
+  `replies`, `likes`, `follows`, `messages`). They are the wire contract, and
+  user-facing wording can change without breaking clients. The web app's
+  services are where the two meet: `createLaunch()` calls `POST /posts`.
 
 ## Content
 

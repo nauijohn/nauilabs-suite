@@ -1,4 +1,4 @@
-import type { FieldPost } from '#services/posts.service'
+import type { Launch } from '#services/launches.service'
 
 import { activeDiscussions } from '../lib/discussions'
 
@@ -6,8 +6,8 @@ import { activeDiscussions } from '../lib/discussions'
  * The side panel. Active discussions come from the feed itself; activity and
  * communities have no backend yet, so they say so instead of showing fakes.
  */
-export function FieldPanel({ posts }: { posts: ReadonlyArray<FieldPost> | undefined }) {
-  const discussions = activeDiscussions(posts ?? [])
+export function FieldPanel({ launches }: { launches: ReadonlyArray<Launch> | undefined }) {
+  const discussions = activeDiscussions(launches ?? [])
 
   return (
     <>
@@ -21,7 +21,7 @@ export function FieldPanel({ posts }: { posts: ReadonlyArray<FieldPost> | undefi
           <ul className="grid divide-y divide-border">
             {discussions.map((discussion) => (
               <li key={discussion.id}>
-                <a href={`#post-${discussion.id}`} className="group grid min-h-11 gap-1 py-2">
+                <a href={`#launch-${discussion.id}`} className="group grid min-h-11 gap-1 py-2">
                   <span className="text-sm leading-snug font-semibold group-hover:underline group-hover:underline-offset-3">
                     {discussion.title}
                   </span>

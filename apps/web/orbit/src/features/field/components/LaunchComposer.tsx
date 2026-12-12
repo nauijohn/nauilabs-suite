@@ -7,27 +7,27 @@ import { CircleAlertIcon } from 'lucide-react'
 import { type FormEvent, type KeyboardEvent, useState } from 'react'
 
 import { Monogram } from '#components/Monogram'
-import { createPost } from '#services/posts.service'
+import { createLaunch } from '#services/launches.service'
 
 import type { AuthorLabel } from '../lib/author'
-import { draftError, POST_MAX, writeFailure } from '../lib/messages'
-import { COMPOSER_ID } from './FieldShell'
+import { draftError, LAUNCH_MAX, writeFailure } from '../lib/messages'
+import { LAUNCH_COMPOSER_ID } from './FieldShell'
 
-/** Launch something (a post). The draft is local UI state; the feed refetches once the server accepts it. */
-export function Composer({ you }: { you: AuthorLabel }) {
-  const post = useMutation(createPost())
+/** Launch something (a launch). The draft is local UI state; the feed refetches once the server accepts it. */
+export function LaunchComposer({ you }: { you: AuthorLabel }) {
+  const launch = useMutation(createLaunch())
   const [draft, setDraft] = useState('')
   const [attempted, setAttempted] = useState(false)
 
   const invalid = attempted ? draftError(draft) : null
-  const error = invalid ?? (post.isError ? writeFailure(post.error) : null)
-  const remaining = POST_MAX - draft.trim().length
+  const error = invalid ?? (launch.isError ? writeFailure(launch.error) : null)
+  const remaining = LAUNCH_MAX - draft.trim().length
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
     setAttempted(true)
-    if (draftError(draft) || post.isPending) return
-    post.mutate(draft, {
+    if (draftError(draft) || launch.isPending) return
+    launch.mutate(draft, {
       onSuccess: () => {
         setDraft('')
         setAttempted(false)
@@ -49,17 +49,17 @@ export function Composer({ you }: { you: AuthorLabel }) {
     >
       <Monogram initials={you.initials} />
       <div className="grid gap-2">
-        <label id="composer-label" htmlFor={COMPOSER_ID} className="text-sm font-semibold">
+        <label id="composer-label" htmlFor={LAUNCH_COMPOSER_ID} className="text-sm font-semibold">
           Launch something
         </label>
         <Textarea
-          id={COMPOSER_ID}
+          id={LAUNCH_COMPOSER_ID}
           rows={2}
           value={draft}
           placeholder="What’s on your mind?"
           onChange={(e) => {
             setDraft(e.target.value)
-            if (post.isError) post.reset()
+            if (launch.isError) launch.reset()
           }}
           onKeyDown={onKeyDown}
           aria-invalid={error !== null}
@@ -80,9 +80,9 @@ export function Composer({ you }: { you: AuthorLabel }) {
         >
           {remaining} left
         </span>
-        <Button type="submit" className="ml-auto h-11 px-5 font-bold" disabled={post.isPending}>
-          {post.isPending && <Spinner />}
-          {post.isPending ? 'Launching…' : 'Launch'}
+        <Button type="submit" className="ml-auto h-11 px-5 font-bold" disabled={launch.isPending}>
+          {launch.isPending && <Spinner />}
+          {launch.isPending ? 'Launching…' : 'Launch'}
         </Button>
       </div>
     </form>

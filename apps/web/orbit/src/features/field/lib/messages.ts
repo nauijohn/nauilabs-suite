@@ -1,14 +1,14 @@
 import { isUnreachable, problemTypeOf } from '#lib/api-error'
 import { problemType } from '@nauilabs/contracts/platform/problems'
 
-/** Longest post the backend accepts (PostContent in @nauilabs/contracts). */
-export const POST_MAX = 280
+/** Longest launch the backend accepts (PostContent in @nauilabs/contracts). */
+export const LAUNCH_MAX = 280
 
 /** What's wrong with a draft before it is sent, or null when it can go. */
 export function draftError(draft: string): string | null {
   const length = draft.trim().length
   if (length === 0) return 'Write something first.'
-  if (length > POST_MAX) return `Keep it to ${POST_MAX} characters. You’re ${length - POST_MAX} over.`
+  if (length > LAUNCH_MAX) return `Keep it to ${LAUNCH_MAX} characters. You’re ${length - LAUNCH_MAX} over.`
   return null
 }
 

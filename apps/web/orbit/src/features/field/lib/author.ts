@@ -1,6 +1,6 @@
 /**
- * How a post's author is shown until profiles (display name + @handle) land.
- * Your own posts use your email's local part; anyone else's use their id,
+ * How a launch's author is shown until profiles (display name + @handle) land.
+ * Your own launches use your email's local part; anyone else's use their id,
  * shortened when it is a UUID so the feed doesn't fill with hex.
  */
 export interface AuthorLabel {

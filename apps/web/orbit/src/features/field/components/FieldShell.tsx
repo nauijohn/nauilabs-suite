@@ -10,7 +10,7 @@ import { useSignOut } from '#hooks/useSignOut'
 
 import type { AuthorLabel } from '../lib/author'
 
-export const COMPOSER_ID = 'field-composer'
+export const LAUNCH_COMPOSER_ID = 'field-composer'
 
 /**
  * The app frame from the OpenDesign home: a navigation rail on the left (a
@@ -19,7 +19,7 @@ export const COMPOSER_ID = 'field-composer'
  */
 export function FieldShell({ you, panel, children }: { you: AuthorLabel & { email: string }; panel: ReactNode; children: ReactNode }) {
   const signOut = useSignOut()
-  const focusComposer = () => document.getElementById(COMPOSER_ID)?.focus()
+  const focusComposer = () => document.getElementById(LAUNCH_COMPOSER_ID)?.focus()
 
   return (
     <div className="h-dvh overflow-hidden bg-shell">

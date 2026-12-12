@@ -5,7 +5,7 @@ import { authorLabel, initialsOf, selfLabel } from '../author'
 const me = { id: '3f2b8c1e-0d4a-4b7e-9c21-5a6f7e8d9c0b', email: 'imani.reuben@example.com' }
 
 describe('author labels', () => {
-  it('shows your own posts under your email name', () => {
+  it('shows your own launches under your email name', () => {
     expect(authorLabel(me.id, me)).toEqual({ name: 'imani.reuben', handle: '@imani.reuben', initials: 'IR' })
   })
   it('shortens someone else’s UUID instead of printing it whole', () => {

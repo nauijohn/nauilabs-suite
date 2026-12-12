@@ -5,32 +5,32 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { CircleAlertIcon } from 'lucide-react'
 
 import { getSession } from '#services/auth.service'
-import { getFeed } from '#services/posts.service'
+import { getField } from '#services/launches.service'
 
 import { authorLabel, selfLabel } from '../lib/author'
 import { writeFailure } from '../lib/messages'
-import { Composer } from './Composer'
+import { LaunchComposer } from './LaunchComposer'
 import { FieldPanel } from './FieldPanel'
 import { FieldShell } from './FieldShell'
-import { PostCard } from './PostCard'
+import { LaunchCard } from './LaunchCard'
 
 /** Field: Orbit's home feed, the pull of the people and conversations around you. */
 export function FieldPage() {
   // The _authenticated route has already loaded the session, so this doesn't suspend.
   const { data: user } = useSuspenseQuery(getSession())
-  const feed = useQuery(getFeed())
+  const field = useQuery(getField())
   if (!user) return null
   const you = { ...selfLabel(user.email), email: user.email }
 
   return (
-    <FieldShell you={you} panel={<FieldPanel posts={feed.data} />}>
+    <FieldShell you={you} panel={<FieldPanel launches={feed.data} />}>
       <div className="pb-5">
         <h1 id="field-title" className="text-[clamp(2rem,1.6rem+1vw,2.75rem)] font-bold tracking-[-0.045em]">
           Field
         </h1>
       </div>
 
-      <Composer you={you} />
+      <LaunchComposer you={you} />
 
       <section
         id="field-feed"
@@ -56,7 +56,7 @@ export function FieldPage() {
             The Field is quiet. Be the first to launch.
           </p>
         ) : (
-          feed.data.map((post) => <PostCard key={post.id} post={post} author={authorLabel(post.authorId, user)} />)
+          feed.data.map((launch) => <LaunchCard key={launch.id} launch={launch} author={authorLabel(launch.authorId, user)} />)
         )}
       </section>
     </FieldShell>
