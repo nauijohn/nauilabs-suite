@@ -22,8 +22,8 @@ import { DESTINATIONS, focusComposer } from './navigation'
 import { UserMenu, type You } from './UserMenu'
 
 /**
- * The app's sidebar on tablets and up: shadcn's Sidebar as a pane of glass on
- * the window's left edge. It folds down to icons (the trigger, the edge rail
+ * The app's sidebar on tablets and up: shadcn's floating Sidebar as a glass
+ * card at the window's left edge, like the other panes. It folds down to icons (the trigger, the edge rail
  * or ⌘/Ctrl+B), where each row names itself in a tooltip.
  */
 export function AppSidebar({ you }: { you: You }) {
@@ -31,8 +31,9 @@ export function AppSidebar({ you }: { you: You }) {
 
   return (
     <Sidebar
+      variant="floating"
       collapsible="icon"
-      className="border-glass-edge bg-glass-panel backdrop-blur-2xl backdrop-saturate-125 *:data-[slot=sidebar-inner]:bg-transparent"
+      className="*:data-[slot=sidebar-inner]:glass *:data-[slot=sidebar-inner]:rounded-xl *:data-[slot=sidebar-inner]:ring-0"
     >
       <SidebarHeader className="flex-row items-center justify-between gap-2 px-3 pt-4 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2">
         <OrbitMark byline wordmarkClassName="group-data-[collapsible=icon]:hidden" />
