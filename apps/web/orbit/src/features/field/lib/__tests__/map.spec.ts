@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
-import { ageLabel, DAY_MS, launchAngle, launchRadius, MAP, placeLaunches, placeSatellites, ringsFor, windowMs } from '../map'
+import { ageLabel, DAY_MS, excerpt, launchedWhen, launchAngle, launchRadius, MAP, placeLaunches, placeSatellites, ringsFor, windowMs } from '../map'
 
 const NOW = Date.parse('2026-12-12T12:00:00.000Z')
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
@@ -177,5 +177,31 @@ describe('placeSatellites', () => {
   it('fits a full map of 24, eight to an orbit', () => {
     const placed = placeSatellites(planets(24))
     for (const orbit of [0, 1, 2]) expect(placed.filter((s) => s.orbit === orbit)).toHaveLength(8)
+  })
+})
+
+describe('excerpt', () => {
+  it('leaves short text alone', () => {
+    expect(excerpt('Tides today', 80)).toBe('Tides today')
+  })
+
+  it('cuts long text and says so', () => {
+    expect(excerpt('x'.repeat(2000), 180)).toBe(`${'x'.repeat(180)}…`)
+  })
+
+  it('reads as one line', () => {
+    expect(excerpt('one\n\n  two', 80)).toBe('one two')
+  })
+})
+
+describe('launchedWhen', () => {
+  it('says how long ago in words a screen reader can say', () => {
+    expect(launchedWhen(ago(10_000), NOW)).toBe('just now')
+    expect(launchedWhen(ago(3 * DAY_MS), NOW)).toBe('3d ago')
+    expect(launchedWhen(ago(2 * 3_600_000), NOW)).toBe('2h ago')
+  })
+
+  it('gives the date once it is older than a week', () => {
+    expect(launchedWhen(ago(40 * DAY_MS), NOW)).toMatch(/^on \S/)
   })
 })

@@ -92,6 +92,26 @@
       opacity: 0;
     }
   }
+
+  /* The Field's map: a launch flies out from the planet to its place, then its trail shimmers. */
+  --animate-fly-out: fly-out 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shimmer: shimmer 3.2s ease-in-out infinite;
+
+  @keyframes fly-out {
+    from {
+      transform: scale(0);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.35;
+    }
+  }
 }
 
 /* The frosted card itself: tint, blur, hairline edges and a bronze seam on the left. */

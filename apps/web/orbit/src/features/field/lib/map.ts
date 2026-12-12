@@ -1,3 +1,4 @@
+import { relativeTime } from '#lib/relative-time'
 import type { FieldWindow, Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
@@ -130,4 +131,17 @@ export function placeSatellites(planets: ReadonlyArray<Planet>): ReadonlyArray<P
     const onThisOrbit = Math.ceil((planets.length - orbit) / 3)
     return { planet, orbit, start: (ORBIT_OFFSETS[orbit] + (Math.floor(index / 3) * 360) / onThisOrbit) % 360 }
   })
+}
+
+/** The start of a launch on one line, with an ellipsis when there was more. */
+export function excerpt(text: string, max: number): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  return line.length > max ? `${line.slice(0, max)}…` : line
+}
+
+/** When a launch left, in words that read aloud: "just now", "3d ago", "on 2 Nov". */
+export function launchedWhen(createdAt: string, now: number): string {
+  const when = relativeTime(createdAt, now)
+  if (when === 'now') return 'just now'
+  return /^\d+[mhd]$/.test(when) ? `${when} ago` : `on ${when}`
 }

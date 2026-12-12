@@ -1,0 +1,112 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+
+import type { Launch } from '#services/launches.service'
+import type { Planet } from '#services/planets.service'
+
+import { DAY_MS } from '../../lib/map'
+import { FieldMap } from '../FieldMap'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, params, ...rest }: { children: ReactNode; to: string; params: { handle: string } }) => (
+    <a href={to.replace('$handle', params.handle)} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+const NOW = Date.parse('2026-12-12T12:00:00.000Z')
+const ago = (ms: number) => new Date(NOW - ms).toISOString()
+
+const planet = (handle: string, displayName: string, more: Partial<Planet> = {}): Planet => ({
+  userId: handle,
+  handle,
+  displayName,
+  bio: null,
+  createdAt: ago(100 * DAY_MS),
+  satellites: 3,
+  orbiting: 5,
+  orbitedByMe: false,
+  orbitsMe: true,
+  ...more,
+})
+const launch = (id: string, createdAt: string, content = `launch ${id}`): Launch => ({
+  id,
+  planetId: 'imani',
+  parentId: null,
+  content,
+  resonances: 4,
+  resonatedByMe: false,
+  echoes: 2,
+  topEchoes: [],
+  echoers: [],
+  echoerCount: 0,
+  planet: { handle: 'imani', displayName: 'Imani' },
+  createdAt,
+})
+
+const imani = planet('imani', 'Imani')
+const ana = planet('ana', 'Ana')
+const ben = planet('ben', 'Ben Okoro')
+
+const renderMap = (props: Partial<ComponentProps<typeof FieldMap>> = {}) => {
+  const onOpenLaunch = vi.fn<(id: string) => void>()
+  const view = render(
+    <FieldMap planet={imani} satellites={[ana, ben]} launches={[]} window="7d" now={NOW} onOpenLaunch={onOpenLaunch} {...props} />,
+  )
+  return { ...view, onOpenLaunch }
+}
+
+describe('FieldMap, the scene', () => {
+  it('draws every satellite, and every launch inside the window', () => {
+    const { container } = renderMap({ launches: [launch('new', ago(DAY_MS)), launch('old', ago(9 * DAY_MS))] })
+    expect([...container.querySelectorAll('[data-satellite]')].map((el) => el.getAttribute('data-satellite'))).toEqual(['ana', 'ben'])
+    expect([...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))).toEqual(['new'])
+  })
+
+  it('labels the rings for the zoom', () => {
+    const { container } = renderMap()
+    expect([...container.querySelectorAll('[data-ring]')].map((el) => el.textContent)).toEqual(['1 day', '3 days', '7 days'])
+  })
+
+  it('names each satellite and links to its planet', () => {
+    renderMap()
+    expect(screen.getByRole('link', { name: 'Ana, @ana, satellite' }).getAttribute('href')).toBe('/planets/ana')
+  })
+
+  it('names each launch by its age and how it starts', () => {
+    renderMap({ launches: [launch('a', ago(3 * DAY_MS), 'Thinking about tides today')] })
+    expect(screen.getByRole('link', { name: 'Launched 3d ago: Thinking about tides today' })).toBeTruthy()
+  })
+
+  it('puts launches in order, newest first', () => {
+    const { container } = renderMap({ launches: [launch('a', ago(5 * DAY_MS)), launch('b', ago(DAY_MS)), launch('c', ago(3 * DAY_MS))] })
+    expect([...container.querySelectorAll('[data-launch]')].map((el) => el.getAttribute('data-launch'))).toEqual(['b', 'c', 'a'])
+  })
+
+  it('opens a launch on click and on Enter', () => {
+    const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
+    const dot = container.querySelector('[data-launch="a"]')!
+    fireEvent.click(dot)
+    expect(onOpenLaunch).toHaveBeenLastCalledWith('a')
+    fireEvent.keyDown(dot, { key: 'Enter' })
+    expect(onOpenLaunch).toHaveBeenCalledTimes(2)
+  })
+
+  it('pauses and plays from a button', () => {
+    const { container } = renderMap()
+    const scene = container.querySelector('[data-map]')!
+    expect(scene.getAttribute('data-paused')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(scene.getAttribute('data-paused')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(scene.getAttribute('data-paused')).toBeNull()
+  })
+
+  it('still draws the planet and its rings with nobody and nothing around it', () => {
+    const { container } = renderMap({ satellites: [], launches: [] })
+    expect(container.querySelector('[data-planet]')).toBeTruthy()
+    expect(container.querySelectorAll('[data-ring]')).toHaveLength(3)
+  })
+})
