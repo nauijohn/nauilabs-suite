@@ -70,6 +70,8 @@ export class Launches extends Context.Service<
     readonly unresonate: (id: string, userId: string) => Effect.Effect<Option.Option<Launch>>
     /** Soft-delete; only the author may. */
     readonly remove: (id: string, userId: string) => Effect.Effect<void, LaunchNotFound | NotYourLaunch>
+    /** What a planet has launched (no echoes), newest first. */
+    readonly byPlanet: (planetId: string, viewer: Option.Option<string>) => Effect.Effect<ReadonlyArray<Launch>>
     /** A launch's echoes, oldest first. None if it isn't a live top-level launch. */
     readonly echoes: (id: string, viewer: Option.Option<string>) => Effect.Effect<Option.Option<ReadonlyArray<Launch>>>
     /** Echo a live top-level launch. Echoing an echo is refused until ripples exist. */
@@ -189,6 +191,10 @@ export class Launches extends Context.Service<
             return rankFeed(yield* withTopEchoes(viewer, yield* select(viewer, where)))
           }),
           findById,
+          byPlanet: Effect.fn("Launches.byPlanet")(function* (planetId, viewer) {
+            const launches = yield* select(viewer, sql`p.planet_id = ${planetId} AND p.parent_id IS NULL`)
+            return yield* withTopEchoes(viewer, [...launches].reverse())
+          }),
           create: Effect.fn("Launches.create")(function* (planetId, input) {
             const row = yield* LaunchRow.insert
               .makeEffect({ planetId, content: input.content, parentId: null, rootId: null, driftedFromId: null, deletedAt: null })

@@ -27,3 +27,10 @@ export class PlanetExists extends HttpApiError.Problem<PlanetExists>()(
   { type: problemType("planet-exists"), status: 409, title: "You already have a planet" },
   {},
 ) {}
+
+/** Orbiting is something you do to another planet. */
+export class CannotOrbitYourself extends HttpApiError.Problem<CannotOrbitYourself>()(
+  "CannotOrbitYourself",
+  { type: problemType("cannot-orbit-yourself"), status: 409, title: "You can't orbit yourself" },
+  {},
+) {}

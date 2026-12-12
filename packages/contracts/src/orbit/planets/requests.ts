@@ -18,3 +18,6 @@ export const NewPlanet = Schema.Struct({
   bio: Schema.optional(Bio),
 })
 export type NewPlanet = typeof NewPlanet.Type
+
+/** A search for planets, as typed: trimmed, up to 50 characters. Empty means "show the newest". */
+export const PlanetQuery = Schema.Trim.check(Schema.isMaxLength(50))
