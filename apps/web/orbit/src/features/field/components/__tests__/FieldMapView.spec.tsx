@@ -131,10 +131,10 @@ describe('FieldMapView: scrolling through time', () => {
     const { container } = renderView()
     await waitFor(() => expect(shown(container)).toEqual(['recent']))
     const map = container.querySelector('[data-map-frame]')!
-    fireEvent.wheel(map, { deltaY: 1200 })
+    fireEvent.wheel(map, { deltaY: 1800 })
     await waitFor(() => expect(shown(container)).toEqual(['recent', 'older']))
     expect(screen.queryByText('Last 7 days')).toBeNull()
-    fireEvent.wheel(map, { deltaY: -1200 })
+    fireEvent.wheel(map, { deltaY: -1800 })
     await waitFor(() => expect(shown(container)).toEqual(['recent']))
   })
 

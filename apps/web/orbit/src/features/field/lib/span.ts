@@ -12,8 +12,8 @@ export const MIN_SPAN = DAY_MS
 /** Where a map opens: the last week. */
 export const DEFAULT_SPAN = 7 * DAY_MS
 
-/** How much one unit of wheel travel multiplies the span by (as a power of e). A mouse notch is about 100 units: ×1.16. */
-const WHEEL_RATE = 0.0015
+/** How much one unit of wheel travel multiplies the span by (as a power of e). A mouse notch is about 100 units: ×1.1. */
+const WHEEL_RATE = 0.001
 
 /**
  * The longest span for a planet: its whole life, since nothing it launched can
