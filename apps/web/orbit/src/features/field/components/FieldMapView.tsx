@@ -1,0 +1,108 @@
+import { Alert, AlertDescription, AlertTitle } from '@nauilabs/ui/components/alert'
+import { Button } from '@nauilabs/ui/components/button'
+import { useQuery } from '@tanstack/react-query'
+import { CircleAlertIcon } from 'lucide-react'
+
+import { type FieldWindow, getPlanetLaunches } from '#services/launches.service'
+import { getSatellites, type Planet } from '#services/planets.service'
+
+import { placeLaunches, windowMs } from '../lib/map'
+import { writeFailure } from '../lib/messages'
+import { emptyMap, nextWiderWindow } from '../lib/zoom'
+import { FieldMap } from './FieldMap'
+
+/** How many launches the server sends for one planet (PROFILE_LAUNCHES in the backend): its newest. */
+const NEWEST_LAUNCHES = 50
+
+/**
+ * The Field's Map view: loads your satellites and your own launches, draws
+ * them (FieldMap), and says underneath what the picture can't: that nobody
+ * orbits you yet, that the window is empty, or that some were left off.
+ */
+export function FieldMapView({
+  planet,
+  zoom,
+  onZoom,
+  onOpenLaunch,
+}: {
+  /** Your planet: the centre of the map. */
+  planet: Planet
+  zoom: FieldWindow
+  onZoom: (zoom: FieldWindow) => void
+  onOpenLaunch: (id: string) => void
+}) {
+  const satellites = useQuery(getSatellites(planet.handle))
+  const launches = useQuery(getPlanetLaunches(planet.handle))
+  const failed = satellites.isError ? satellites.error : launches.isError ? launches.error : null
+
+  if (failed) {
+    return (
+      <div className="pt-5">
+        <Alert variant="destructive" className="glass-soft border-0">
+          <CircleAlertIcon />
+          <AlertTitle>The map didn’t load</AlertTitle>
+          <AlertDescription className="grid gap-3">
+            {writeFailure(failed).replace('That didn’t go through.', 'Something went wrong.')}
+            <Button
+              variant="outline"
+              className="w-fit"
+              onClick={() => {
+                if (satellites.isError) void satellites.refetch()
+                if (launches.isError) void launches.refetch()
+              }}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
+
+  // Both or nothing: half a map would say "no satellites" while they are still on their way.
+  const loaded = satellites.data && launches.data ? { satellites: satellites.data, launches: launches.data } : null
+  const now = Date.now()
+  const wider = nextWiderWindow(zoom)
+
+  return (
+    <section
+      aria-label="Map"
+      aria-busy={loaded === null}
+      className="grid min-h-0 grid-rows-[minmax(16rem,1fr)_auto] justify-items-center gap-2 overflow-y-auto overscroll-y-contain pt-3 pb-6"
+    >
+      <FieldMap
+        planet={planet}
+        satellites={loaded?.satellites ?? []}
+        launches={loaded?.launches ?? []}
+        window={zoom}
+        now={now}
+        onOpenLaunch={onOpenLaunch}
+        className="size-full min-h-0"
+      />
+      {loaded && (
+        <div className="grid justify-items-center gap-2 text-center text-sm text-muted-foreground">
+          {loaded.satellites.length === 0 ? (
+            <p>No satellites yet. When someone orbits you, they’ll circle here.</p>
+          ) : (
+            planet.satellites > loaded.satellites.length && (
+              <p className="font-mono text-xs">
+                {loaded.satellites.length} of {planet.satellites} satellites
+              </p>
+            )
+          )}
+          {placeLaunches(loaded.launches, windowMs(zoom, planet.createdAt, now), now).length === 0 && (
+            <>
+              <p>{emptyMap(zoom)}</p>
+              {wider && (
+                <Button variant="outline" size="sm" onClick={() => onZoom(wider)}>
+                  Zoom out
+                </Button>
+              )}
+            </>
+          )}
+          {loaded.launches.length >= NEWEST_LAUNCHES && <p className="font-mono text-xs">Your {NEWEST_LAUNCHES} newest launches</p>}
+        </div>
+      )}
+    </section>
+  )
+}

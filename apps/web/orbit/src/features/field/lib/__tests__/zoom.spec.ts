@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { emptyField, nextWiderWindow, parseZoom, ZOOM_LEVELS } from '../zoom'
+import { emptyField, emptyMap, nextWiderWindow, parseView, parseZoom, ZOOM_LEVELS } from '../zoom'
 
 describe('Field zoom', () => {
   it('offers four levels, closest first', () => {
@@ -24,5 +24,21 @@ describe('Field zoom', () => {
     expect(emptyField('7d')).toBe('Nothing launched in the last 7 days. Zoom out to see older launches.')
     expect(emptyField('365d')).toBe('Nothing launched in the last year. Zoom out to see older launches.')
     expect(emptyField('all')).toBe('The Field is quiet. Be the first to launch.')
+  })
+})
+
+describe('Field view', () => {
+  it('is the map only when the URL says map', () => {
+    expect(parseView('map')).toBe('map')
+    expect(parseView(undefined)).toBe('list')
+    expect(parseView('list')).toBe('list')
+    expect(parseView('grid')).toBe('list')
+    expect(parseView(['map'])).toBe('list')
+  })
+
+  it('says what an empty map is missing', () => {
+    expect(emptyMap('7d')).toBe('You haven’t launched anything in the last 7 days.')
+    expect(emptyMap('365d')).toBe('You haven’t launched anything in the last year.')
+    expect(emptyMap('all')).toBe('You haven’t launched anything yet.')
   })
 })

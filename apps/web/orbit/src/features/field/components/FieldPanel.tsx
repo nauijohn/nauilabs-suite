@@ -6,7 +6,17 @@ import { activeDiscussions } from '../lib/discussions'
  * The side panel. Active discussions come from the feed itself; activity and
  * communities have no backend yet, so they say so instead of showing fakes.
  */
-export function FieldPanel({ launches }: { launches: ReadonlyArray<Launch> | undefined }) {
+export function FieldPanel({
+  launches,
+  onOpenLaunch,
+}: {
+  launches: ReadonlyArray<Launch> | undefined
+  /**
+   * Given in the map view, where the feed's cards aren't on screen to jump
+   * to: a discussion then opens its conversation instead.
+   */
+  onOpenLaunch?: (id: string) => void
+}) {
   const discussions = activeDiscussions(launches ?? [])
 
   return (
@@ -21,7 +31,17 @@ export function FieldPanel({ launches }: { launches: ReadonlyArray<Launch> | und
           <ul className="grid divide-y divide-glass-line">
             {discussions.map((discussion) => (
               <li key={discussion.id}>
-                <a href={`#launch-${discussion.id}`} className="group grid min-h-11 gap-1 py-2">
+                <a
+                  href={onOpenLaunch ? `?launch=${encodeURIComponent(discussion.id)}` : `#launch-${discussion.id}`}
+                  onClick={
+                    onOpenLaunch &&
+                    ((event) => {
+                      event.preventDefault()
+                      onOpenLaunch(discussion.id)
+                    })
+                  }
+                  className="group grid min-h-11 gap-1 py-2"
+                >
                   <span className="text-sm leading-snug font-semibold group-hover:underline group-hover:underline-offset-3">
                     {discussion.title}
                   </span>
