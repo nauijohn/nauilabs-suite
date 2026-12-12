@@ -31,7 +31,14 @@ const MOVE =
  *
  * The draft is local UI state; the feed refetches once the server accepts it.
  */
-export function LaunchComposer({ you }: { you: AuthorLabel }) {
+export function LaunchComposer({
+  you,
+  wide = false,
+}: {
+  you: AuthorLabel
+  /** At rest, as wide as the feed under it (Explore), instead of a small pill (the Field, where it floats over the map). */
+  wide?: boolean
+}) {
   const launch = useMutation(createLaunch())
   const [draft, setDraft] = useState('')
   const [attempted, setAttempted] = useState(false)
@@ -106,7 +113,7 @@ export function LaunchComposer({ you }: { you: AuthorLabel }) {
           className={cn(
             'glass group/island pointer-events-auto mx-auto grid w-full overflow-hidden transition-[max-width,border-radius]',
             MOVE,
-            open ? 'max-w-[46rem] rounded-xl' : 'max-w-80 rounded-3xl',
+            open ? 'max-w-[46rem] rounded-xl' : wide ? 'max-w-[46rem] rounded-3xl' : 'max-w-80 rounded-3xl',
           )}
         >
           {/* A label, so a tap anywhere on the pill lands in the text box. */}

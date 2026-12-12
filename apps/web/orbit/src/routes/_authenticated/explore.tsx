@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { ExplorePage } from '#features/field/components/ExplorePage'
 import { ObservePage } from '#features/observe/components/ObservePage'
+import { PeopleToOrbit } from '#features/observe/components/PeopleToOrbit'
 
 /**
  * Explore: everyone's launches (`?tab=latest`, Trending by default) and the
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/_authenticated/explore')({
         tab={tab}
         // The search belongs to People; leaving the tab drops it.
         onTab={(next) => navigate({ search: { tab: next === 'trending' ? undefined : next }, replace: true })}
+        suggestions={<PeopleToOrbit />}
         people={
           <ObservePage
             query={q ?? ''}
