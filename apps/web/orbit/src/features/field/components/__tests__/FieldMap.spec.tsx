@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
@@ -108,5 +108,83 @@ describe('FieldMap, the scene', () => {
     const { container } = renderMap({ satellites: [], launches: [] })
     expect(container.querySelector('[data-planet]')).toBeTruthy()
     expect(container.querySelectorAll('[data-ring]')).toHaveLength(3)
+  })
+})
+
+describe('FieldMap, pointing at things', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  /** Focus it and let the card's short wait pass. */
+  const point = (el: Element) => {
+    act(() => {
+      fireEvent.focus(el)
+      vi.advanceTimersByTime(1000)
+    })
+  }
+
+  it('shows who a satellite is, with a way to its planet', () => {
+    renderMap({ satellites: [planet('ana', 'Ana', { bio: 'Tide watcher', satellites: 3, orbiting: 5 })] })
+    point(screen.getByRole('link', { name: 'Ana, @ana, satellite' }))
+    const card = screen.getByRole('group', { name: 'Ana' })
+    expect(card.textContent).toContain('@ana')
+    expect(card.textContent).toContain('Tide watcher')
+    expect(card.textContent).toContain('3 satellites')
+    expect(card.textContent).toContain('orbiting 5')
+    expect(card.textContent).toContain('Orbits you')
+    expect(screen.getByRole('link', { name: 'Open planet' }).getAttribute('href')).toBe('/planets/ana')
+  })
+
+  it('leaves out a bio that isn’t there, and keeps a very long name on one line', () => {
+    const name = 'N'.repeat(120)
+    renderMap({ satellites: [planet('ana', name, { bio: null, satellites: 1 })] })
+    point(screen.getByRole('link', { name: `${name}, @ana, satellite` }))
+    const card = screen.getByRole('group', { name })
+    expect(card.textContent).not.toContain('null')
+    expect(card.textContent).toContain('1 satellite ·')
+    expect(card.querySelector('[data-name]')!.className).toContain('truncate')
+  })
+
+  it('pauses the map while a card is open', () => {
+    const { container } = renderMap()
+    point(screen.getByRole('link', { name: 'Ana, @ana, satellite' }))
+    expect(container.querySelector('[data-map]')!.getAttribute('data-paused')).toBe('true')
+  })
+
+  it('previews a launch, cut short, in a card that wraps unbroken text', () => {
+    const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(3 * DAY_MS), 'x'.repeat(2000))] })
+    point(container.querySelector('[data-launch="a"]')!)
+    const text = screen.getByText(`${'x'.repeat(180)}…`)
+    expect(text.className).toContain('wrap-anywhere')
+    const card = text.closest('[data-launch-peek]')!
+    expect(card.textContent).toContain('3d')
+    expect(card.textContent).toContain('4 resonances')
+    expect(card.textContent).toContain('2 echoes')
+    fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }))
+    expect(onOpenLaunch).toHaveBeenLastCalledWith('a')
+  })
+
+  it('on touch, the first tap on a satellite opens its card and the card’s link goes there', () => {
+    renderMap()
+    const satellite = screen.getByRole('link', { name: 'Ana, @ana, satellite' })
+    fireEvent.touchStart(satellite)
+    let followed = true
+    act(() => {
+      followed = fireEvent.click(satellite)
+    })
+    expect(followed).toBe(false)
+    expect(screen.getByRole('link', { name: 'Open planet' }).getAttribute('href')).toBe('/planets/ana')
+  })
+
+  it('on touch, the first tap on a launch opens its card, not the conversation', () => {
+    const { container, onOpenLaunch } = renderMap({ launches: [launch('a', ago(DAY_MS))] })
+    const dot = container.querySelector('[data-launch="a"]')!
+    fireEvent.touchStart(dot)
+    act(() => {
+      fireEvent.click(dot)
+    })
+    expect(onOpenLaunch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }))
+    expect(onOpenLaunch).toHaveBeenLastCalledWith('a')
   })
 })

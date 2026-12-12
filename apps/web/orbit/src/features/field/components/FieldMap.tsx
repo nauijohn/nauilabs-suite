@@ -1,13 +1,16 @@
 import { Button } from '@nauilabs/ui/components/button'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@nauilabs/ui/components/hover-card'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { PauseIcon, PlayIcon } from 'lucide-react'
-import { type KeyboardEvent, useState } from 'react'
+import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
 
 import type { FieldWindow, Launch } from '#services/launches.service'
 import type { Planet } from '#services/planets.service'
 
 import { planetLabel } from '#lib/author'
+import { LaunchPeek } from './LaunchPeek'
+import { SatelliteCard } from './SatelliteCard'
 import { excerpt, launchedWhen, MAP, placeLaunches, placeSatellites, ringsFor, windowMs } from '../lib/map'
 
 /**
@@ -22,6 +25,10 @@ import { excerpt, launchedWhen, MAP, placeLaunches, placeSatellites, ringsFor, w
  * Pointing at the map, focusing anything on it, or pressing Pause stops the
  * motion, so a moving satellite never has to be chased. With reduced motion
  * nothing moves at all.
+ *
+ * Each satellite and launch opens a card (the shared hover-card, which anchors
+ * to SVG elements) on hover and on keyboard focus. On touch there is no hover,
+ * so the first tap opens the card and the card holds the way in.
  */
 
 /** Satellites ride tilted ellipses: circles squashed by SQUASH, as on the sign-in scene. */
@@ -91,11 +98,17 @@ export function FieldMap({
   className?: string
 }) {
   const [paused, setPaused] = useState(false)
+  /** Whose card is open, if any: one at a time, and the map holds still while it is. */
+  const [pointed, setPointed] = useState<string | null>(null)
+  const card = (key: string) => ({
+    open: pointed === key,
+    onOpenChange: (open: boolean) => setPointed((was) => (open ? key : was === key ? null : was)),
+  })
   const span = windowMs(window, planet.createdAt, now)
   const you = planetLabel(planet)
 
   return (
-    <div data-map="" data-paused={paused ? 'true' : undefined} className={cn('group/map relative', className)}>
+    <div data-map="" data-paused={paused || pointed !== null ? 'true' : undefined} className={cn('group/map relative', className)}>
       <svg
         viewBox="-200 -200 400 400"
         role="group"
@@ -145,7 +158,7 @@ export function FieldMap({
           <g key={launch.id} transform={`rotate(${angle})`}>
             <g className={cn('motion-safe:animate-fly-out', DELAYS[index % DELAYS.length])}>
               <g transform={`translate(${r} 0)`}>
-                <LaunchDot launch={launch} now={now} onOpen={() => onOpenLaunch(launch.id)} />
+                <LaunchDot launch={launch} now={now} onOpen={() => onOpenLaunch(launch.id)} {...card(`launch:${launch.id}`)} />
               </g>
             </g>
           </g>
@@ -168,7 +181,7 @@ export function FieldMap({
                 <g transform={`rotate(${start}) translate(${r} 0) rotate(${-start})`}>
                   <g className={counter}>
                     <g transform={`scale(1 ${1 / SQUASH})`}>
-                      <SatelliteDot planet={satellite} />
+                      <SatelliteDot planet={satellite} {...card(`satellite:${satellite.userId}`)} />
                     </g>
                   </g>
                 </g>
@@ -191,58 +204,108 @@ export function FieldMap({
   )
 }
 
+/** A card's open state, owned by the map so only one shows at a time. */
+interface CardState {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+/**
+ * Touch has no hover, so a tap that would have gone straight through opens the
+ * card first. Returns true when it did, and the caller leaves the tap at that.
+ */
+function useTapToPeek({ open, onOpenChange }: CardState) {
+  const touched = useRef(false)
+  return {
+    onTouchStart: () => {
+      touched.current = true
+    },
+    peeked: (event: MouseEvent) => {
+      const viaTouch = touched.current
+      touched.current = false
+      if (!viaTouch || open) return false
+      event.preventDefault()
+      onOpenChange(true)
+      return true
+    },
+  }
+}
+
 /** One satellite: a planet that orbits this one, as its initials in its own colour. Opens that planet. */
-function SatelliteDot({ planet }: { planet: Planet }) {
+function SatelliteDot({ planet, ...card }: { planet: Planet } & CardState) {
   const label = planetLabel(planet)
   const tone = TONES[label.tone % TONES.length]!
+  const tap = useTapToPeek(card)
   return (
-    <Link
-      to="/planets/$handle"
-      params={{ handle: planet.handle }}
-      data-satellite={planet.handle}
-      aria-label={`${label.name}, ${label.handle}, satellite`}
-      className="group/item outline-none"
-    >
-      {/* A wider target than the dot itself. */}
-      <circle r="11" className="fill-transparent" />
-      <circle r="7.5" className={cn(tone.dot, 'stroke-bronze/50')} />
-      <text y="2" textAnchor="middle" aria-hidden="true" className={cn(tone.ink, 'font-mono text-[5.5px] font-semibold')}>
-        {label.initials}
-      </text>
-      <circle r="10" className={FOCUS_RING} />
-    </Link>
+    <HoverCard {...card}>
+      <HoverCardTrigger
+        delay={120}
+        render={<Link to="/planets/$handle" params={{ handle: planet.handle }} />}
+        data-satellite={planet.handle}
+        aria-label={`${label.name}, ${label.handle}, satellite`}
+        className="group/item outline-none"
+        onTouchStart={tap.onTouchStart}
+        onClick={tap.peeked}
+      >
+        {/* A wider target than the dot itself. */}
+        <circle r="11" className="fill-transparent" />
+        <circle r="7.5" className={cn(tone.dot, 'stroke-bronze/50')} />
+        <text y="2" textAnchor="middle" aria-hidden="true" className={cn(tone.ink, 'font-mono text-[5.5px] font-semibold')}>
+          {label.initials}
+        </text>
+        <circle r="10" className={FOCUS_RING} />
+      </HoverCardTrigger>
+      <HoverCardContent side="top" sideOffset={8}>
+        <SatelliteCard planet={planet} />
+      </HoverCardContent>
+    </HoverCard>
   )
 }
 
 /** One launch: a particle with a trail pointing back at the planet. Opens its conversation. */
-function LaunchDot({ launch, now, onOpen }: { launch: Launch; now: number; onOpen: () => void }) {
+function LaunchDot({ launch, now, onOpen, ...card }: { launch: Launch; now: number; onOpen: () => void } & CardState) {
+  const tap = useTapToPeek(card)
+  const open = () => {
+    card.onOpenChange(false)
+    onOpen()
+  }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    onOpen()
+    open()
   }
   return (
-    <g
-      role="link"
-      tabIndex={0}
-      data-launch={launch.id}
-      aria-label={`Launched ${launchedWhen(launch.createdAt, now)}: ${excerpt(launch.content, 80)}`}
-      onClick={onOpen}
-      onKeyDown={onKeyDown}
-      className="group/item cursor-pointer outline-none"
-    >
-      {/* A wider target than the particle itself. */}
-      <circle r="9" className="fill-transparent" />
-      <line
-        x1="-15"
-        x2="-3"
-        stroke="url(#field-map-trail)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        className={cn('motion-safe:animate-shimmer', HOLD)}
-      />
-      <circle r="3" className="fill-foreground transition-[r] group-hover/item:[r:4px]" />
-      <circle r="7" className={FOCUS_RING} />
-    </g>
+    <HoverCard {...card}>
+      <HoverCardTrigger
+        delay={120}
+        render={<g />}
+        role="link"
+        tabIndex={0}
+        data-launch={launch.id}
+        aria-label={`Launched ${launchedWhen(launch.createdAt, now)}: ${excerpt(launch.content, 80)}`}
+        onTouchStart={tap.onTouchStart}
+        onClick={(event) => {
+          if (!tap.peeked(event)) open()
+        }}
+        onKeyDown={onKeyDown}
+        className="group/item cursor-pointer outline-none"
+      >
+        {/* A wider target than the particle itself. */}
+        <circle r="9" className="fill-transparent" />
+        <line
+          x1="-15"
+          x2="-3"
+          stroke="url(#field-map-trail)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          className={cn('motion-safe:animate-shimmer', HOLD)}
+        />
+        <circle r="3" className="fill-foreground transition-[r] group-hover/item:[r:4px]" />
+        <circle r="7" className={FOCUS_RING} />
+      </HoverCardTrigger>
+      <HoverCardContent side="top" sideOffset={8}>
+        <LaunchPeek launch={launch} now={now} onOpen={open} />
+      </HoverCardContent>
+    </HoverCard>
   )
 }
