@@ -19,7 +19,7 @@ export function Facepile({
   return (
     <span className="flex items-center">
       <span className="sr-only">{echoedBy(labels.map((l) => l.name), total)}</span>
-      <span aria-hidden="true" className="flex -space-x-2">
+      <span aria-hidden="true" className="flex -space-x-1.5">
         {labels.map((label) => (
           <Monogram key={label.handle} size="xs" tone={label.tone} initials={label.initials} className="ring-2 ring-card" />
         ))}

@@ -31,7 +31,7 @@ export function Monogram({
       className={cn(
         'grid shrink-0 place-items-center rounded-full font-mono font-semibold ring-1 ring-bronze/40',
         tone === undefined ? 'bg-accent text-accent-foreground' : TONES[tone % TONES.length],
-        size === 'xs' ? 'size-6 text-[0.5625rem]' : size === 'sm' ? 'size-8 text-[0.625rem]' : 'size-10 text-xs',
+        size === 'xs' ? 'size-7 text-[0.5625rem]' : size === 'sm' ? 'size-8 text-[0.625rem]' : 'size-10 text-xs',
         className,
       )}
     >

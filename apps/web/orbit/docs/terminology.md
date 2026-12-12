@@ -28,6 +28,10 @@ comes back as a `Launch` with `parentId` set; every `Launch` carries `echoes`,
 its count, and `topEchoes`, its two most-resonated echoes (ties to the
 oldest), shown under it in the Field with an inline "Add an echo…" box
 (`EchoPreview`, `EchoComposer variant="inline"`).
+`echoers` and `echoerCount` name who joined in (up to 3, the latest first),
+shown as faces by a launch's counts (`Facepile`). On screen, Resonate is a
+waves icon and Echo a speech-bubble icon, each with its count; screen
+readers hear "Resonate, 4 so far" and "Echo, 3 so far".
 
 `author` is not an Orbit term: code says "the planet that launched it"
 (`planetId`), and screens show that planet's name and @handle.
