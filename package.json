@@ -1,0 +1,58 @@
+{
+  "name": "@org/source",
+  "version": "0.0.0",
+  "license": "MIT",
+  "scripts": {
+    "build": "nx run-many -t build",
+    "dev": "nx run-many -t serve",
+    "prepare": "effect-language-service patch"
+  },
+  "private": true,
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.14.5",
+    "@babel/preset-react": "^7.14.5",
+    "@effect/language-service": "0.87.5",
+    "@nx/devkit": "24.1.0",
+    "@nx/js": "24.1.0",
+    "@nx/node": "24.1.0",
+    "@nx/oxlint": "24.1.0",
+    "@nx/playwright": "24.1.0",
+    "@nx/react": "24.1.0",
+    "@nx/vite": "24.1.0",
+    "@nx/vitest": "24.1.0",
+    "@nx/web": "24.1.0",
+    "@playwright/test": "^1.37.0",
+    "@swc-node/register": "1.11.1",
+    "@swc/core": "1.15.8",
+    "@swc/helpers": "0.5.18",
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/react": "16.3.0",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@vitest/coverage-v8": "~5.0.1",
+    "@vitest/ui": "~5.0.1",
+    "jiti": "2.4.2",
+    "jsdom": "^27.1.0",
+    "nx": "24.1.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "^3.8.1",
+    "tslib": "^2.3.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.0",
+    "vitest": "~5.0.1"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "apps/web/*"
+  ],
+  "packageManager": "bun@1.4.5"
+}

@@ -1,0 +1,19 @@
+import type { TestClient } from "./app.ts"
+
+export const json = (body: unknown, method = "POST"): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+})
+
+export const AUTH = "/api/platform/v1/auth"
+
+export const signup = (c: TestClient, email = "a@b.co", password = "hunter2!!") =>
+  c.fetch(`${AUTH}/signup`, json({ email, password }))
+
+export const refresh = (c: TestClient) => c.fetch(`${AUTH}/refresh`, { method: "POST" })
+export const logout = (c: TestClient) => c.fetch(`${AUTH}/logout`, { method: "POST" })
+export const USERS = "/api/platform/v1/users"
+export const me = (c: TestClient) => c.fetch(`${USERS}/me`)
+
+export const problemType = async (res: Response) => ((await res.json()) as { type: string }).type
