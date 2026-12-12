@@ -26,7 +26,7 @@ describe('getMyPlanet', () => {
   })
 
   it('decodes the planet', async () => {
-    const planet = { userId: 'u1', handle: 'imani', displayName: 'Imani', bio: null, createdAt: '2026-01-01T00:00:00.000Z', satellites: 0, orbiting: 0 }
+    const planet = { userId: 'u1', handle: 'imani', displayName: 'Imani', bio: null, createdAt: '2026-01-01T00:00:00.000Z', satellites: 0, orbiting: 0, orbitedByMe: false, orbitsMe: false }
     vi.mocked(orbitApi.get).mockResolvedValue({ data: planet })
     await expect(new QueryClient().fetchQuery(getMyPlanet())).resolves.toEqual(planet)
   })

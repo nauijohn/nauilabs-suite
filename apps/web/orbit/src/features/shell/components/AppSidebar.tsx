@@ -18,7 +18,7 @@ import { ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 import { Monogram } from '#components/Monogram'
 import { OrbitMark } from '#components/OrbitMark'
 
-import { DESTINATIONS, focusComposer } from './navigation'
+import { DESTINATIONS, focusComposer, isHere } from './navigation'
 import { UserMenu, type You } from './UserMenu'
 
 /** One curve and one length for everything that moves when the sidebar folds. */
@@ -60,12 +60,12 @@ export function AppSidebar({ you }: { you: You }) {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu aria-label="Main" className="gap-1">
-              {DESTINATIONS.map(({ label, icon, to }) => (
+              {DESTINATIONS.map(({ label, icon, to, within }) => (
                 <SidebarMenuItem key={label}>
                   {to ? (
                     <SidebarMenuButton
                       tooltip={label}
-                      isActive={pathname === to}
+                      isActive={isHere({ label, icon, to, within }, pathname)}
                       className={cn('h-10 gap-3 font-semibold data-active:font-semibold data-active:shadow-[inset_2px_0_0_var(--bronze)]', EASE)}
                       render={<Link to={to} />}
                     >

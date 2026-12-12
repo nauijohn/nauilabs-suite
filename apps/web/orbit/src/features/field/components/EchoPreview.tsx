@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router'
+
 import { authorLabel } from '#lib/author'
 import { relativeTime } from '#lib/relative-time'
 import type { Launch } from '#services/launches.service'
@@ -44,7 +46,11 @@ function EchoRow({ echo }: { echo: Launch }) {
       <Monogram size="sm" tone={author.tone} initials={author.initials} />
       <div className="grid min-w-0 flex-1 justify-items-start gap-0.5">
         <div className="max-w-full rounded-xl rounded-tl-sm bg-glass-field px-3.5 py-2 ring-1 ring-glass-line">
-          <p className="text-sm font-semibold">{author.name}</p>
+          <p className="text-sm font-semibold">
+            <Link to="/planets/$handle" params={{ handle: echo.planet.handle }} className="hover:underline focus-visible:underline">
+              {author.name}
+            </Link>
+          </p>
           <p className="text-[0.9375rem] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{echo.content}</p>
         </div>
         <div className="flex items-center gap-2 pl-3.5">

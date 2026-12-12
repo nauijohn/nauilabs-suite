@@ -57,13 +57,22 @@ somewhere else and gets its own space (this replaced Tangent's "tangent").
 | Generic                  | Orbit term       | In use                                | Status   |
 | ------------------------ | ---------------- | ------------------------------------- | -------- |
 | A user / their profile   | **Planet**       | "You're a planet", "Set up your planet" | Built    |
-| Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Agreed   |
-| Following (you follow)   | **Orbiting**     | "You're orbiting 48 people"           | Proposed |
+| Follower (follows you)   | **Satellite**    | "Imani has 120 satellites"            | Built    |
+| Following (you follow)   | **Orbiting**     | "12 satellites · orbiting 30"         | Built    |
 | Mutual follow            | **Binary**       | "You and Dov are a binary"            | Proposed |
-| Follow / unfollow        | **Orbit** / **Leave orbit** | button labels              | Proposed |
+| Follow / unfollow        | **Orbit** / **Leave orbit** | button labels; "Orbits you" | Built    |
+| Search / discover people | **Observe**      | "Observe", "Search people…"           | Built    |
 
 The model is one-way following (no friend requests); mutual follows are
 named, not approved.
+
+Observe (`/observe`, `ObservePage`) searches planets by handle and name
+(`GET /planets?q=`; the newest planets when the box is empty). A profile
+(`/planets/:handle`, `PlanetProfile` + `PlanetLaunches`) shows the counts,
+"Orbits you", Orbit / Leave orbit and what they've launched. In code and the
+database: `orbits (satellite_id, planet_id)`, `orbitPlanet()` / `leaveOrbit()`,
+and `Planet.orbitedByMe` / `orbitsMe`. Orbiting doesn't change the Field yet:
+it still shows everyone.
 
 A planet (`planets` table in the Orbit database) has a handle (`@imani`,
 3–20 letters, numbers or underscores, stored lowercase), a display name and

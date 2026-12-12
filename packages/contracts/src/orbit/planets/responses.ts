@@ -13,5 +13,9 @@ export const Planet = Schema.Struct({
   satellites: Schema.Number,
   /** Planets they follow. */
   orbiting: Schema.Number,
+  /** Whether the person asking orbits them. False when signed out, and on your own planet. */
+  orbitedByMe: Schema.Boolean,
+  /** Whether they orbit the person asking. False when signed out, and on your own planet. */
+  orbitsMe: Schema.Boolean,
 })
 export type Planet = typeof Planet.Type
