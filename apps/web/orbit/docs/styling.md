@@ -34,7 +34,7 @@ Nothing else. A component never needs its own stylesheet.
 From the design direction (OpenDesign, "espresso" v1.2):
 
 - **Dark by default** (`<html class="dark">`). Every token has a tuned light value too.
-- **No pills:** radii come from `--radius: 0.375rem` (`rounded-md`, `rounded-lg`). Only avatars and one status dot use `rounded-full`.
+- **No pills:** radii come from `--radius: 0.375rem` (`rounded-md`, `rounded-lg`). Only avatars and one status dot use `rounded-full`. The one exception is the launch composer's island on the Field, which rests as a pill (`rounded-3xl` at its collapsed height) and opens into a `rounded-xl` card.
 - **Fonts:** headings use Google Sans (`font-display`, already applied to `h1`–`h4`), the interface uses Roboto (`font-sans`, the default), and timestamps, counts and handles use JetBrains Mono (`font-mono`).
 - **Colour:** monochrome with a warm undertone. Bronze (`text-bronze`) is the only colour accent, and is reserved for the orbit motif. No blue anywhere.
 - **Signals:** nothing is signalled by colour alone. Pair a colour with a word or an icon.

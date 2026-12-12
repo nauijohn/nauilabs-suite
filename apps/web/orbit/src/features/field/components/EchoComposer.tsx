@@ -1,12 +1,12 @@
 import { Button } from '@nauilabs/ui/components/button'
 import { Input } from '@nauilabs/ui/components/input'
 import { Spinner } from '@nauilabs/ui/components/spinner'
-import { Textarea } from '@nauilabs/ui/components/textarea'
 import { cn } from '@nauilabs/ui/lib/utils'
 import { useMutation } from '@tanstack/react-query'
 import { CircleAlertIcon } from 'lucide-react'
 import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
 
+import { GrowingTextarea } from '#components/GrowingTextarea'
 import { Monogram } from '#components/Monogram'
 import type { AuthorLabel } from '#lib/author'
 import { createEcho } from '#services/launches.service'
@@ -119,16 +119,15 @@ export function EchoComposer(props: Props) {
         <label htmlFor={`${id}-draft`} className="sr-only">
           Echo back
         </label>
-        <Textarea
+        <GrowingTextarea
           id={`${id}-draft`}
-          rows={2}
           value={draft}
           placeholder="Echo back…"
           onChange={(e) => change(e.target.value)}
           onKeyDown={onKeyDown}
           aria-invalid={error !== null}
           aria-describedby={describedBy}
-          className="min-h-12 resize-y rounded-none border-0 bg-transparent px-0 py-1 text-[0.9375rem] shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-[0.9375rem] dark:bg-transparent"
+          className="min-h-12 rounded-none border-0 bg-transparent px-0 py-1 text-[0.9375rem] shadow-none focus-visible:shadow-[inset_0_-2px_var(--ring)] focus-visible:ring-0 aria-invalid:ring-0 md:text-[0.9375rem] dark:bg-transparent"
         />
         {errorLine}
         <div className="flex items-center gap-2">

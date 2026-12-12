@@ -57,8 +57,8 @@ export function FieldPage({
   const wider = nextWiderWindow(zoom)
 
   return (
-    <div className="mx-auto grid h-full min-h-0 w-full max-w-[72rem] grid-cols-[minmax(0,46rem)] justify-center gap-x-8 px-4 md:px-8 @[64rem]/page:grid-cols-[minmax(0,46rem)_minmax(15rem,19rem)]">
-      <section aria-labelledby="field-title" className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] pt-5 md:pt-8">
+    <div className="grid h-full min-h-0 w-full grid-cols-[minmax(0,1fr)] gap-x-8 px-4 @[64rem]/page:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)]">
+      <section aria-labelledby="field-title" className="mx-auto grid min-h-0 w-full max-w-[46rem] min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] pt-5 md:pt-8">
         <header className="flex flex-wrap items-end justify-between gap-3 pb-5">
           <div className="grid gap-1">
             <p className="font-mono text-xs tracking-[0.12em] text-bronze uppercase">Your orbit</p>
