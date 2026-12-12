@@ -10,11 +10,11 @@ describe('orbitCounts', () => {
 })
 
 describe('orbitLabel', () => {
-  it('names whose orbit the button acts on, so a list of buttons can be told apart', () => {
+  it('names whose orbit the button acts on, starting with the words on screen (for voice control)', () => {
     expect(orbitLabel({ orbitedByMe: false, displayName: 'June Park' })).toEqual({ text: 'Orbit', name: 'Orbit June Park' })
     expect(orbitLabel({ orbitedByMe: true, displayName: 'June Park' })).toEqual({
       text: 'Leave orbit',
-      name: 'Leave June Park’s orbit',
+      name: 'Leave orbit of June Park',
     })
   })
 })

@@ -1,4 +1,3 @@
-import { Badge } from '@nauilabs/ui/components/badge'
 import { Link } from '@tanstack/react-router'
 
 import { Monogram } from '#components/Monogram'
@@ -23,7 +22,7 @@ export function PlanetRow({ planet, isYou }: { planet: Planet; isYou: boolean })
         </Link>
         <span className="flex flex-wrap items-center gap-2">
           <span className="truncate font-mono text-xs text-muted-foreground">{label.handle}</span>
-          {planet.orbitsMe && <Badge variant="secondary">Orbits you</Badge>}
+          {planet.orbitsMe && <span className="font-mono text-xs text-bronze">Orbits you</span>}
         </span>
         {planet.bio && <p className="line-clamp-1 text-sm text-muted-foreground">{planet.bio}</p>}
       </div>

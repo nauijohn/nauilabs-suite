@@ -21,13 +21,16 @@ const SEARCH_DELAY_MS = 250
 export function ObservePage({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
   // What's in the box right now; the URL (and the search) follows a moment later.
   const [typed, setTyped] = useState(query)
-  // The last search this box sent, and the URL's search as last seen. When the
-  // URL changes to something the box didn't send (back/forward), the box follows it.
-  const [sent, setSent] = useState(query)
+  // A search the box sent that the URL hasn't caught up with yet, and the URL's
+  // search as last seen. When the URL changes, it's either the box's own search
+  // arriving (keep what's typed, which may be further along) or a change from
+  // elsewhere, like Back or a link (the box follows it).
+  const [sent, setSent] = useState<string | null>(null)
   const [seen, setSeen] = useState(query)
   if (query !== seen) {
     setSeen(query)
-    if (query.trim() !== sent.trim()) setTyped(query)
+    if (sent !== null && query.trim() === sent.trim()) setSent(null)
+    else setTyped(query)
   }
   useEffect(() => {
     if (typed.trim() === query.trim()) return

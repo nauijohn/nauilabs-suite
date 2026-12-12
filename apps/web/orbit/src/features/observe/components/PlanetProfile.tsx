@@ -1,4 +1,3 @@
-import { Badge } from '@nauilabs/ui/components/badge'
 import { Button, buttonVariants } from '@nauilabs/ui/components/button'
 import { Skeleton } from '@nauilabs/ui/components/skeleton'
 import { cn } from '@nauilabs/ui/lib/utils'
@@ -69,7 +68,7 @@ function Header({ planet, isYou }: { planet: Planet; isYou: boolean }) {
         <h1 className="truncate text-[clamp(1.5rem,1.3rem+0.8vw,2rem)] leading-tight font-bold tracking-[-0.04em]">{label.name}</h1>
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-muted-foreground">{label.handle}</span>
-          {planet.orbitsMe && <Badge variant="secondary">Orbits you</Badge>}
+          {planet.orbitsMe && <span className="font-mono text-xs text-bronze">Orbits you</span>}
         </p>
       </div>
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 sm:col-span-1 sm:col-start-2">

@@ -57,6 +57,9 @@ const toLaunch = (row: typeof LaunchQueryRow.Type): Launch => ({
  * Orbit launches, stored in the Orbit database. Handlers check that the caller
  * has a planet (Planets.require) before any write reaches here.
  */
+/** How many launches a profile shows: the newest. Older ones wait for paging. */
+export const PROFILE_LAUNCHES = 50
+
 export class Launches extends Context.Service<
   Launches,
   {
@@ -70,7 +73,7 @@ export class Launches extends Context.Service<
     readonly unresonate: (id: string, userId: string) => Effect.Effect<Option.Option<Launch>>
     /** Soft-delete; only the author may. */
     readonly remove: (id: string, userId: string) => Effect.Effect<void, LaunchNotFound | NotYourLaunch>
-    /** What a planet has launched (no echoes), newest first. */
+    /** What a planet has launched (no echoes), newest first: the latest `PROFILE_LAUNCHES`. */
     readonly byPlanet: (planetId: string, viewer: Option.Option<string>) => Effect.Effect<ReadonlyArray<Launch>>
     /** A launch's echoes, oldest first. None if it isn't a live top-level launch. */
     readonly echoes: (id: string, viewer: Option.Option<string>) => Effect.Effect<Option.Option<ReadonlyArray<Launch>>>
@@ -151,13 +154,14 @@ export class Launches extends Context.Service<
             }))
           })
 
-        const select = (viewer: Option.Option<string>, where: Fragment) =>
+        /** Matching launches, oldest first unless `order` says otherwise (e.g. newest first with a limit). */
+        const select = (viewer: Option.Option<string>, where: Fragment, order: Fragment = sql`ORDER BY p.created_at ASC`) =>
           sql`
             SELECT ${columns(viewer)}
             FROM launches p
             JOIN planets pr ON pr.user_id = p.planet_id
             WHERE p.deleted_at IS NULL AND ${liveThread} AND ${where}
-            ORDER BY p.created_at ASC`.pipe(
+            ${order}`.pipe(
             Effect.flatMap(decodeRows),
             Effect.map((rows) => rows.map(toLaunch)),
             Effect.orDie,
@@ -192,8 +196,12 @@ export class Launches extends Context.Service<
           }),
           findById,
           byPlanet: Effect.fn("Launches.byPlanet")(function* (planetId, viewer) {
-            const launches = yield* select(viewer, sql`p.planet_id = ${planetId} AND p.parent_id IS NULL`)
-            return yield* withTopEchoes(viewer, [...launches].reverse())
+            const launches = yield* select(
+              viewer,
+              sql`p.planet_id = ${planetId} AND p.parent_id IS NULL`,
+              sql`ORDER BY p.created_at DESC LIMIT ${PROFILE_LAUNCHES}`,
+            )
+            return yield* withTopEchoes(viewer, launches)
           }),
           create: Effect.fn("Launches.create")(function* (planetId, input) {
             const row = yield* LaunchRow.insert

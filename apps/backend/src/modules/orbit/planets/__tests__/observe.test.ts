@@ -149,6 +149,20 @@ describe("observe: a planet's launches", () => {
     expect(((await res.json()) as Array<{ content: string }>).map((l) => l.content)).toEqual(["second", "first"])
   })
 
+  test("a profile shows the 50 newest launches, not every one ever made", async () => {
+    app = await makeTestApp()
+    const june = await planet(app, "june")
+    for (let i = 1; i <= 51; i++) {
+      await june.fetch(`${ORBIT}/launches`, json({ content: `launch ${i}` }))
+      app.advance("1 second")
+    }
+    const res = await app.client().fetch(`${ORBIT}/planets/handle/june/launches`)
+    const contents = ((await res.json()) as Array<{ content: string }>).map((l) => l.content)
+    expect(contents.length).toBe(50)
+    expect(contents[0]).toBe("launch 51")
+    expect(contents[49]).toBe("launch 2")
+  })
+
   test("an unknown planet's launches are 404", async () => {
     app = await makeTestApp()
     const res = await app.client().fetch(`${ORBIT}/planets/handle/nobody/launches`)
