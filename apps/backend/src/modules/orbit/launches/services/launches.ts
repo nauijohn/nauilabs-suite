@@ -9,6 +9,16 @@ import { LaunchRow } from "../models/launch.ts"
 
 /** How many echoes a launch previews in the Field. */
 export const TOP_ECHOES = 2
+/** How many planets who echoed a launch it names, for the faces by its echo count. */
+export const ECHOERS_SHOWN = 3
+
+const EchoerRow = Schema.Struct({
+  parentId: Schema.String,
+  handle: Schema.String,
+  displayName: Schema.String,
+  total: Schema.Number,
+})
+const decodeEchoers = Schema.decodeUnknownEffect(Schema.Array(EchoerRow))
 
 /** Days each Field window reaches back; `all` has no cutoff. */
 const WINDOW_DAYS: Record<Exclude<FieldWindow, "all">, number> = { "7d": 7, "30d": 30, "365d": 365 }
@@ -39,6 +49,8 @@ const toLaunch = (row: typeof LaunchQueryRow.Type): Launch => ({
   resonatedByMe: row.resonatedByMe === 1,
   planet: { handle: row.planetHandle, displayName: row.planetDisplayName },
   topEchoes: [],
+  echoers: [],
+  echoerCount: 0,
 })
 
 /**
@@ -103,12 +115,38 @@ export class Launches extends Context.Service<
               )
               WHERE echo_rank <= ${TOP_ECHOES}
               ORDER BY echo_rank`.pipe(Effect.flatMap(decodeRows), Effect.orDie)
+            // Who joined in: each planet once, the latest to echo first, and how many in all.
+            const echoerRows = yield* sql`
+              SELECT * FROM (
+                SELECT x.parent_id, pr.handle, pr.display_name,
+                  ROW_NUMBER() OVER (PARTITION BY x.parent_id ORDER BY x.last_at DESC, x.planet_id) AS n,
+                  COUNT(*) OVER (PARTITION BY x.parent_id) AS total
+                FROM (
+                  SELECT parent_id, planet_id, MAX(created_at) AS last_at FROM launches
+                  WHERE deleted_at IS NULL AND ${sql.in("parent_id", ids)}
+                  GROUP BY parent_id, planet_id
+                ) x
+                JOIN planets pr ON pr.user_id = x.planet_id
+              )
+              WHERE n <= ${ECHOERS_SHOWN}
+              ORDER BY n`.pipe(Effect.flatMap(decodeEchoers), Effect.orDie)
             const byLaunch = new Map<string, Array<Launch>>()
             for (const row of rows) {
               const parent = row.parentId ?? ""
               byLaunch.set(parent, [...(byLaunch.get(parent) ?? []), toLaunch(row)])
             }
-            return launches.map((l) => ({ ...l, topEchoes: byLaunch.get(l.id) ?? [] }))
+            const echoers = new Map<string, { people: Array<{ handle: string; displayName: string }>; total: number }>()
+            for (const row of echoerRows) {
+              const entry = echoers.get(row.parentId) ?? { people: [], total: row.total }
+              entry.people.push({ handle: row.handle, displayName: row.displayName })
+              echoers.set(row.parentId, entry)
+            }
+            return launches.map((l) => ({
+              ...l,
+              topEchoes: byLaunch.get(l.id) ?? [],
+              echoers: echoers.get(l.id)?.people ?? [],
+              echoerCount: echoers.get(l.id)?.total ?? 0,
+            }))
           })
 
         const select = (viewer: Option.Option<string>, where: Fragment) =>
