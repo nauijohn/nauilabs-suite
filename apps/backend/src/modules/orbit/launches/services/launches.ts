@@ -7,6 +7,9 @@ import type { FieldWindow, NewLaunch } from "../contracts/requests.ts"
 import type { Launch } from "../contracts/responses.ts"
 import { LaunchRow } from "../models/launch.ts"
 
+/** How many echoes a launch previews in the Field. */
+export const TOP_ECHOES = 2
+
 /** Days each Field window reaches back; `all` has no cutoff. */
 const WINDOW_DAYS: Record<Exclude<FieldWindow, "all">, number> = { "7d": 7, "30d": 30, "365d": 365 }
 
@@ -35,6 +38,7 @@ const toLaunch = (row: typeof LaunchQueryRow.Type): Launch => ({
   resonances: row.resonances,
   resonatedByMe: row.resonatedByMe === 1,
   planet: { handle: row.planetHandle, displayName: row.planetDisplayName },
+  topEchoes: [],
 })
 
 /**
@@ -73,13 +77,43 @@ export class Launches extends Context.Service<
         // Deleting a launch hides its whole thread: an echo is live only while its launch is.
         const liveThread = sql`(p.root_id IS NULL OR EXISTS (SELECT 1 FROM launches r WHERE r.id = p.root_id AND r.deleted_at IS NULL))`
 
-        const select = (viewer: Option.Option<string>, where: Fragment) =>
-          sql`
-            SELECT p.id, p.planet_id, p.parent_id, p.content, p.created_at,
+        /** Every column a `Launch` is built from, for rows of `launches p` joined to `planets pr`. */
+        const columns = (viewer: Option.Option<string>) => sql`
+              p.id, p.planet_id, p.parent_id, p.content, p.created_at,
               pr.handle AS planet_handle, pr.display_name AS planet_display_name,
               (SELECT COUNT(*) FROM launches e WHERE e.parent_id = p.id AND e.deleted_at IS NULL) AS echoes,
               (SELECT COUNT(*) FROM resonances l WHERE l.launch_id = p.id) AS resonances,
-              EXISTS (SELECT 1 FROM resonances l WHERE l.launch_id = p.id AND l.planet_id = ${Option.getOrElse(viewer, () => "")}) AS resonated_by_me
+              EXISTS (SELECT 1 FROM resonances l WHERE l.launch_id = p.id AND l.planet_id = ${Option.getOrElse(viewer, () => "")}) AS resonated_by_me`
+
+        /** Fills in each launch's preview: its top echoes, for all of them in one query. */
+        const withTopEchoes = (viewer: Option.Option<string>, launches: ReadonlyArray<Launch>) =>
+          Effect.gen(function* () {
+            const ids = launches.filter((l) => l.parentId === null).map((l) => l.id)
+            if (ids.length === 0) return launches
+            const rows = yield* sql`
+              WITH e AS (
+                SELECT ${columns(viewer)}
+                FROM launches p
+                JOIN planets pr ON pr.user_id = p.planet_id
+                WHERE p.deleted_at IS NULL AND ${sql.in("p.parent_id", ids)}
+              )
+              SELECT * FROM (
+                SELECT e.*, ROW_NUMBER() OVER (PARTITION BY e.parent_id ORDER BY e.resonances DESC, e.created_at ASC) AS echo_rank
+                FROM e
+              )
+              WHERE echo_rank <= ${TOP_ECHOES}
+              ORDER BY echo_rank`.pipe(Effect.flatMap(decodeRows), Effect.orDie)
+            const byLaunch = new Map<string, Array<Launch>>()
+            for (const row of rows) {
+              const parent = row.parentId ?? ""
+              byLaunch.set(parent, [...(byLaunch.get(parent) ?? []), toLaunch(row)])
+            }
+            return launches.map((l) => ({ ...l, topEchoes: byLaunch.get(l.id) ?? [] }))
+          })
+
+        const select = (viewer: Option.Option<string>, where: Fragment) =>
+          sql`
+            SELECT ${columns(viewer)}
             FROM launches p
             JOIN planets pr ON pr.user_id = p.planet_id
             WHERE p.deleted_at IS NULL AND ${liveThread} AND ${where}
@@ -90,7 +124,10 @@ export class Launches extends Context.Service<
           )
 
         const findById = (id: string, viewer: Option.Option<string>) =>
-          select(viewer, sql`p.id = ${id}`).pipe(Effect.map((rows) => Option.fromNullishOr(rows[0])))
+          select(viewer, sql`p.id = ${id}`).pipe(
+            Effect.flatMap((rows) => withTopEchoes(viewer, rows)),
+            Effect.map((rows) => Option.fromNullishOr(rows[0])),
+          )
 
         /** The launch (or echo) if it exists and isn't deleted, nor in a deleted thread. */
         const live = (id: string) =>
@@ -111,7 +148,7 @@ export class Launches extends Context.Service<
                 : DateTime.formatIso(DateTime.subtract(yield* DateTime.now, { days: WINDOW_DAYS[window] }))
             const where =
               cutoff === null ? sql`p.parent_id IS NULL` : sql`p.parent_id IS NULL AND p.created_at >= ${cutoff}`
-            return rankFeed(yield* select(viewer, where))
+            return rankFeed(yield* withTopEchoes(viewer, yield* select(viewer, where)))
           }),
           findById,
           create: Effect.fn("Launches.create")(function* (planetId, input) {
