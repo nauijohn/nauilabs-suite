@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { OrbitMark } from '#components/OrbitMark'
 
-import { OrbitScene } from './OrbitScene'
+import { AuthBackdrop } from './AuthBackdrop'
 
 /**
  * The sign-in / sign-up page: one screen, no outer card. The orbit scene is
@@ -18,7 +18,7 @@ export function AuthShell({ title, pitch, children }: { title: ReactNode; pitch:
       <div
         className="pointer-events-none fixed inset-0 opacity-45 min-[900px]:right-auto min-[900px]:w-[62%] min-[900px]:opacity-100"
       >
-        <OrbitScene className="size-full overflow-visible" />
+        <AuthBackdrop className="size-full overflow-visible" />
       </div>
       {/* Legibility: the page's corners hold text, so they fall back to espresso. */}
       <div
