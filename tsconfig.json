@@ -13,6 +13,9 @@
       "path": "./apps/web/orbit"
     },
     {
+      "path": "./apps/web/zenith"
+    },
+    {
       "path": "./packages/ui"
     },
     {

@@ -89,6 +89,29 @@
       "name": "@nauilabs/orbit-e2e",
       "version": "0.0.1",
     },
+    "apps/web/zenith": {
+      "name": "@nauilabs/zenith",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fontsource-variable/fraunces": "^5.2.0",
+        "@fontsource-variable/jetbrains-mono": "^5.3.1",
+        "@fontsource-variable/roboto": "^5.3.1",
+        "@nauilabs/contracts": "workspace:*",
+        "@nauilabs/ui": "workspace:*",
+        "@tanstack/react-query": "^5.108.7",
+        "@tanstack/react-query-devtools": "^5.108.7",
+        "@tanstack/react-router": "^1.171.0",
+        "@tanstack/react-router-devtools": "^1.167.5",
+        "axios": "^1.22.0",
+        "effect": "^4.2.1",
+        "lucide-react": "^1.90.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@tanstack/router-plugin": "^1.170.1",
+        "tailwindcss": "^4.3.5",
+      },
+    },
     "packages/contracts": {
       "name": "@nauilabs/contracts",
       "version": "0.0.1",
@@ -440,6 +463,8 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
+    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@5.3.2", "", {}, "sha512-OGyiJOTaae2Wf6PO26LGuXTAgZTV11gb0vqs+F6xpmk5OkUvnCArlIT//2yV78XgYGvrgDPUJzC4Gq9jdso7DQ=="],
+
     "@fontsource-variable/google-sans": ["@fontsource-variable/google-sans@5.3.4", "", {}, "sha512-42xJKmZtWjTXpU9Hs6VyMsI+G/94r8AES6TqTbeQnEMcrEaMT+bs5hLr1JrOk5ouoBbyDDdnXEOYES0iV3v0aA=="],
 
     "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@5.3.1", "", {}, "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg=="],
@@ -535,6 +560,8 @@
     "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
 
     "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
+
+    "@nauilabs/zenith": ["@nauilabs/zenith@workspace:apps/web/zenith"],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
