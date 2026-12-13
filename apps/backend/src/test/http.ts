@@ -21,3 +21,5 @@ export const problemType = async (res: Response) => ((await res.json()) as { typ
 export const ORBIT = "/api/orbit/v1"
 export const createPlanet = (c: TestClient, handle = "imani", displayName = "Imani", bio?: string) =>
   c.fetch(`${ORBIT}/planets/me`, json(bio === undefined ? { handle, displayName } : { handle, displayName, bio }))
+
+export const ZENITH = "/api/zenith/v1"
