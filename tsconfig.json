@@ -16,6 +16,9 @@
       "path": "./apps/web/zenith"
     },
     {
+      "path": "./apps/web/constellation"
+    },
+    {
       "path": "./packages/ui"
     },
     {
