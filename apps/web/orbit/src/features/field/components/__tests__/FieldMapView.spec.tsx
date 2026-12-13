@@ -7,14 +7,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { orbitApi } from '#apis/orbit.api'
 import type { Planet } from '#services/planets.service'
 
-import { supportsWebGL } from '../../lib/webgl'
+import { supportsWebGL } from '#lib/webgl'
 import { FieldMapView } from '../FieldMapView'
 
 vi.mock('#apis/orbit.api', () => ({ orbitApi: { get: vi.fn<(url: string) => Promise<unknown>>() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/planets">{children}</a>,
 }))
-vi.mock('../../lib/webgl', () => ({ supportsWebGL: vi.fn<() => boolean>() }))
+vi.mock('#lib/webgl', () => ({ supportsWebGL: vi.fn<() => boolean>() }))
 // Stands in for the real scene, which needs a graphics card. `broken` makes it fail the way a lost context does.
 const scene = vi.hoisted(() => ({ broken: false, lost: false }))
 vi.mock('../FieldMap3D', () => ({

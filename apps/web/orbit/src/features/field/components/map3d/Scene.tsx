@@ -12,6 +12,7 @@ import {
   PointsMaterial,
   Sprite,
   SpriteMaterial,
+  Vector3,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
@@ -58,6 +59,9 @@ const TAIL = 0.9
 const FLY_OUT = 1.4
 /** A press that travels further than this, in pixels, was a drag and not a click. */
 const DRAG = 6
+/** The slow turn of a scene nobody can take hold of, in radians a second: the pace the controls turn an untouched map at. */
+const TURN = (0.4 * 2 * Math.PI) / 60
+const UP = new Vector3(0, 1, 0)
 
 const pointedAt = (key: string, event: ThreeEvent<PointerEvent | MouseEvent>): Pointed => ({
   key,
@@ -73,6 +77,9 @@ const pointedAt = (key: string, event: ThreeEvent<PointerEvent | MouseEvent>): P
  *
  * One clock runs the whole scene. It stops while `still` is true, so orbits,
  * spin and the slow turn of the camera all hold together and start together.
+ *
+ * With `interactive` off it is a picture to look at (the sign-in page): the
+ * view turns by itself, and nothing in it can be dragged or pointed at.
  */
 export function Scene({
   planet,
@@ -81,6 +88,8 @@ export function Scene({
   rings,
   still,
   reducedMotion,
+  interactive = true,
+  distance = VIEW_DISTANCE,
   onPoint,
   onLeave,
   onPick,
@@ -93,12 +102,16 @@ export function Scene({
   /** Hold everything where it is. Dragging still turns the view. */
   still: boolean
   reducedMotion: boolean
-  onPoint: (pointed: Pointed) => void
-  onLeave: (key: string) => void
+  /** Whether it can be dragged and pointed at. Off, the callbacks below are never called. */
+  interactive?: boolean
+  /** How far back the camera starts, on a wide scene. */
+  distance?: number
+  onPoint?: (pointed: Pointed) => void
+  onLeave?: (key: string) => void
   /** A click or tap on a satellite or launch (not the end of a drag). */
-  onPick: (pointed: Pointed) => void
+  onPick?: (pointed: Pointed) => void
   /** The person took hold of the scene to turn it. */
-  onGrab: () => void
+  onGrab?: () => void
 }) {
   const seconds = useRef(0)
   /** How far the launches have flown out: 0 at the planet, 1 in place. */
@@ -113,6 +126,10 @@ export function Scene({
     if (!still) seconds.current += step
     const now = seconds.current
 
+    if (!interactive && !still) {
+      state.camera.position.applyAxisAngle(UP, step * TURN)
+      state.camera.lookAt(0, 0, 0)
+    }
     if (planetRef.current) planetRef.current.rotation.y = now * 0.06
     for (const satellite of satellites) {
       const group = satelliteRefs.current.get(satellite.key)
@@ -150,19 +167,19 @@ export function Scene({
       // Nearest thing wins: nothing behind it is pointed at too.
       event.stopPropagation()
       // A button held down means the scene is being turned, not pointed at. (A tap is handled by onClick.)
-      if (event.nativeEvent.buttons === 0) onPoint(pointedAt(key, event))
+      if (event.nativeEvent.buttons === 0) onPoint?.(pointedAt(key, event))
     },
-    onPointerOut: () => onLeave(key),
+    onPointerOut: () => onLeave?.(key),
     onClick: (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation()
-      if (event.delta <= DRAG) onPick(pointedAt(key, event))
+      if (event.delta <= DRAG) onPick?.(pointedAt(key, event))
     },
   })
 
   return (
     <>
-      <Framing />
-      <Controls turning={!still && !reducedMotion} onGrab={onGrab} />
+      <Framing distance={distance} />
+      {interactive && <Controls turning={!still && !reducedMotion} onGrab={() => onGrab?.()} />}
       <Stars />
       <OrbitPaths />
       <AgeRings rings={rings} />
@@ -171,12 +188,14 @@ export function Scene({
         <Body tone={planet.tone} seed={planet.seed} radius={1} detail={96} />
       </group>
       {/* The planet hides what is behind it from the pointer too: only things with handlers block. */}
-      <Target
-        radius={1}
-        onPointerOver={(event) => event.stopPropagation()}
-        onPointerOut={() => {}}
-        onClick={(event) => event.stopPropagation()}
-      />
+      {interactive && (
+        <Target
+          radius={1}
+          onPointerOver={(event) => event.stopPropagation()}
+          onPointerOut={() => {}}
+          onClick={(event) => event.stopPropagation()}
+        />
+      )}
 
       {satellites.map((satellite) => (
         <group
@@ -188,7 +207,7 @@ export function Scene({
           position={satellitePoint(satellite.orbit, satellite.start, 0)}
         >
           <Body tone={satellite.tone} seed={satellite.seed} radius={SATELLITE_RADIUS} detail={32} />
-          <Target radius={SATELLITE_RADIUS * 1.9} {...handlers(satellite.key)} />
+          {interactive && <Target radius={SATELLITE_RADIUS * 1.9} {...handlers(satellite.key)} />}
         </group>
       ))}
 
@@ -201,7 +220,7 @@ export function Scene({
               <meshBasicMaterial color={WARM_WHITE} toneMapped={false} />
             </mesh>
             <sprite material={glow} scale={0.85} />
-            <Target radius={0.34} {...handlers(launch.key)} />
+            {interactive && <Target radius={0.34} {...handlers(launch.key)} />}
           </group>
         ))}
       </group>
@@ -369,7 +388,7 @@ const VIEW_ASPECT = 1.3
  * the map is: a tall, narrow phone needs more distance than a wide window.
  * When the map changes shape it moves by the difference.
  */
-function Framing() {
+function Framing({ distance }: { distance: number }) {
   const camera = useThree((state) => state.camera)
   const invalidate = useThree((state) => state.invalidate)
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height))
@@ -377,10 +396,10 @@ function Framing() {
   const fitted = useRef<number | null>(null)
   useEffect(() => {
     const fit = Math.max(1, VIEW_ASPECT / aspect)
-    camera.position.setLength(fitted.current === null ? VIEW_DISTANCE * fit : (camera.position.length() * fit) / fitted.current)
+    camera.position.setLength(fitted.current === null ? distance * fit : (camera.position.length() * fit) / fitted.current)
     fitted.current = fit
     invalidate()
-  }, [camera, aspect, invalidate])
+  }, [camera, aspect, distance, invalidate])
   return null
 }
 

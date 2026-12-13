@@ -1,9 +1,10 @@
 import { cn } from '@nauilabs/ui/lib/utils'
 
 /**
- * The sky behind the signed-in app: a still field of stars, a warm glow and
- * two tilted orbits in the mark's bronze. It never moves, because people read
- * over it, and it is decoration only, so it is hidden from assistive tech.
+ * The sky behind the signed-in app: a still field of stars and a warm glow
+ * low in the corner, where the galaxy sits (Galaxy, placed by AppShell). It
+ * never moves, because people read over it, and it is decoration only, so it
+ * is hidden from assistive tech.
  */
 
 const WIDTH = 1600
@@ -51,11 +52,6 @@ export function StarField({ className }: { className?: string }) {
           <stop offset="0%" stopColor="rgb(247 241 233 / 0.07)" />
           <stop offset="100%" stopColor="rgb(247 241 233 / 0)" />
         </radialGradient>
-        <radialGradient id="star-field-planet" cx="30%" cy="25%" r="85%">
-          <stop offset="0%" stopColor="rgb(214 200 180 / 0.5)" />
-          <stop offset="45%" stopColor="rgb(120 102 80 / 0.22)" />
-          <stop offset="100%" stopColor="rgb(13 9 7 / 0)" />
-        </radialGradient>
       </defs>
 
       <ellipse cx="1300" cy="820" rx="720" ry="520" fill="url(#star-field-glow)" />
@@ -64,18 +60,6 @@ export function StarField({ className }: { className?: string }) {
       {STARS.map((star) => (
         <circle key={star.id} cx={star.x} cy={star.y} r={star.r} fillOpacity={star.opacity} className="fill-foreground" />
       ))}
-
-      {/* A far planet low in the corner, clear of the reading column, and the orbits around it. */}
-      <g transform="translate(1390 830)">
-        <g transform="rotate(-24)" fill="none">
-          <ellipse rx="210" ry="74" className="stroke-bronze/35" />
-          <ellipse rx="380" ry="134" className="stroke-bronze/20" />
-          <ellipse rx="590" ry="208" strokeDasharray="2 7" className="stroke-foreground/15" />
-          <circle cx="-197" cy="-26" r="4" className="fill-bronze" />
-          <circle cx="352" cy="50" r="2.6" className="fill-bronze/80" />
-        </g>
-        <circle r="58" fill="url(#star-field-planet)" />
-      </g>
     </svg>
   )
 }
