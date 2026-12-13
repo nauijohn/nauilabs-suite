@@ -1,5 +1,6 @@
 import { HttpApi } from "effect/http-api"
 import { App1Api } from "./modules/app1/api.ts"
+import { ConstellationApi } from "./modules/constellation/api.ts"
 import { HealthApi } from "./modules/health/api.ts"
 import { OrbitApi } from "./modules/orbit/api.ts"
 import { ZenithApi } from "./modules/zenith/api.ts"
@@ -25,5 +26,6 @@ export class Api extends HttpApi.make("portfolio")
   .addHttpApi(App1Api)
   .addHttpApi(OrbitApi)
   .addHttpApi(ZenithApi)
+  .addHttpApi(ConstellationApi)
   .prefix("/api")
   .addHttpApi(HealthApi) {}

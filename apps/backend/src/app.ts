@@ -1,5 +1,6 @@
 import { Layer } from "effect"
 import type { SqlClient } from "effect/sql/SqlClient"
+import type { ConstellationSql } from "./modules/constellation/db.ts"
 import type { OrbitSql } from "./modules/orbit/db.ts"
 import type { ZenithSql } from "./modules/zenith/db.ts"
 import type { AccessTokens } from "./platform/auth/services/jwt.ts"
@@ -11,6 +12,10 @@ import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { Api } from "./api.ts"
 import { ItemsHandlersLive } from "./modules/app1/items/handlers/index.ts"
 import { Items } from "./modules/app1/items/services/items.ts"
+import { BoardsHandlersLive } from "./modules/constellation/boards/handlers/index.ts"
+import { Boards } from "./modules/constellation/boards/services/boards.ts"
+import { LiveRouteLive } from "./modules/constellation/live/route.ts"
+import { BoardHub } from "./modules/constellation/live/services/hub.ts"
 import { HealthHandlersLive } from "./modules/health/handlers/index.ts"
 import { LaunchesHandlersLive, LaunchWritesHandlersLive } from "./modules/orbit/launches/handlers/index.ts"
 import { Launches } from "./modules/orbit/launches/services/launches.ts"
@@ -44,6 +49,7 @@ const HandlersLive = Layer.mergeAll(
   PlanetWritesHandlersLive,
   StaysHandlersLive,
   BookingsHandlersLive,
+  BoardsHandlersLive,
   AuthHandlersLive,
   UsersHandlersLive,
 )
@@ -55,6 +61,8 @@ export const ApiLive = Layer.mergeAll(
     Layer.provideMerge(Layer.mergeAll(AuthenticationLive, BasicLoginLive, ViewerLive)),
   ),
   HttpApiScalar.layer(Api, { path: "/api/docs" }),
+  // Constellation's WebSocket: a plain route, since it is not a request-and-response endpoint.
+  LiveRouteLive,
 )
 
 /**
@@ -62,7 +70,7 @@ export const ApiLive = Layer.mergeAll(
  * Handlers yield services per request, so they must be provided here (to the
  * whole app), not with Layer.provide on a handlers layer.
  */
-export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | ZenithSql | AccessTokens | Password | AppConfig, E, R>) =>
+export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | ZenithSql | ConstellationSql | AccessTokens | Password | AppConfig, E, R>) =>
   Layer.mergeAll(
     Users.layer,
     RefreshTokens.layer,
@@ -72,4 +80,6 @@ export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | Zeni
     Stays.layer,
     // The only payment provider so far. A real one is chosen here, from config.
     Bookings.layer.pipe(Layer.provide(PaymentGateway.layerSandbox)),
+    // The hub is shared: Boards publishes to it, and the live route reads from it.
+    Boards.layer.pipe(Layer.provideMerge(BoardHub.layer)),
   ).pipe(Layer.provideMerge(infra))
