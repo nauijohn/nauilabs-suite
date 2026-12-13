@@ -59,15 +59,15 @@ export function galaxyStars(count: number, seed = 1): GalaxyStar[] {
     let r: number
     let angle: number
     let height: number
-    if (kind < 0.24) {
+    if (kind < 0.2) {
       // The bulge: a ball of old stars, packed tighter the nearer the middle.
-      r = random() ** 2.2 * 0.3
+      r = random() ** 2 * 0.3
       angle = random() * 2 * Math.PI
       height = spread() * 0.09 * (1 - r / 0.3) + spread() * 0.015
-    } else if (kind < 0.86) {
+    } else if (kind < 0.82) {
       // An arm: the further out, the further round, and the wider the arm has spread.
-      r = 0.06 + 0.94 * random() ** 1.6
-      angle = (random() < 0.5 ? 0 : Math.PI) + r * WINDS * 2 * Math.PI + (spread() * (0.16 + 0.1 * r)) / (0.35 + r)
+      r = 0.02 + 0.98 * random() ** 1.3
+      angle = (random() < 0.5 ? 0 : Math.PI) + r * WINDS * 2 * Math.PI + (spread() * (0.17 + 0.12 * r)) / (0.35 + r)
       height = spread() * 0.022
     } else {
       // The haze between the arms.
@@ -82,9 +82,9 @@ export function galaxyStars(count: number, seed = 1): GalaxyStar[] {
       y: Math.max(-THICKNESS, Math.min(THICKNESS, height)),
       z: r * Math.sin(angle),
       // Most stars are faint and small; a few are near and bright.
-      size: 0.45 + brightness ** 4 * 1.5,
+      size: 0.34 + brightness ** 6 * 1.7,
       // The rim thins out into the dark.
-      alpha: (0.14 + 0.86 * brightness ** 2.5) * (1 - 0.72 * r),
+      alpha: (0.1 + 0.9 * brightness ** 3) * (1 - 0.6 * r),
       // The middle is old and warm; the arms carry more bronze.
       warm: random() < 0.82 - 0.3 * r,
     }

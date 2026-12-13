@@ -122,9 +122,10 @@ Explore's feeds look back a fixed 30 days. The API's windows are
 Orbit exists to get away from endless scrolling. Explore has a feed, but
 the idea is a picture you look at: you are a planet, the people who
 follow you circle it as satellites, and each launch leaves your planet and
-drifts outward as days pass. The sign-in and sign-up pages draw this
-(`OrbitScene`); a live version built from real data, including the topics
-you sit close to, is planned.
+drifts outward as days pass. The sign-in and sign-up pages show it in
+the Field's own 3D scene with sample data (`AuthScene3D`; the flat
+`OrbitScene` is its fallback), and the Field shows it live, built from your
+real data. The sky behind the signed-in app carries a far galaxy (`Galaxy`).
 
 ## Messages
 

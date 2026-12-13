@@ -37,7 +37,7 @@ const RING_LABELS = ['1 day', '3 days', '7 days']
 const RINGS: ReadonlyArray<SceneRing> = ringsFor(1).map((ring, index) => ({ r: ring.r * WORLD, label: RING_LABELS[index] ?? '' }))
 
 /** Closer than the Field's map stands: here the scene is the page, and may run off its edges. */
-const DISTANCE = 14.5
+const DISTANCE = 15.5
 
 /**
  * How Orbit works, in the Field's own 3D scene: a planet, the satellites
@@ -64,7 +64,11 @@ export default function AuthScene3D({
         A planet at the centre. Satellites, the people who follow you, circle it on tilted orbits. Launches leave the
         planet and drift outward past rings marked 1 day, 3 days and 7 days.
       </p>
-      <div aria-hidden="true" className="absolute inset-0 motion-safe:animate-rise">
+      {/* The outer ring runs past the sides of the box: fade it out there, so it never ends in a straight cut. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 [mask-image:linear-gradient(to_right,transparent,black_14%,black_80%,transparent)] motion-safe:animate-rise"
+      >
         <Canvas
           camera={{ position: [0, 5.5, 14.5], fov: 42, near: 0.1, far: 400 }}
           dpr={[1, 2]}

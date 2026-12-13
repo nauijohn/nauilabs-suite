@@ -4,8 +4,10 @@ import { useEffect, useRef } from 'react'
 import { type GalaxyStar, type GalaxyView, galaxyStars, project } from '#lib/galaxy'
 
 /** Seen from above and to one side, leaning the way the mark's orbits lean. */
-const VIEW: GalaxyView = { tilt: 0.62, roll: -0.42, distance: 2.6 }
-const STAR_COUNT = 5200
+const VIEW: GalaxyView = { tilt: 0.72, roll: -0.42, distance: 2.6 }
+const STAR_COUNT = 16000
+/** One star in this many also lights the dust around it: what joins the stars of an arm into a band of light. */
+const CLOUD_EVERY = 7
 
 /** Orbit's warm white and bronze (styles.css: --foreground and --bronze, dark), as canvas colours. */
 const WARM = '247 241 233'
@@ -26,6 +28,23 @@ function glow(context: CanvasRenderingContext2D, radius: number, stops: Readonly
   context.arc(0, 0, radius, 0, 2 * Math.PI)
   context.fill()
   context.restore()
+}
+
+/** A soft round patch of bronze light, drawn once and stamped wherever an arm's dust glows. */
+function cloud(size: number): HTMLCanvasElement {
+  const patch = document.createElement('canvas')
+  patch.width = size
+  patch.height = size
+  const context = patch.getContext('2d')
+  if (context) {
+    const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    gradient.addColorStop(0, `rgb(${BRONZE} / 1)`)
+    gradient.addColorStop(0.4, `rgb(${BRONZE} / 0.35)`)
+    gradient.addColorStop(1, `rgb(${BRONZE} / 0)`)
+    context.fillStyle = gradient
+    context.fillRect(0, 0, size, size)
+  }
+  return patch
 }
 
 function paint(canvas: HTMLCanvasElement) {
@@ -53,14 +72,23 @@ function paint(canvas: HTMLCanvasElement) {
     [1, `rgb(${BRONZE} / 0)`],
   ])
   glow(context, radius * 0.3, [
-    [0, 'rgb(255 240 214 / 0.85)'],
-    [0.16, `rgb(${WARM} / 0.42)`],
+    [0, 'rgb(255 240 214 / 0.7)'],
+    [0.2, `rgb(${WARM} / 0.26)`],
     [0.5, `rgb(${BRONZE} / 0.12)`],
     [1, `rgb(${BRONZE} / 0)`],
   ])
 
-  for (const star of stars) {
+  const dust = Math.max(8, Math.round(radius * 0.11))
+  const patch = cloud(dust)
+  for (const [index, star] of stars.entries()) {
     const point = project(star, VIEW)
+    if (index % CLOUD_EVERY === 0) {
+      const size = dust * point.scale
+      // Less of it in the middle, where the stars alone are already bright.
+      context.globalAlpha = 0.04 * star.alpha ** 0.4 * Math.min(1, 0.25 + 2.5 * Math.hypot(star.x, star.z))
+      context.drawImage(patch, point.x * radius - size / 2, -point.y * radius - size / 2, size, size)
+      context.globalAlpha = 1
+    }
     context.fillStyle = `rgb(${star.warm ? WARM : BRONZE} / ${star.alpha.toFixed(3)})`
     context.beginPath()
     // The canvas counts y downwards.
