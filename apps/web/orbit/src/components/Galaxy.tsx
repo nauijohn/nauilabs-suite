@@ -8,6 +8,8 @@ const VIEW: GalaxyView = { tilt: 0.72, roll: -0.42, distance: 2.6 }
 const STAR_COUNT = 16000
 /** One star in this many also lights the dust around it: what joins the stars of an arm into a band of light. */
 const CLOUD_EVERY = 7
+/** The most pixels along the canvas's longer side. */
+export const MAX_SIDE = 1600
 
 /** Orbit's warm white and bronze (styles.css: --foreground and --bronze, dark), as canvas colours. */
 const WARM = '247 241 233'
@@ -48,8 +50,10 @@ function cloud(size: number): HTMLCanvasElement {
 }
 
 function paint(canvas: HTMLCanvasElement) {
-  // Sharp on dense screens, but no finer than 2: past that it is cost without a visible gain.
-  const density = Math.min(window.devicePixelRatio || 1, 2)
+  // Sharp on dense screens, but only up to a point: the picture is soft by nature, and on a large
+  // screen a canvas at full density would hold tens of megabytes for a decoration.
+  const longest = Math.max(canvas.clientWidth, canvas.clientHeight)
+  const density = Math.min(window.devicePixelRatio || 1, 2, MAX_SIDE / Math.max(1, longest))
   const width = Math.round(canvas.clientWidth * density)
   const height = Math.round(canvas.clientHeight * density)
   if (width === 0 || height === 0) return
@@ -110,11 +114,19 @@ export function Galaxy({ className }: { className?: string }) {
   useEffect(() => {
     const element = canvas.current
     if (!element) return
-    paint(element)
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => paint(element))
+    if (typeof ResizeObserver === 'undefined') return paint(element)
+    // The observer reports once as it starts, which is the first paint. While a window is being
+    // dragged to a new size it reports constantly: paint once per frame at most, not once per report.
+    let waiting = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(waiting)
+      waiting = requestAnimationFrame(() => paint(element))
+    })
     observer.observe(element)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(waiting)
+      observer.disconnect()
+    }
   }, [])
 
   return <canvas ref={canvas} aria-hidden="true" className={cn('pointer-events-none', className)} />
