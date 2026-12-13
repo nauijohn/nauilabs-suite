@@ -12,7 +12,7 @@ import { getSatellites, type Planet } from '#services/planets.service'
 import { placeLaunches } from '../lib/map'
 import { writeFailure } from '../lib/messages'
 import { DEFAULT_SPAN, emptySpan, longestSpan, positionOf, scrollSpan, spanAt, spanLabel } from '../lib/span'
-import { supportsWebGL } from '../lib/webgl'
+import { supportsWebGL } from '#lib/webgl'
 import { FieldMap } from './FieldMap'
 
 /** The 3D map and three.js with it, fetched only when a map is opened. */
