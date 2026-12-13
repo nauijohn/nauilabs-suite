@@ -1,0 +1,93 @@
+import { cn } from '@nauilabs/ui/lib/utils'
+import { useEffect, useRef } from 'react'
+
+import { type GalaxyStar, type GalaxyView, galaxyStars, project } from '#lib/galaxy'
+
+/** Seen from above and to one side, leaning the way the mark's orbits lean. */
+const VIEW: GalaxyView = { tilt: 0.62, roll: -0.42, distance: 2.6 }
+const STAR_COUNT = 5200
+
+/** Orbit's warm white and bronze (styles.css: --foreground and --bronze, dark), as canvas colours. */
+const WARM = '247 241 233'
+const BRONZE = '184 152 114'
+
+/** Made the first time it is painted, and kept: the same galaxy for every page. */
+let stars: ReadonlyArray<GalaxyStar> | undefined
+
+/** An oval glow centred on the galaxy, lying in its disc: `stops` are [where from 0 to 1, colour]. */
+function glow(context: CanvasRenderingContext2D, radius: number, stops: ReadonlyArray<readonly [number, string]>) {
+  context.save()
+  context.rotate(-VIEW.roll)
+  context.scale(1, Math.sin(VIEW.tilt))
+  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, radius)
+  for (const [at, colour] of stops) gradient.addColorStop(at, colour)
+  context.fillStyle = gradient
+  context.beginPath()
+  context.arc(0, 0, radius, 0, 2 * Math.PI)
+  context.fill()
+  context.restore()
+}
+
+function paint(canvas: HTMLCanvasElement) {
+  // Sharp on dense screens, but no finer than 2: past that it is cost without a visible gain.
+  const density = Math.min(window.devicePixelRatio || 1, 2)
+  const width = Math.round(canvas.clientWidth * density)
+  const height = Math.round(canvas.clientHeight * density)
+  if (width === 0 || height === 0) return
+  // Setting the size clears the canvas, so every paint starts from nothing.
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) return
+
+  stars ??= galaxyStars(STAR_COUNT)
+  /** The disc's radius in pixels: the rim reaches the edge of the box. */
+  const radius = Math.min(width, height) / 2
+  context.translate(width / 2, height / 2)
+  // Light adds up: where stars crowd, the picture brightens, as a real one does.
+  context.globalCompositeOperation = 'lighter'
+
+  glow(context, radius, [
+    [0, `rgb(${BRONZE} / 0.16)`],
+    [0.45, `rgb(${BRONZE} / 0.05)`],
+    [1, `rgb(${BRONZE} / 0)`],
+  ])
+  glow(context, radius * 0.3, [
+    [0, 'rgb(255 240 214 / 0.85)'],
+    [0.16, `rgb(${WARM} / 0.42)`],
+    [0.5, `rgb(${BRONZE} / 0.12)`],
+    [1, `rgb(${BRONZE} / 0)`],
+  ])
+
+  for (const star of stars) {
+    const point = project(star, VIEW)
+    context.fillStyle = `rgb(${star.warm ? WARM : BRONZE} / ${star.alpha.toFixed(3)})`
+    context.beginPath()
+    // The canvas counts y downwards.
+    context.arc(point.x * radius, -point.y * radius, star.size * point.scale * density * 0.62, 0, 2 * Math.PI)
+    context.fill()
+  }
+}
+
+/**
+ * A far galaxy, for a corner of the sky. Its stars are placed in space
+ * (lib/galaxy) and painted once onto a plain canvas, so it has real depth
+ * and costs nothing after that: it never moves, because people read over
+ * it. It is painted again only when its box changes size. Decoration only,
+ * so it is hidden from assistive tech.
+ */
+export function Galaxy({ className }: { className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const element = canvas.current
+    if (!element) return
+    paint(element)
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => paint(element))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return <canvas ref={canvas} aria-hidden="true" className={cn('pointer-events-none', className)} />
+}
