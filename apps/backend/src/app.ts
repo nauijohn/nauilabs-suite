@@ -1,6 +1,7 @@
 import { Layer } from "effect"
 import type { SqlClient } from "effect/sql/SqlClient"
 import type { OrbitSql } from "./modules/orbit/db.ts"
+import type { ZenithSql } from "./modules/zenith/db.ts"
 import type { AccessTokens } from "./platform/auth/services/jwt.ts"
 import type { Password } from "./platform/auth/services/password.ts"
 import { RefreshTokens } from "./platform/auth/services/refresh-tokens.ts"
@@ -15,6 +16,11 @@ import { LaunchesHandlersLive, LaunchWritesHandlersLive } from "./modules/orbit/
 import { Launches } from "./modules/orbit/launches/services/launches.ts"
 import { PlanetsHandlersLive, PlanetWritesHandlersLive } from "./modules/orbit/planets/handlers/index.ts"
 import { Planets } from "./modules/orbit/planets/services/planets.ts"
+import { BookingsHandlersLive } from "./modules/zenith/bookings/handlers/index.ts"
+import { Bookings } from "./modules/zenith/bookings/services/bookings.ts"
+import { PaymentGateway } from "./modules/zenith/payments/services/gateway.ts"
+import { StaysHandlersLive } from "./modules/zenith/stays/handlers/index.ts"
+import { Stays } from "./modules/zenith/stays/services/stays.ts"
 import { AuthHandlersLive } from "./platform/auth/handlers/index.ts"
 import { UsersHandlersLive } from "./platform/users/handlers/index.ts"
 import { AuthenticationLive, BasicLoginLive } from "./platform/auth/middleware.ts"
@@ -36,6 +42,8 @@ const HandlersLive = Layer.mergeAll(
   LaunchWritesHandlersLive,
   PlanetsHandlersLive,
   PlanetWritesHandlersLive,
+  StaysHandlersLive,
+  BookingsHandlersLive,
   AuthHandlersLive,
   UsersHandlersLive,
 )
@@ -54,5 +62,14 @@ export const ApiLive = Layer.mergeAll(
  * Handlers yield services per request, so they must be provided here (to the
  * whole app), not with Layer.provide on a handlers layer.
  */
-export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | AccessTokens | Password | AppConfig, E, R>) =>
-  Layer.mergeAll(Users.layer, RefreshTokens.layer, Items.layerMemory, Launches.layer, Planets.layer).pipe(Layer.provideMerge(infra))
+export const appServices = <E, R>(infra: Layer.Layer<SqlClient | OrbitSql | ZenithSql | AccessTokens | Password | AppConfig, E, R>) =>
+  Layer.mergeAll(
+    Users.layer,
+    RefreshTokens.layer,
+    Items.layerMemory,
+    Launches.layer,
+    Planets.layer,
+    Stays.layer,
+    // The only payment provider so far. A real one is chosen here, from config.
+    Bookings.layer.pipe(Layer.provide(PaymentGateway.layerSandbox)),
+  ).pipe(Layer.provideMerge(infra))
