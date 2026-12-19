@@ -4,9 +4,9 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "Debug @org/backend with Nx",
+      "name": "Debug @nauilabs/backend with Nx",
       "runtimeExecutable": "bun",
-      "runtimeArgs": ["nx", "serve", "@org/backend"],
+      "runtimeArgs": ["nx", "serve", "@nauilabs/backend"],
       "env": {
         "NODE_OPTIONS": "--inspect=9229"
       },

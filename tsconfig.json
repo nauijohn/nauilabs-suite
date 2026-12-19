@@ -7,13 +7,22 @@
       "path": "./apps/backend"
     },
     {
-      "path": "./apps/web/tangent-e2e"
+      "path": "./apps/web/orbit-e2e"
     },
     {
-      "path": "./apps/web/tangent"
+      "path": "./apps/web/orbit"
+    },
+    {
+      "path": "./apps/web/zenith"
+    },
+    {
+      "path": "./apps/web/constellation"
     },
     {
       "path": "./packages/ui"
+    },
+    {
+      "path": "./packages/contracts"
     },
     {
       "path": "./apps/web/beacon"

@@ -1,0 +1,20 @@
+import { createFileRoute, redirect } from '@tanstack/react-router'
+
+import { SignInPage } from '#features/auth/components/SignInPage'
+import { safeRedirect } from '#lib/safe-redirect'
+import { getSession } from '#services/auth.service'
+
+export const Route = createFileRoute('/sign-in')({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+  }),
+  // Already signed in: go where they were headed.
+  beforeLoad: async ({ context, search }) => {
+    const user = await context.queryClient.ensureQueryData(getSession())
+    if (user) throw redirect({ href: safeRedirect(search.redirect), replace: true })
+  },
+  component: function Page() {
+    const { redirect } = Route.useSearch()
+    return <SignInPage redirect={redirect} />
+  },
+})

@@ -18,5 +18,10 @@
     "src/**/__tests__/**",
     "src/**/*.test.ts",
     "src/test/**"
+  ],
+  "references": [
+    {
+      "path": "../../packages/contracts/tsconfig.lib.json"
+    }
   ]
 }

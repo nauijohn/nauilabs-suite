@@ -1,0 +1,139 @@
+import { relativeTime } from '#lib/relative-time'
+import type { Launch } from '#services/launches.service'
+import type { Planet } from '#services/planets.service'
+
+/**
+ * Where things sit on the Field's map: your planet in the centre, your
+ * satellites on three orbits around it, and your launches further out the
+ * older they are. Pure maths, so the scene (FieldMap) only draws.
+ *
+ * Distances are in view units: the scene's viewBox is `-200 -200 400 400`,
+ * centred on the planet.
+ */
+export const MAP = {
+  /** The planet's radius. */
+  planet: 24,
+  /** Where a launch from this instant sits: just clear of the planet. */
+  inner: 40,
+  /** The outer ring: a launch as old as the span. */
+  outer: 172,
+} as const
+
+export const DAY_MS = 86_400_000
+
+/** A dashed ring marking an age, and what it says. */
+export interface Ring {
+  readonly r: number
+  readonly label: string
+}
+
+/** A launch with its distance from the planet and the direction it left in (degrees). */
+export interface PlacedLaunch {
+  readonly launch: Launch
+  readonly r: number
+  readonly angle: number
+}
+
+/** A satellite with the orbit it rides (0 is closest) and where on it it starts (degrees). */
+export interface PlacedSatellite {
+  readonly planet: Planet
+  readonly orbit: 0 | 1 | 2
+  readonly start: number
+}
+
+/**
+ * How far from the planet's centre a launch of this age sits.
+ *
+ * A square-root curve: distance rises fast and then flattens. Most launches
+ * people look at are recent; a straight line bunches them against the planet
+ * and leaves the outer two thirds nearly empty. This spreads today's launches
+ * apart and squeezes the old ones together at the edge. A launch a quarter of
+ * the window old is already half way out.
+ *
+ * The rings come from this same function, so they bunch the same way.
+ *
+ * The contract (pinned by map.spec.ts):
+ *   - age 0                → exactly MAP.inner
+ *   - age === windowMs     → exactly MAP.outer
+ *   - older is never closer
+ *   - clamped: a negative age (clock skew) gives MAP.inner, an age past the
+ *     window gives MAP.outer
+ */
+export function launchRadius(ageMs: number, windowMs: number): number {
+  const travelled = Math.sqrt(Math.min(1, Math.max(0, ageMs / windowMs)))
+  return MAP.inner + (MAP.outer - MAP.inner) * travelled
+}
+
+const HOUR_MS = 3_600_000
+const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`
+
+/**
+ * An age in words, as a ring is labelled: "8 hours", "12 days", "6 months",
+ * "3.6 years". Each unit hands over late enough that the thirds of any
+ * planet's life read differently: a day-old planet gets hours, a
+ * two-month-old one days.
+ */
+export function ageLabel(ms: number): string {
+  const hours = Math.max(1, Math.round(ms / HOUR_MS))
+  if (hours < 48 && hours % 24 !== 0) return plural(hours, 'hour')
+  const days = Math.max(1, Math.round(ms / DAY_MS))
+  if (days < 60) return plural(days, 'day')
+  if (days < 730) {
+    const months = Math.round(days / 30.44)
+    return months % 12 === 0 ? plural(months / 12, 'year') : plural(months, 'month')
+  }
+  return plural(Math.round((days / 365.25) * 10) / 10, 'year')
+}
+
+/**
+ * The three age rings for a span: thirds of it, the outer one being all of it.
+ * The rings stay where they are as the span changes; only their labels move.
+ */
+export function ringsFor(spanMs: number): ReadonlyArray<Ring> {
+  return [1, 2, 3].map((third) => {
+    const age = (spanMs * third) / 3
+    return { r: launchRadius(age, spanMs), label: ageLabel(age) }
+  })
+}
+
+/** The direction a launch left in, 0–359 degrees: taken from its id, so it never moves between visits. */
+export function launchAngle(id: string): number {
+  let hash = 0
+  for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0
+  // The golden angle keeps ids that differ only in their last character from landing side by side.
+  return Math.round((Math.abs(hash) * 137.508) % 360) % 360
+}
+
+/** The launches no older than the window, newest first, each with its place on the map. */
+export function placeLaunches(launches: ReadonlyArray<Launch>, windowMs: number, now: number): ReadonlyArray<PlacedLaunch> {
+  return launches
+    .map((launch) => ({ launch, age: now - Date.parse(launch.createdAt) }))
+    .filter(({ age }) => Number.isFinite(age) && age <= windowMs)
+    .sort((a, b) => a.age - b.age)
+    .map(({ launch, age }) => ({ launch, r: launchRadius(age, windowMs), angle: launchAngle(launch.id) }))
+}
+
+/** Where the first satellite on each orbit starts, so the three orbits don't line up. */
+const ORBIT_OFFSETS = [20, 80, 140] as const
+
+/** Satellites dealt onto the three orbits in turn, in the order given, evenly spaced along each. */
+export function placeSatellites(planets: ReadonlyArray<Planet>): ReadonlyArray<PlacedSatellite> {
+  return planets.map((planet, index) => {
+    const orbit = (index % 3) as 0 | 1 | 2
+    const onThisOrbit = Math.ceil((planets.length - orbit) / 3)
+    return { planet, orbit, start: (ORBIT_OFFSETS[orbit] + (Math.floor(index / 3) * 360) / onThisOrbit) % 360 }
+  })
+}
+
+/** The start of a launch on one line, with an ellipsis when there was more. */
+export function excerpt(text: string, max: number): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  return line.length > max ? `${line.slice(0, max)}…` : line
+}
+
+/** When a launch left, in words that read aloud: "just now", "3d ago", "on 2 Nov". */
+export function launchedWhen(createdAt: string, now: number): string {
+  const when = relativeTime(createdAt, now)
+  if (when === 'now') return 'just now'
+  return /^\d+[mhd]$/.test(when) ? `${when} ago` : `on ${when}`
+}

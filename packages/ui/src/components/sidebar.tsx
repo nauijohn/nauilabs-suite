@@ -4,23 +4,23 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-import { useIsMobile } from "@org/ui/hooks/use-mobile"
-import { Button } from "@org/ui/components/button"
-import { Input } from "@org/ui/components/input"
-import { Separator } from "@org/ui/components/separator"
+import { useIsMobile } from "@nauilabs/ui/hooks/use-mobile"
+import { Button } from "@nauilabs/ui/components/button"
+import { Input } from "@nauilabs/ui/components/input"
+import { Separator } from "@nauilabs/ui/components/separator"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@org/ui/components/sheet"
-import { Skeleton } from "@org/ui/components/skeleton"
+} from "@nauilabs/ui/components/sheet"
+import { Skeleton } from "@nauilabs/ui/components/skeleton"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@org/ui/components/tooltip"
+} from "@nauilabs/ui/components/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"

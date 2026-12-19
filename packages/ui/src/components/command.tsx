@@ -8,11 +8,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@org/ui/components/dialog"
+} from "@nauilabs/ui/components/dialog"
 import {
   InputGroup,
   InputGroupAddon,
-} from "@org/ui/components/input-group"
+} from "@nauilabs/ui/components/input-group"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
 function Command({

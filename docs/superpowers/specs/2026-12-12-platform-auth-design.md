@@ -424,7 +424,7 @@ All errors are `HttpApiError.Problem` (RFC 9457), following the existing
 ## Testing
 
 Tests run with **`bun test`** (not Vitest) via an Nx `test` target on
-`@org/backend`, because `bun:sqlite` and `Bun.password` don't exist under
+`@nauilabs/backend`, because `bun:sqlite` and `Bun.password` don't exist under
 Vitest's Node runtime and faking them would weaken the tests. *(Builder call.)*
 
 - Service-level tests against an in-memory SQLite (`:memory:`)
@@ -438,7 +438,7 @@ Vitest's Node runtime and faking them would weaken the tests. *(Builder call.)*
   logout → `me` returns 401. Also: an unverified user gets 403 on post; reset
   makes every other browser's refresh fail; the 6th bad login returns 429; a reset request for an
   unknown email returns 202.
-- Run through Nx (`bun nx test @org/backend`).
+- Run through Nx (`bun nx test @nauilabs/backend`).
 
 ## Left to the builder
 

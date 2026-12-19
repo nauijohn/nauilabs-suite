@@ -33,7 +33,7 @@
 
 ## Global Constraints
 
-- All paths below are relative to `apps/backend/`. Run commands from the repo root through Nx: `bun nx <target> @org/backend`.
+- All paths below are relative to `apps/backend/`. Run commands from the repo root through Nx: `bun nx <target> @nauilabs/backend`.
 - Pin `@effect/sql-sqlite-bun` to exactly `4.2.1`, matching `effect`/`@effect/platform-bun`. Add no other runtime dependencies.
 - Services use only `SqlClient` from `effect/unstable/sql` (or the path the installed package exports) and never import `bun:sqlite` outside `src/db.ts`.
 - Portable SQL only: the `sql` template tag, `ON CONFLICT … DO UPDATE`, `RETURNING`. No `INSERT OR IGNORE`, `AUTOINCREMENT`, `rowid`, or SQLite date functions. No boolean columns.
@@ -141,9 +141,9 @@ test("foreign keys are enforced", () =>
 // run = (eff) => Effect.runPromise(Effect.provide(eff, DbTest))
 ```
 
-- [ ] **Step 3: Run it to confirm it fails.** Run `bun nx test @org/backend`. Expected: FAIL (cannot resolve `./db.ts` / `DbTest`).
+- [ ] **Step 3: Run it to confirm it fails.** Run `bun nx test @nauilabs/backend`. Expected: FAIL (cannot resolve `./db.ts` / `DbTest`).
 - [ ] **Step 4: Implement** `db.ts`, `migrations/sqlite/index.ts`, `test/db.ts` and `platform/time.ts` per the Interfaces above.
-- [ ] **Step 5: Run it to confirm it passes.** Run `bun nx test @org/backend` and `bun nx typecheck @org/backend`. Expected: both pass.
+- [ ] **Step 5: Run it to confirm it passes.** Run `bun nx test @nauilabs/backend` and `bun nx typecheck @nauilabs/backend`. Expected: both pass.
 - [ ] **Step 6: Commit.** `git add apps/backend && git commit -m "feat(backend): sqlite SqlClient layer, migrations, bun test target"`
 
 ---
@@ -174,7 +174,7 @@ test("apps are mounted per-app versioned", async () => {
 })
 ```
 
-- [ ] **Step 2: Run it to confirm it fails.** Run `bun nx test @org/backend`. Expected: FAIL (status 404 for `/api/app1/v1/items`).
+- [ ] **Step 2: Run it to confirm it fails.** Run `bun nx test @nauilabs/backend`. Expected: FAIL (status 404 for `/api/app1/v1/items`).
 - [ ] **Step 3: Implement** the prefix changes and `src/test/app.ts`. Update the comment block in `api.ts` to describe the new layout.
 - [ ] **Step 4: Run it to confirm it passes.** Run test and typecheck. Expected: both pass.
 - [ ] **Step 5: Commit.** `git commit -m "refactor(backend): per-app versioned prefixes /api/<app>/v1"`
@@ -214,7 +214,7 @@ test("apps are mounted per-app versioned", async () => {
   - A token signed with a different secret fails.
   - A token with `alg: "none"`, or a tampered payload segment, fails.
   - A token whose `aud` is `"other"` fails.
-- [ ] **Step 3: Run them to confirm they fail.** Run `bun nx test @org/backend`. Expected: FAIL (modules missing).
+- [ ] **Step 3: Run them to confirm they fail.** Run `bun nx test @nauilabs/backend`. Expected: FAIL (modules missing).
 - [ ] **Step 4: Implement** the three files.
 - [ ] **Step 5: Run them to confirm they pass.**
 - [ ] **Step 6: Commit.** `git commit -m "feat(platform): token crypto, Password service, JWT AccessTokens"`
@@ -314,7 +314,7 @@ test("apps are mounted per-app versioned", async () => {
   - `me` with no cookie → 401 and no `www-authenticate` header. `me` with `Cookie: access_token=garbage` → 401.
 - [ ] **Step 2: Run them to confirm they fail.**
 - [ ] **Step 3: Implement**, and wire `main.ts`.
-- [ ] **Step 4: Run them to confirm they pass.** Then `bun nx serve @org/backend` (with `JWT_SECRET` in `apps/backend/.env`). `/api/docs` should show the `access` cookie scheme on `me`.
+- [ ] **Step 4: Run them to confirm they pass.** Then `bun nx serve @nauilabs/backend` (with `JWT_SECRET` in `apps/backend/.env`). `/api/docs` should show the `access` cookie scheme on `me`.
 - [ ] **Step 5: Commit.** `git commit -m "feat(platform): signup, JWT access-cookie Authentication, me"`
 
 ---
@@ -548,6 +548,6 @@ test("apps are mounted per-app versioned", async () => {
   - like → `likes === 1`. `like` on an unknown id → 404.
 - [ ] **Step 2: Run it to confirm it fails.**
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run it to confirm it passes.** Then run the full suite, `typecheck`, `lint` and `build` for `@org/backend`.
-- [ ] **Step 5: Smoke test the running server.** Run `bun nx serve @org/backend`. With `curl -c jar -b jar`, go signup → copy the token from the console log → verify → profile → post → feed, all against `http://localhost:3000/api/...`. Check that `/api/docs` lists every new endpoint.
+- [ ] **Step 4: Run it to confirm it passes.** Then run the full suite, `typecheck`, `lint` and `build` for `@nauilabs/backend`.
+- [ ] **Step 5: Smoke test the running server.** Run `bun nx serve @nauilabs/backend`. With `curl -c jar -b jar`, go signup → copy the token from the console log → verify → profile → post → feed, all against `http://localhost:3000/api/...`. Check that `/api/docs` lists every new endpoint.
 - [ ] **Step 6: Commit.** `git commit -m "feat(tangent): SQL-backed posts with authenticated authorship"`
