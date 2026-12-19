@@ -1,0 +1,472 @@
+/* Vesper Atelier — original design for a fictional luxury lighting studio. */
+
+:root {
+  --oxblood-950: #160507;
+  --oxblood-900: #22090c;
+  --oxblood-800: #331016;
+  --oxblood-700: #4a1820;
+  --oxblood-600: #5e2129;
+  --amber-300: #f5c470;
+  --amber-400: #e9a844;
+  --amber-500: #c97f22;
+  --bronze-500: #7c5a33;
+  --bronze-700: #46311d;
+  --bone: #efe6da;
+  --bone-dim: #c9bba9;
+  --ink: #1a1210;
+
+  /* Scene palette — transformed by .is-lit / .is-day on each <svg>. */
+  --wall: var(--oxblood-800);
+  --panel: var(--oxblood-700);
+  --floor: var(--oxblood-950);
+  --amber-fill: #8a5a2a;
+  --amber-stroke: #5e3c1c;
+  --glow-opacity: 0;
+  --sheen-opacity: 0.06;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--oxblood-950);
+  color: var(--bone);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  line-height: 1.6;
+}
+
+.atelier {
+  min-height: 100vh;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--amber-400);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: color-mix(in srgb, var(--oxblood-950) 82%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--oxblood-700);
+}
+
+.brand {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--amber-300);
+}
+
+.site-header nav {
+  display: none;
+  gap: 1.25rem;
+}
+.site-header nav a {
+  color: var(--bone-dim);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+}
+.site-header nav a:hover,
+.site-header nav a:focus-visible {
+  color: var(--amber-300);
+}
+
+@media (min-width: 720px) {
+  .site-header nav {
+    display: flex;
+  }
+}
+
+/* Daylight / Illuminated control ------------------------------------------ */
+
+.light-toggle {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bronze-500);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.light-toggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--bone-dim);
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  padding: 0.45rem 0.95rem;
+  cursor: pointer;
+  transition:
+    background-color 0.5s ease,
+    color 0.5s ease;
+}
+.light-toggle button.is-active {
+  background: var(--amber-400);
+  color: var(--ink);
+}
+.light-toggle button:focus-visible {
+  outline: 2px solid var(--amber-300);
+  outline-offset: -2px;
+}
+
+/* Hero -------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  min-height: calc(100vh - 4rem);
+  display: grid;
+}
+.hero .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-copy {
+  position: relative;
+  align-self: end;
+  padding: 3rem 1.5rem 4rem;
+  max-width: 42rem;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+}
+.hero h1 {
+  font-size: clamp(2.8rem, 8vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Chapters ---------------------------------------------------------------- */
+
+.chapter {
+  display: grid;
+  gap: 2rem;
+  padding: 5rem 1.5rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 1s ease,
+    transform 1s ease;
+}
+.chapter.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+.chapter-visual {
+  margin: 0;
+  border: 1px solid var(--oxblood-700);
+  border-radius: 4px;
+  overflow: hidden;
+  aspect-ratio: 5 / 4;
+}
+.chapter-visual .scene {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.chapter-copy {
+  align-self: center;
+}
+.chapter-copy h2 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 400;
+  margin: 0.25rem 0 0.75rem;
+}
+.chapter-copy p {
+  color: var(--bone-dim);
+  max-width: 34rem;
+}
+
+@media (min-width: 860px) {
+  .chapter {
+    grid-template-columns: 3fr 2fr;
+  }
+  .chapter:nth-of-type(odd) .chapter-visual {
+    order: 2;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 0.75rem;
+  color: var(--amber-400);
+}
+
+/* Scene styling — the Daylight/Illuminated transformation ------------------- */
+
+.scene {
+  background: var(--oxblood-900);
+}
+
+.scene .room-wall {
+  fill: var(--wall);
+  transition: fill 1.2s ease;
+}
+.scene .room-panel {
+  fill: var(--panel);
+  opacity: 0.55;
+  transition: fill 1.2s ease;
+}
+.scene .room-floor {
+  fill: var(--floor);
+}
+.scene .room-floorline {
+  stroke: var(--oxblood-600);
+  stroke-width: 2;
+}
+.scene .detail-bg {
+  fill: var(--wall);
+  transition: fill 1.2s ease;
+}
+
+.scene .bronze-fill {
+  fill: var(--bronze-700);
+}
+.scene .bronze-stroke {
+  stroke: var(--bronze-700);
+  stroke-width: 4;
+  fill: none;
+  stroke-linecap: round;
+}
+.scene .bronze-ring {
+  fill: none;
+  stroke: var(--bronze-500);
+  stroke-width: 5;
+}
+
+.scene .amber-panel {
+  fill: var(--amber-fill);
+  stroke: var(--amber-stroke);
+  stroke-width: 1.5;
+  transition: fill 1.2s ease;
+}
+.scene .amber-fold {
+  stroke: var(--amber-stroke);
+  stroke-width: 1.25;
+  fill: none;
+}
+.scene .amber-facet {
+  stroke: var(--amber-stroke);
+  stroke-width: 0.6;
+  fill: none;
+  opacity: 0.6;
+}
+
+.scene .glow-layer {
+  opacity: var(--glow-opacity);
+  transition: opacity 1.2s ease;
+}
+.scene .glow {
+  fill: var(--amber-400);
+}
+.scene .glow-wide {
+  opacity: 0.16;
+}
+.scene .glow-mid {
+  opacity: 0.28;
+}
+.scene .glow-core {
+  opacity: 0.5;
+}
+.scene .glow-ray {
+  stroke: var(--amber-400);
+  stroke-width: 3;
+  opacity: 0.2;
+  fill: none;
+}
+.scene .floor-sheen {
+  fill: var(--amber-400);
+  opacity: var(--sheen-opacity);
+  transition: opacity 1.2s ease;
+}
+
+.scene .table-top {
+  fill: var(--bronze-700);
+}
+.scene .table-leg {
+  fill: var(--oxblood-900);
+  stroke: none;
+}
+.scene .table-setting {
+  fill: var(--bone);
+  opacity: 0.18;
+}
+
+/* Illuminated: deep shadows, lit glass, light thrown across the ceiling. */
+.scene.is-lit {
+  --wall: var(--oxblood-950);
+  --panel: #2a0b10;
+  --floor: #0d0304;
+  --amber-fill: var(--amber-400);
+  --amber-stroke: var(--amber-300);
+  --glow-opacity: 1;
+  --sheen-opacity: 0.3;
+}
+.scene.is-lit .amber-panel {
+  filter: drop-shadow(0 0 10px rgba(233, 168, 68, 0.55));
+}
+
+/* Daylight: the same scene in cooler, flatter light. */
+.scene.is-day {
+  --wall: var(--oxblood-700);
+  --panel: var(--oxblood-600);
+  --floor: var(--oxblood-900);
+  --amber-fill: #9c6b35;
+  --amber-stroke: #6b4522;
+  --glow-opacity: 0;
+  --sheen-opacity: 0.05;
+}
+
+/* Viewing form ------------------------------------------------------------- */
+
+.viewing {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 6rem;
+}
+.viewing h2 {
+  font-weight: 400;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  margin: 0.25rem 0 0.75rem;
+}
+.viewing > p {
+  color: var(--bone-dim);
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.1rem;
+}
+.field label {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--bone-dim);
+}
+.field input,
+.field select {
+  font: inherit;
+  color: var(--bone);
+  background: var(--oxblood-900);
+  border: 1px solid var(--bronze-500);
+  border-radius: 3px;
+  padding: 0.6rem 0.75rem;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--amber-300);
+  outline-offset: 1px;
+}
+
+.button-primary,
+.button-secondary {
+  font: inherit;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.button-primary {
+  background: var(--amber-400);
+  color: var(--ink);
+  border: 1px solid var(--amber-400);
+}
+.button-primary:hover {
+  background: var(--amber-300);
+}
+.button-secondary {
+  background: transparent;
+  color: var(--amber-300);
+  border: 1px solid var(--bronze-500);
+}
+.button-primary:focus-visible,
+.button-secondary:focus-visible {
+  outline: 2px solid var(--amber-300);
+  outline-offset: 2px;
+}
+
+.form-error {
+  color: #e88;
+}
+.form-note {
+  font-size: 0.8rem;
+  color: var(--bone-dim);
+  margin-top: 0.75rem;
+}
+
+.viewing-confirmation {
+  border: 1px solid var(--bronze-500);
+  border-radius: 4px;
+  padding: 1.5rem;
+  background: var(--oxblood-900);
+}
+.viewing-confirmation h3 {
+  margin-top: 0;
+  font-weight: 400;
+  color: var(--amber-300);
+}
+
+/* Footer ------------------------------------------------------------------- */
+
+.site-footer {
+  border-top: 1px solid var(--oxblood-700);
+  padding: 2rem 1.5rem 3rem;
+  text-align: center;
+  color: var(--bone-dim);
+  font-size: 0.85rem;
+}
+
+/* Reduced motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .chapter {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .scene .glow-layer,
+  .scene .room-wall,
+  .scene .room-panel,
+  .scene .detail-bg,
+  .scene .amber-panel,
+  .scene .floor-sheen,
+  .light-toggle button {
+    transition: none;
+  }
+}
