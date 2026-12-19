@@ -95,6 +95,20 @@
         "tailwindcss": "^4.3.5",
       },
     },
+    "apps/web/forge": {
+      "name": "@nauilabs/forge",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fontsource-variable/archivo": "^5.3.1",
+        "@fontsource-variable/public-sans": "^5.3.1",
+        "@tanstack/react-router": "^1.171.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@tanstack/router-plugin": "^1.170.1",
+        "tailwindcss": "^4.3.5",
+      },
+    },
     "apps/web/halo": {
       "name": "@nauilabs/halo",
       "version": "0.0.1",
@@ -530,6 +544,8 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@5.3.1", "", {}, "sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg=="],
+
     "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@5.3.2", "", {}, "sha512-OGyiJOTaae2Wf6PO26LGuXTAgZTV11gb0vqs+F6xpmk5OkUvnCArlIT//2yV78XgYGvrgDPUJzC4Gq9jdso7DQ=="],
 
     "@fontsource-variable/google-sans": ["@fontsource-variable/google-sans@5.3.5", "", {}, "sha512-EmTDQunM1hdxW7CgFV+CDLw13e+qWyyTx0lC7jNHIZFHdMdd6r5HfufJQvw4BTukE+vb7qLb+ngQVrC4nhb6Kw=="],
@@ -537,6 +553,8 @@
     "@fontsource-variable/instrument-sans": ["@fontsource-variable/instrument-sans@5.3.1", "", {}, "sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A=="],
 
     "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@5.3.1", "", {}, "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg=="],
+
+    "@fontsource-variable/public-sans": ["@fontsource-variable/public-sans@5.3.1", "", {}, "sha512-CqFfKAccDwwTjSB+8xcAyiCbOcd9V35/Jm/X01OjmAkzTX5+MO78vw09oNfX9qxYcdEf+/wTc0X0SjcEIkMXEQ=="],
 
     "@fontsource-variable/roboto": ["@fontsource-variable/roboto@5.3.1", "", {}, "sha512-EwmnbMFAw4WSkTuo6P2UFdOxW5EEN/A2dVMWy1w22/NXbH2yo0opHgaN95lbdKYoGsWBv11LbTesm8oX42DijQ=="],
 
@@ -631,6 +649,8 @@
     "@nauilabs/constellation": ["@nauilabs/constellation@workspace:apps/web/constellation"],
 
     "@nauilabs/contracts": ["@nauilabs/contracts@workspace:packages/contracts"],
+
+    "@nauilabs/forge": ["@nauilabs/forge@workspace:apps/web/forge"],
 
     "@nauilabs/halo": ["@nauilabs/halo@workspace:apps/web/halo"],
 
