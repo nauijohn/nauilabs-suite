@@ -127,6 +127,10 @@
       "name": "@nauilabs/orbit-e2e",
       "version": "0.0.1",
     },
+    "apps/web/vesper": {
+      "name": "@nauilabs/vesper",
+      "version": "0.0.1",
+    },
     "apps/web/zenith": {
       "name": "@nauilabs/zenith",
       "version": "0.0.1",
@@ -620,6 +624,8 @@
     "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
 
     "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
+
+    "@nauilabs/vesper": ["@nauilabs/vesper@workspace:apps/web/vesper"],
 
     "@nauilabs/zenith": ["@nauilabs/zenith@workspace:apps/web/zenith"],
 

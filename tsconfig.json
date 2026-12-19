@@ -26,6 +26,9 @@
     },
     {
       "path": "./apps/web/beacon"
+    },
+    {
+      "path": "./apps/web/vesper"
     }
   ],
   "compilerOptions": {}
