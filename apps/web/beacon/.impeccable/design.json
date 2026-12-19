@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T08:34:18.499Z",
+  "title": "Design System: Beacon",
+  "extensions": {
+    "breakpoints": [
+      {
+        "name": "compact-rail",
+        "value": "1150px"
+      },
+      {
+        "name": "top-navigation",
+        "value": "920px"
+      },
+      {
+        "name": "single-column",
+        "value": "680px"
+      }
+    ],
+    "motion": [
+      {
+        "name": "order-detail-reveal",
+        "value": "180ms ease-out",
+        "purpose": "Open an order record. Skip the reveal when reduced motion is requested."
+      }
+    ]
+  },
+  "narrative": {
+    "northStar": "Shift board",
+    "overview": "Use warm surfaces for the workspace, navy for the volume chart, and amber for links between a delay signal and the record behind it.",
+    "keyCharacteristics": [
+      "Flat surfaces with quiet dividers",
+      "Tabular figures",
+      "Text labels for order status"
+    ]
+  }
+}
