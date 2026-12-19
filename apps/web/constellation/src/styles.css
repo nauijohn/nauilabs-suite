@@ -1,0 +1,111 @@
+@import "@nauilabs/ui/globals.css";
+
+/*
+ * Constellation's theme: a star chart on drafting paper. Warm paper, ink-blue
+ * lines, and one bright colour per person.
+ *
+ * This file and packages/ui/src/styles/globals.css are the only CSS in the
+ * app. They set shadcn's tokens and global base styles; everything else is
+ * Tailwind classes on shadcn components (the same rules as Orbit:
+ * apps/web/orbit/docs/styling.md).
+ *
+ * Constellation is light only: a board is a working surface, read for hours.
+ */
+
+@theme inline {
+  --font-sans: "Roboto Variable", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Instrument Sans Variable", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Constellation extensions, as Tailwind colours: bg-lane, text-good, bg-member-3, … */
+  --color-lane: var(--lane);
+  --color-border-strong: var(--border-strong);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+
+  /* One colour per person on a board (lib/members.ts maps a member's number to these). */
+  --color-member-0: var(--member-0);
+  --color-member-1: var(--member-1);
+  --color-member-2: var(--member-2);
+  --color-member-3: var(--member-3);
+  --color-member-4: var(--member-4);
+  --color-member-5: var(--member-5);
+  --color-member-6: var(--member-6);
+  --color-member-7: var(--member-7);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-arrive: arrive 900ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* A card someone else just changed: a ring in their colour that fades away. */
+  @keyframes arrive {
+    from {
+      box-shadow: 0 0 0 3px var(--arrive, var(--primary));
+    }
+    to {
+      box-shadow: 0 0 0 3px transparent;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: oklch(0.972 0.009 85);
+  --foreground: oklch(0.24 0.04 266);
+  --card: oklch(0.995 0.004 85);
+  --card-foreground: oklch(0.24 0.04 266);
+  --popover: oklch(0.995 0.004 85);
+  --popover-foreground: oklch(0.24 0.04 266);
+  /* Ink: the one strong colour that isn't a person. */
+  --primary: oklch(0.4 0.15 268);
+  --primary-foreground: oklch(0.985 0.005 85);
+  --secondary: oklch(0.93 0.014 85);
+  --secondary-foreground: oklch(0.24 0.04 266);
+  --muted: oklch(0.94 0.012 85);
+  --muted-foreground: oklch(0.47 0.035 266);
+  --accent: oklch(0.925 0.02 268);
+  --accent-foreground: oklch(0.24 0.04 266);
+  --destructive: oklch(0.53 0.2 27);
+  --destructive-foreground: oklch(0.985 0.005 85);
+  --border: oklch(0.24 0.04 266 / 13%);
+  --input: oklch(0.24 0.04 266 / 22%);
+  --ring: oklch(0.4 0.15 268);
+
+  --border-strong: oklch(0.24 0.04 266 / 34%);
+  --lane: oklch(0.945 0.013 85);
+  --good: oklch(0.5 0.13 160);
+  --warn: oklch(0.52 0.13 60);
+
+  /* Dark enough for white initials on top, far enough apart to tell at a glance. */
+  --member-0: oklch(0.5 0.17 268);
+  --member-1: oklch(0.55 0.19 25);
+  --member-2: oklch(0.52 0.13 160);
+  --member-3: oklch(0.56 0.15 60);
+  --member-4: oklch(0.5 0.19 320);
+  --member-5: oklch(0.52 0.12 215);
+  --member-6: oklch(0.5 0.16 135);
+  --member-7: oklch(0.45 0.1 30);
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-semibold tracking-tight text-balance;
+  }
+}

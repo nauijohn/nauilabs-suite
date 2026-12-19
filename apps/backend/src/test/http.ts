@@ -23,3 +23,5 @@ export const createPlanet = (c: TestClient, handle = "imani", displayName = "Ima
   c.fetch(`${ORBIT}/planets/me`, json(bio === undefined ? { handle, displayName } : { handle, displayName, bio }))
 
 export const ZENITH = "/api/zenith/v1"
+
+export const CONSTELLATION = "/api/constellation/v1"
