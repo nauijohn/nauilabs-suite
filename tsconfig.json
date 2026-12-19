@@ -23,6 +23,9 @@
     },
     {
       "path": "./packages/contracts"
+    },
+    {
+      "path": "./apps/web/beacon"
     }
   ],
   "compilerOptions": {}
