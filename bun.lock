@@ -95,6 +95,17 @@
         "tailwindcss": "^4.3.5",
       },
     },
+    "apps/web/halo": {
+      "name": "@nauilabs/halo",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fontsource/cinzel": "^5.2.8",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "tailwindcss": "^4.3.5",
+      },
+    },
     "apps/web/orbit": {
       "name": "@nauilabs/orbit",
       "version": "0.0.1",
@@ -531,6 +542,8 @@
 
     "@fontsource-variable/source-sans-3": ["@fontsource-variable/source-sans-3@5.3.2", "", {}, "sha512-G1t3yt64PlbNXspYNxXe3chh/cv6K1gTOmV36MCaDkmfTyNOaUB7Aqhs/ceUlOxIDvn1rOpwV2eViE/ke+F+Gw=="],
 
+    "@fontsource/cinzel": ["@fontsource/cinzel@5.3.1", "", {}, "sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg=="],
+
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
     "@humanfs/node": ["@humanfs/node@0.16.8", "", { "dependencies": { "@humanfs/core": "^0.19.2", "@humanfs/types": "^0.15.0", "@humanwhocodes/retry": "^0.4.0" } }, "sha512-gE1eQNZ3R++kTzFUpdGlpmy8kDZD/MLyHqDwqjkVQI0JMdI1D51sy1H958PNXYkM2rAac7e5/CnIKZrHtPh3BQ=="],
@@ -618,6 +631,8 @@
     "@nauilabs/constellation": ["@nauilabs/constellation@workspace:apps/web/constellation"],
 
     "@nauilabs/contracts": ["@nauilabs/contracts@workspace:packages/contracts"],
+
+    "@nauilabs/halo": ["@nauilabs/halo@workspace:apps/web/halo"],
 
     "@nauilabs/orbit": ["@nauilabs/orbit@workspace:apps/web/orbit"],
 

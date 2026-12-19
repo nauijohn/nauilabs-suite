@@ -29,6 +29,9 @@
     },
     {
       "path": "./apps/web/vesper"
+    },
+    {
+      "path": "./apps/web/halo"
     }
   ],
   "compilerOptions": {}
