@@ -1,0 +1,25 @@
+Forge representative object studies
+
+BOARD AND CASE PHOTOGRAPHS
+Title: Pok3r keyboard with custom keycabs (42839323381)
+Creator: Thomas Vogt
+Source page: https://commons.wikimedia.org/wiki/File:Pok3r_keyboard_with_custom_keycabs_(42839323381).jpg
+Original: https://upload.wikimedia.org/wikipedia/commons/d/dc/Pok3r_keyboard_with_custom_keycabs_%2842839323381%29.jpg
+License: Creative Commons Attribution-ShareAlike 2.0 Generic
+License URL: https://creativecommons.org/licenses/by-sa/2.0/
+Local derivatives: forge-board-960.webp, forge-board-1920.webp, forge-case-960.webp, forge-case-1920.webp
+Changes: background masked and removed; transparent edges trimmed; saturation and brightness adjusted; resized; board cropped for the case detail; encoded as WebP.
+Derivative license: CC BY-SA 2.0. No endorsement by the creator is implied.
+
+KEYCAP MACRO
+Title: Computer Keyboard Macro
+Creator: Joseph L Ridgway II
+Source page: https://commons.wikimedia.org/wiki/File:Computer_Keyboard_Macro.jpg
+Original: https://upload.wikimedia.org/wikipedia/commons/5/53/Computer_Keyboard_Macro.jpg
+License: Creative Commons Attribution-ShareAlike 3.0 Unported
+License URL: https://creativecommons.org/licenses/by-sa/3.0/
+Local derivatives: forge-keycap-720.webp, forge-keycap-1200.webp
+Changes: cropped to one principal keycap and neighboring gaps; converted to grayscale; resized; encoded as WebP.
+Derivative license: CC BY-SA 3.0. No endorsement by the creator is implied.
+
+These photographs are representative open-license object studies for the fictional Forge prototype, not photographs of a production Forge product. All image requests are served locally; source and license links are attribution references only.
