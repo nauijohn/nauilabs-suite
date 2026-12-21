@@ -89,6 +89,10 @@
       "name": "@nauilabs/orbit-e2e",
       "version": "0.0.1",
     },
+    "apps/web/pantry": {
+      "name": "@nauilabs/pantry",
+      "version": "0.0.1",
+    },
     "apps/web/zenith": {
       "name": "@nauilabs/zenith",
       "version": "0.0.1",
@@ -558,6 +562,8 @@
     "@nauilabs/orbit": ["@nauilabs/orbit@workspace:apps/web/orbit"],
 
     "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
+
+    "@nauilabs/pantry": ["@nauilabs/pantry@workspace:apps/web/pantry"],
 
     "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
 
