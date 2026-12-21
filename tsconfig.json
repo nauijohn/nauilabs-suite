@@ -26,6 +26,9 @@
     },
     {
       "path": "./packages/contracts"
+    },
+    {
+      "path": "./apps/web/travel-journal"
     }
   ],
   "compilerOptions": {}

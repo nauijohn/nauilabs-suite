@@ -1,0 +1,10 @@
+{
+  "name": "@nauilabs/travel-journal",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1"
+  }
+}

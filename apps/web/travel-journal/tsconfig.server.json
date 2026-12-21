@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/server",
+    "tsBuildInfoFile": "./out-tsc/tsconfig.server.tsbuildinfo",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["server/**/*.mts", "src/app/journal.ts", "vite.config.mts"]
+}

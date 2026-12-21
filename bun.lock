@@ -118,6 +118,14 @@
       "name": "@nauilabs/orbit-e2e",
       "version": "0.0.1",
     },
+    "apps/web/travel-journal": {
+      "name": "@nauilabs/travel-journal",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fontsource-variable/geist": "^5.3.1",
+        "@fontsource/instrument-serif": "^5.3.1",
+      },
+    },
     "apps/web/zenith": {
       "name": "@nauilabs/zenith",
       "version": "0.0.1",
@@ -601,6 +609,8 @@
     "@nauilabs/orbit": ["@nauilabs/orbit@workspace:apps/web/orbit"],
 
     "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
+
+    "@nauilabs/travel-journal": ["@nauilabs/travel-journal@workspace:apps/web/travel-journal"],
 
     "@nauilabs/ui": ["@nauilabs/ui@workspace:packages/ui"],
 
