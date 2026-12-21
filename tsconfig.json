@@ -29,6 +29,9 @@
     },
     {
       "path": "./apps/web/travel-journal"
+    },
+    {
+      "path": "./apps/web/pantry"
     }
   ],
   "compilerOptions": {}

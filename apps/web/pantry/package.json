@@ -1,0 +1,8 @@
+{
+  "name": "@nauilabs/pantry",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "pantry"
+  }
+}
