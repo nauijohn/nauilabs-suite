@@ -7,6 +7,9 @@
       "path": "./apps/backend"
     },
     {
+      "path": "./apps/web/beacon"
+    },
+    {
       "path": "./apps/web/orbit-e2e"
     },
     {
