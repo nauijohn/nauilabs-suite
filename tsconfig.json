@@ -44,6 +44,9 @@
     },
     {
       "path": "./apps/web/tuesday"
+    },
+    {
+      "path": "./apps/web/listening-room"
     }
   ],
   "compilerOptions": {}
