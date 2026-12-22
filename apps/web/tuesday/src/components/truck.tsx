@@ -1,3 +1,4 @@
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- SVG has no native group or button with these semantics. Packed items implement keyboard and focus behavior. */
 import type { KeyboardEvent, PointerEvent, Ref } from 'react';
 import { BRAND } from '#lib/brand';
 import { ITEMS, type ItemId } from '#lib/items';
@@ -162,7 +163,6 @@ export function Truck({
         </g>
         <Wheel x={-6.7} />
 
-        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native group element with an accessible name. */}
         <g role="group" aria-label="Packed items">
           {load.map(({ key, item, x, y }) => {
             const { w, h, label } = ITEMS[item];
@@ -170,7 +170,6 @@ export function Truck({
             indices.set(item, number);
             const active = key === selectedKey;
             return (
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; keyboard actions are supplied below.
               <g
                 key={key}
                 data-piece={key}
