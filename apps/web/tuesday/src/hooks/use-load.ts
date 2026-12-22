@@ -1,7 +1,14 @@
 import { useRef, useState } from 'react';
 import { ITEMS, PRESETS, type ItemId, type PresetId } from '#lib/items';
 import {
-  add, landing, move, nudge, remove, truckFor, TRUCKS, type Load,
+  add,
+  landing,
+  move,
+  nudge,
+  remove,
+  truckFor,
+  TRUCKS,
+  type Load,
 } from '#lib/packing';
 import { quote, type Trip } from '#lib/quote';
 import type { Sound } from '#lib/sound';
@@ -23,6 +30,8 @@ function buildPreset(preset: PresetId, keyPrefix: string) {
     return next;
   }, []);
 }
+
+const FULL = 'The large truck is full. Take something out to add this.';
 
 export function useLoad(play: (sound: Sound) => void) {
   const id = useRef(0);
@@ -56,15 +65,24 @@ export function useLoad(play: (sound: Sound) => void) {
     if (x === undefined) {
       const next = add(load, item, key);
       if (next) edit(next, `${ITEMS[item].label} added.`, item, key);
-      else setNotice('The large truck is full. Take something out to add this.');
+      else setNotice(FULL);
       return;
     }
     const y = trayLanding(load, item, x);
     if (y === null) {
-      setNotice(`The ${ITEMS[item].label.toLowerCase()} won't sit safely there.`);
+      setNotice(
+        add(load, item, key)
+          ? `The ${ITEMS[item].label.toLowerCase()} won't sit safely there.`
+          : FULL,
+      );
       return;
     }
-    edit([...load, { key, item, x, y }], `${ITEMS[item].label} added.`, item, key);
+    edit(
+      [...load, { key, item, x, y }],
+      `${ITEMS[item].label} added.`,
+      item,
+      key,
+    );
   }
 
   function relocate(key: string, next: Load | null) {
@@ -72,18 +90,29 @@ export function useLoad(play: (sound: Sound) => void) {
     if (!item) return;
     select(key);
     if (!next) {
-      setNotice(`The ${ITEMS[item].label.toLowerCase()} won't sit safely there.`);
+      setNotice(
+        `The ${ITEMS[item].label.toLowerCase()} won't sit safely there.`,
+      );
       return;
     }
     if (next === load) {
-      setNotice(`No space to move the ${ITEMS[item].label.toLowerCase()} that way.`);
+      setNotice(
+        `No space to move the ${ITEMS[item].label.toLowerCase()} that way.`,
+      );
       return;
     }
     edit(next, `${ITEMS[item].label} moved.`, item, key);
   }
 
   return {
-    load, truck, trip, quote: quote(load, trip), selectedKey, notice, preset, animatedKey,
+    load,
+    truck,
+    trip,
+    quote: quote(load, trip),
+    selectedKey,
+    notice,
+    preset,
+    animatedKey,
     add: addItem,
     move: (key: string, x: number) => relocate(key, move(load, key, x)),
     nudge: (key: string, dir: -1 | 1) => relocate(key, nudge(load, key, dir)),
@@ -96,7 +125,7 @@ export function useLoad(play: (sound: Sound) => void) {
     select,
     applyPreset(next: PresetId) {
       if (next === preset) return;
-      setUndoLoad(preset === null && load.length > 0 ? load : null);
+      setUndoLoad(preset === null ? load : null);
       setLoad(buildPreset(next, `preset-${++id.current}`));
       setPreset(next);
       select(null);

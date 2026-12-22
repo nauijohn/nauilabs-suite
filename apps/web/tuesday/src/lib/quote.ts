@@ -33,12 +33,20 @@ function workMinutes(load: Load, trip: Trip, crew: number) {
 export function quote(load: Load, trip: Trip): Quote | null {
   if (!load.length) return null;
   const truck = truckFor(load);
-  const rawMinutes = WRAP_MINUTES + workMinutes(load, trip, truck.crew) + trip.miles * 2;
+  const rawMinutes =
+    WRAP_MINUTES + workMinutes(load, trip, truck.crew) + trip.miles * 2;
   const hours = Math.max(2, Math.ceil(rawMinutes / 30) / 2);
   const labour = hours * truck.crew * 44;
   const truckFee = truck.fee;
   const distance = trip.miles * 3;
-  return { truck, hours, labour, truckFee, distance, total: labour + truckFee + distance };
+  return {
+    truck,
+    hours,
+    labour,
+    truckFee,
+    distance,
+    total: labour + truckFee + distance,
+  };
 }
 
 function clock(minutes: number) {

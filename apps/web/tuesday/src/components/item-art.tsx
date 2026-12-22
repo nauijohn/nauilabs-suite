@@ -18,15 +18,26 @@ const materials: Record<string, string> = {
 };
 const pine = 'fill-art-pine stroke-art-pine';
 const walnut = 'fill-art-walnut stroke-art-walnut';
-const wood = { bookcase: walnut, wardrobe: pine, box: pine, desk: walnut, tvStand: walnut };
+const wood = {
+  bookcase: walnut,
+  wardrobe: pine,
+  box: pine,
+  desk: walnut,
+  tvStand: walnut,
+};
 const shade = ['brightness-75', '', 'brightness-90'];
 
 export const ItemArt = memo(function ItemArt({ id }: { id: ItemId }) {
   return (
     <g aria-hidden="true" pointerEvents="none">
       {art[id].map(({ m, s, p }, index) => (
-        <polygon key={index} points={p} strokeWidth={0.035} strokeLinejoin="round"
-          className={`${(m === 'wood' && wood[id as keyof typeof wood]) || materials[m] || pine} ${shade[s]}`} />
+        <polygon
+          key={index}
+          points={p}
+          strokeWidth={0.035}
+          strokeLinejoin="round"
+          className={`${(m === 'wood' && wood[id as keyof typeof wood]) || materials[m] || pine} ${shade[s]}`}
+        />
       ))}
     </g>
   );

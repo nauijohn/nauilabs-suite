@@ -24,7 +24,10 @@ export interface Placed {
 export type Load = readonly Placed[];
 
 export function truckFor(load: Load): Truck {
-  const end = load.reduce((furthest, p) => Math.max(furthest, p.x + ITEMS[p.item].w), 0);
+  const end = load.reduce(
+    (furthest, p) => Math.max(furthest, p.x + ITEMS[p.item].w),
+    0,
+  );
   return TRUCKS.find(({ length }) => length >= end) ?? TRUCKS[2];
 }
 
@@ -36,7 +39,12 @@ function top(p: Placed) {
   return p.y + ITEMS[p.item].h;
 }
 
-export function landing(load: Load, item: ItemId, x: number, length: number): number | null {
+export function landing(
+  load: Load,
+  item: ItemId,
+  x: number,
+  length: number,
+): number | null {
   const { w, h } = ITEMS[item];
   if (!Number.isInteger(x) || x < 0 || x + w > length) return null;
   let y = 0;
@@ -53,7 +61,8 @@ export function landing(load: Load, item: ItemId, x: number, length: number): nu
     support += width;
     fragile ||= ITEMS[p.item].fragile === true;
   }
-  if (y + h > CARGO_HEIGHT || (y > 0 && (fragile || support * 2 < w))) return null;
+  if (y + h > CARGO_HEIGHT || (y > 0 && (fragile || support * 2 < w)))
+    return null;
   return y;
 }
 
@@ -87,12 +96,20 @@ export function remove(load: Load, key: string): Load {
   return remaining.map((p) => settled.get(p.key)!);
 }
 
-function placeAt(load: Load, rest: Load, p: Placed, x: number, length: number): Load | null {
+function placeAt(
+  load: Load,
+  rest: Load,
+  p: Placed,
+  x: number,
+  length: number,
+): Load | null {
   const y = landing(rest, p.item, x, length);
   if (y === null) return null;
   // Keep the original order so a move doesn't change the keyboard tab order.
   const positions = new Map(rest.map((item) => [item.key, item]));
-  return load.map((item) => item.key === p.key ? { ...p, x, y } : positions.get(item.key)!);
+  return load.map((item) =>
+    item.key === p.key ? { ...p, x, y } : positions.get(item.key)!,
+  );
 }
 
 export function move(load: Load, key: string, x: number): Load | null {
@@ -106,7 +123,11 @@ export function nudge(load: Load, key: string, dir: -1 | 1): Load {
   if (!item) return load;
   const { length } = truckFor(load);
   const rest = remove(load, key);
-  for (let x = item.x + dir; x >= 0 && x + ITEMS[item.item].w <= length; x += dir) {
+  for (
+    let x = item.x + dir;
+    x >= 0 && x + ITEMS[item.item].w <= length;
+    x += dir
+  ) {
     const next = placeAt(load, rest, item, x, length);
     if (next) return next;
   }

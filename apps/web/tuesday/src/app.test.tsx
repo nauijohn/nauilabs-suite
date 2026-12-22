@@ -1,11 +1,20 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { App } from './app';
 
 afterEach(cleanup);
 
-const add = (item: string) => fireEvent.click(screen.getByRole('button', { name: `Add ${item}` }));
+const add = (item: string) =>
+  fireEvent.click(screen.getByRole('button', { name: `Add ${item}` }));
 const cargo = () => screen.getByRole('group', { name: 'Packed items' });
-const packed = (item: string) => within(cargo()).getByRole('button', { name: item });
+const packed = (item: string) =>
+  within(cargo()).getByRole('button', { name: item });
 const total = () => screen.getByLabelText('Move total').textContent;
 
 it('opens with the 12-piece Studio and a $472 total', () => {
@@ -20,10 +29,14 @@ it('upgrades when adding a fifth sofa and shrinks when removing it', () => {
   for (let i = 0; i < 4; i++) add('Sofa');
   const before = total();
   add('Sofa');
-  expect(screen.getByRole('status').textContent).toContain("You're now in the medium truck.");
+  expect(screen.getByRole('status').textContent).toContain(
+    "You're now in the medium truck.",
+  );
   expect(total()).not.toBe(before);
   fireEvent.keyDown(packed('Sofa 5'), { key: 'Delete' });
-  expect(screen.getByRole('status').textContent).toContain('That fits in the small truck now.');
+  expect(screen.getByRole('status').textContent).toContain(
+    'That fits in the small truck now.',
+  );
   expect(total()).toBe(before);
 });
 
@@ -34,8 +47,9 @@ it('refuses a box when all 84 spots are occupied', () => {
   const before = total();
   add('Box');
   expect(within(cargo()).getAllByRole('button')).toHaveLength(84);
-  expect(screen.getByRole('status').textContent)
-    .toContain('The large truck is full. Take something out to add this.');
+  expect(screen.getByRole('status').textContent).toContain(
+    'The large truck is full. Take something out to add this.',
+  );
   expect(total()).toBe(before);
 });
 
@@ -55,7 +69,9 @@ it('moves a focused item and restores focus after deleting it', () => {
   const remaining = packed('Box');
   expect(document.activeElement).toBe(remaining);
   fireEvent.keyDown(remaining, { key: 'Delete' });
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add Box' }));
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Add Box' }),
+  );
 });
 
 it('moves and removes the selected item with buttons', () => {

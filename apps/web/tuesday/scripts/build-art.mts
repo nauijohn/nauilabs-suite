@@ -2,11 +2,25 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { ITEMS, type ItemId } from '../src/lib/items.ts';
 
 const models: Record<ItemId, string> = {
-  sofa: 'loungeSofa', armchair: 'loungeChair', bed: 'bedDouble', singleBed: 'bedSingle',
-  bookcase: 'bookcaseOpen', wardrobe: 'bookcaseClosedDoors', drawers: 'cabinetBedDrawer',
-  tvStand: 'cabinetTelevision', desk: 'desk', officeChair: 'chairDesk', table: 'table',
-  chair: 'chair', coffeeTable: 'tableCoffee', fridge: 'kitchenFridge', washer: 'washer',
-  tv: 'televisionModern', lamp: 'lampRoundFloor', plant: 'pottedPlant', box: 'cardboardBoxClosed',
+  sofa: 'loungeSofa',
+  armchair: 'loungeChair',
+  bed: 'bedDouble',
+  singleBed: 'bedSingle',
+  bookcase: 'bookcaseOpen',
+  wardrobe: 'bookcaseClosedDoors',
+  drawers: 'cabinetBedDrawer',
+  tvStand: 'cabinetTelevision',
+  desk: 'desk',
+  officeChair: 'chairDesk',
+  table: 'table',
+  chair: 'chair',
+  coffeeTable: 'tableCoffee',
+  fridge: 'kitchenFridge',
+  washer: 'washer',
+  tv: 'televisionModern',
+  lamp: 'lampRoundFloor',
+  plant: 'pottedPlant',
+  box: 'cardboardBoxClosed',
 };
 
 type Vertex = [number, number, number];
@@ -15,7 +29,10 @@ type Polygon = { m: string; s: Shade; p: string };
 type Face = { m: string; s: Shade; depth: number; vertices: Vertex[] };
 
 function readModel(model: string, extension: 'obj' | 'mtl') {
-  return readFileSync(new URL(`../art-source/${model}.${extension}`, import.meta.url), 'utf8')
+  return readFileSync(
+    new URL(`../art-source/${model}.${extension}`, import.meta.url),
+    'utf8',
+  )
     .split(/\r?\n/)
     .map((line) => line.trim().split(/\s+/));
 }
@@ -38,7 +55,9 @@ function readFaces(model: string) {
     if (command === 'usemtl') material = args[0];
     if (command !== 'f') continue;
 
-    const points = args.map((index) => vertices[Number(index.split('/')[0]) - 1]);
+    const points = args.map(
+      (index) => vertices[Number(index.split('/')[0]) - 1],
+    );
     const [a, b, c] = points;
     const u = b.map((value, axis) => value - a[axis]);
     const v = c.map((value, axis) => value - a[axis]);
@@ -50,7 +69,8 @@ function readFaces(model: string) {
 
     const light = -normal * 0.8 + (colours.get(material) ?? 0.5) * 0.2;
     const s = light > 0.8 ? 1 : light > 0.55 ? 2 : 0;
-    const depth = points.reduce((sum, point) => sum + point[2], 0) / points.length;
+    const depth =
+      points.reduce((sum, point) => sum + point[2], 0) / points.length;
     faces.push({ m: material, s, depth, vertices: points });
   }
   return faces.sort((a, b) => b.depth - a.depth);
@@ -95,12 +115,20 @@ function project(id: ItemId): Polygon[] {
 
     const points = projected.map((point) => point.join(','));
     const previous = polygons.at(-1);
-    const joined = previous?.m === m && previous.s === s ? merge(previous.p.split(' '), points) : null;
+    const joined =
+      previous?.m === m && previous.s === s
+        ? merge(previous.p.split(' '), points)
+        : null;
     if (previous && joined) previous.p = joined.join(' ');
     else polygons.push({ m, s, p: points.join(' ') });
   }
   return polygons;
 }
 
-const art = Object.fromEntries((Object.keys(models) as ItemId[]).map((id) => [id, project(id)]));
-writeFileSync(new URL('../src/art/items.generated.json', import.meta.url), JSON.stringify(art) + '\n');
+const art = Object.fromEntries(
+  (Object.keys(models) as ItemId[]).map((id) => [id, project(id)]),
+);
+writeFileSync(
+  new URL('../src/art/items.generated.json', import.meta.url),
+  JSON.stringify(art) + '\n',
+);

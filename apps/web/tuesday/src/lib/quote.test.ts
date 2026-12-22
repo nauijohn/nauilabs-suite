@@ -3,7 +3,10 @@ import { add, type Load } from './packing';
 import { quote, schedule, type Trip } from './quote';
 
 function build(items: readonly ItemId[]) {
-  return items.reduce<Load>((load, item, index) => add(load, item, String(index))!, []);
+  return items.reduce<Load>(
+    (load, item, index) => add(load, item, String(index))!,
+    [],
+  );
 }
 
 const studio = build(PRESETS.studio.items);
@@ -25,13 +28,17 @@ const cases: [Load, Trip['flights'], string, number, number][] = [
   [threeBed, 2, 'large', 6, 1296],
 ];
 
-it.each(cases)('quotes case %# with each charge accounted for', (load, flights, id, hours, total) => {
-  const result = quote(load, { miles: 10, flights })!;
-  expect(result).toMatchObject({ truck: { id }, hours, total });
-  expect(result.labour + result.truckFee + result.distance).toBe(total);
-});
+it.each(cases)(
+  'quotes case %# with each charge accounted for',
+  (load, flights, id, hours, total) => {
+    const result = quote(load, { miles: 10, flights })!;
+    expect(result).toMatchObject({ truck: { id }, hours, total });
+    expect(result.labour + result.truckFee + result.distance).toBe(total);
+  },
+);
 
 it('rounds the studio stops to five minutes and uses quoted hours for done', () => {
-  expect(schedule(studio, { miles: 10, flights: 0 }).map(({ time }) => time))
-    .toEqual(['8:00 am', '8:30 am', '10:00 am', '10:20 am', '12:00 pm']);
+  expect(
+    schedule(studio, { miles: 10, flights: 0 }).map(({ time }) => time),
+  ).toEqual(['8:00 am', '8:30 am', '10:00 am', '10:20 am', '12:00 pm']);
 });
