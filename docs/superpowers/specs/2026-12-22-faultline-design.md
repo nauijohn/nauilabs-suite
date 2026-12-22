@@ -1,7 +1,7 @@
 # Faultline: a distributed system visitors can break
 
 Date: 2026-12-22
-Status: approved in conversation; awaiting written-spec review
+Status: approved in conversation and written-spec review
 Product record: `apps/web/faultline/PRODUCT.md`
 
 ## Intent
