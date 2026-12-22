@@ -192,6 +192,71 @@ describe('capacity and completion accounting', () => {
     );
   });
 
+  it('durably accepts checkouts behind queued flood work without a generic worker bypass', () => {
+    const simulation = createSimulation(
+      config({
+        arrivalRatePerSecond: 1,
+        floodRatePerSecond: 1_000,
+        overallDeadlineMs: 10_000,
+        trafficWaves: [{ atMs: 3_000, ratePerSecond: 0 }],
+        services: serviceConfig({
+          queue: { capacity: 2, latencyMs: 4_000, queueCapacity: 8 },
+        }),
+      }),
+    );
+    simulation.advanceTo(1_352);
+    simulation.dispatch({
+      type: 'flood-service',
+      serviceId: 'queue',
+      enabled: true,
+    });
+    const flooded = simulation.advanceTo(1_354);
+    simulation.dispatch({
+      type: 'flood-service',
+      serviceId: 'queue',
+      enabled: false,
+    });
+
+    expect(flooded.services.queue).toMatchObject({
+      inFlight: 2,
+      queueDepth: 1,
+    });
+    expect(flooded.requests[2]).toMatchObject({
+      kind: 'flood',
+      status: 'waiting',
+    });
+
+    const accepted = simulation.advanceTo(2_733);
+    expect(accepted.metrics.admittedCheckouts).toBe(3);
+    expect(accepted.metrics.successfulCheckouts).toBe(3);
+    expect(accepted.metrics.failedCheckouts).toBe(0);
+    expect(accepted.requests[3]).toMatchObject({
+      kind: 'checkout',
+      status: 'succeeded',
+      serviceId: 'queue',
+      totalLatencyMs: 0,
+    });
+    expect(accepted.services.queue).toMatchObject({
+      inFlight: 2,
+      queueDepth: 2,
+      completed: 0,
+    });
+    expect(accepted.metrics.attempts.queue).toBe(2);
+
+    const fulfilled = simulation.advanceTo(11_000);
+    expect(fulfilled.metrics.successfulCheckouts).toBe(3);
+    expect(fulfilled.metrics.failedCheckouts).toBe(0);
+    expect(fulfilled.metrics.successfulLatenciesMs).toEqual([0, 0, 0]);
+    expect(fulfilled.metrics.attempts.queue).toBe(4);
+    expect(fulfilled.requests[3].status).toBe('succeeded');
+    expect(fulfilled.services.queue).toMatchObject({
+      inFlight: 0,
+      queueDepth: 0,
+      completed: 4,
+    });
+    expect(fulfilled.services.queue.fulfillmentLagMs).toBeGreaterThan(4_800);
+  });
+
   it('holds undurable Queue admissions during an outage until restoration', () => {
     const simulation = createSimulation(
       config({

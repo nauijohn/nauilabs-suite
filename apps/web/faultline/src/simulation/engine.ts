@@ -335,20 +335,20 @@ export function createSimulation(
   function startQueued(serviceId: ServiceId): void {
     const mutableService = service(serviceId);
     if (serviceId === 'queue' && hasHealthyInstance(serviceId)) {
-      while (mutableService.waiting.length > 0) {
-        const request = mutableService.waiting[0];
+      let index = 0;
+      while (index < mutableService.waiting.length) {
+        const request = mutableService.waiting[index];
         if (request.status !== 'waiting') {
-          mutableService.waiting.shift();
+          mutableService.waiting.splice(index, 1);
           continue;
         }
-        if (request.kind === 'checkout' && request.deadlineAtMs <= timeMs) {
-          mutableService.waiting.shift();
-          failRequest(request, 'deadline');
+        if (request.kind !== 'checkout') {
+          index += 1;
           continue;
         }
-        if (request.kind !== 'checkout') break;
-        mutableService.waiting.shift();
-        durablyAcceptQueueRequest(request);
+        mutableService.waiting.splice(index, 1);
+        if (request.deadlineAtMs <= timeMs) failRequest(request, 'deadline');
+        else durablyAcceptQueueRequest(request);
       }
     }
     if (serviceId === 'queue') {
@@ -370,6 +370,7 @@ export function createSimulation(
         failRequest(request, 'deadline');
         continue;
       }
+      if (serviceId === 'queue' && request.kind === 'checkout') break;
       const instance = selectInstance(serviceId);
       if (!instance) break;
       mutableService.waiting.shift();
