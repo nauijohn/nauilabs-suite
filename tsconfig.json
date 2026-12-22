@@ -35,6 +35,9 @@
     },
     {
       "path": "./apps/web/pantry"
+    },
+    {
+      "path": "./apps/web/faultline"
     }
   ],
   "compilerOptions": {}

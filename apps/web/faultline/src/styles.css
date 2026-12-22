@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible", sans-serif;
+  --font-display: "Archivo Variable", sans-serif;
+  --color-fault-paper: #F4F1E8;
+  --color-fault-ink: #172127;
+  --color-fault-cobalt: #2457D6;
+  --color-fault-coral: #E85D3F;
+  --color-fault-yellow: #F2C94C;
+  --color-fault-teal: #2A9D8F;
+}
+
+:root {
+  font-family: "Atkinson Hyperlegible", sans-serif;
+  color: #172127;
+  background: #F4F1E8;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,
+a,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #172127;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
