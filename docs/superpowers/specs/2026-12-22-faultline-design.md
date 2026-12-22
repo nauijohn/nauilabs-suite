@@ -199,7 +199,7 @@ efficiency = 1 - min(averageMitigationCost / 60, 1)
 score      = round(70 * completion + 20 * latency + 10 * efficiency)
 ```
 
-If there are no successful checkouts, the latency component is zero. Percentile calculation uses the nearest-rank method over successful request latencies.
+If there are no admitted checkouts, the completion component is zero; if there are no successful checkouts, the latency component is zero. `admittedCheckouts` includes every checkout that enters the gateway lifecycle, including requests later rejected by a full gateway queue or failed downstream. Separate flood-injected work is excluded from this denominator. Percentile calculation uses the nearest-rank method over successful request latencies.
 
 Mitigation cost is integrated over simulated active time, not sampled at the end:
 
