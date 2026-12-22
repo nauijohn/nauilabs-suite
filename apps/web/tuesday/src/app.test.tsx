@@ -43,9 +43,10 @@ it('upgrades when adding a fifth sofa and shrinks when removing it', () => {
 it('refuses a box when all 84 spots are occupied', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-  for (let i = 0; i < 84; i++) add('Box');
+  const addBox = screen.getByRole('button', { name: 'Add Box' });
+  for (let i = 0; i < 84; i++) fireEvent.click(addBox);
   const before = total();
-  add('Box');
+  fireEvent.click(addBox);
   expect(within(cargo()).getAllByRole('button')).toHaveLength(84);
   expect(screen.getByRole('status').textContent).toContain(
     'The large truck is full. Take something out to add this.',
