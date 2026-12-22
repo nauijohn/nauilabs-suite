@@ -1,0 +1,14 @@
+{
+  "name": "@nauilabs/faultline",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@nauilabs/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

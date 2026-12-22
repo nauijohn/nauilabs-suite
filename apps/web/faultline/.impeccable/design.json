@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T11:06:32+00:00",
+  "title": "Design System for Faultline",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Exhibit Paper"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Structural Ink"
+      },
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Masthead Cobalt"
+      },
+      "coral": {
+        "role": "failure",
+        "displayName": "Outage Coral"
+      },
+      "yellow": {
+        "role": "selection",
+        "displayName": "Selection Yellow"
+      },
+      "teal": {
+        "role": "healthy",
+        "displayName": "Healthy Teal"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Archivo Variable",
+        "purpose": "Wordmark, headings, placard names, and final score"
+      },
+      "body": {
+        "displayName": "Atkinson Hyperlegible",
+        "purpose": "Control labels, readouts, timings, and event explanations"
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "directionKey": "171a2270",
+    "artifacts": {
+      "desktop": "desktop.png",
+      "phone": "phone.png",
+      "result": "result.png"
+    },
+    "verification": {
+      "nxAffected": {
+        "result": "passed",
+        "projects": 14,
+        "targets": [
+          "lint",
+          "test",
+          "build",
+          "typecheck"
+        ],
+        "cache": "disabled"
+      },
+      "faultlineTests": 67,
+      "backendTests": 174,
+      "backendTypecheck": "passed",
+      "browser": "Chromium",
+      "checkedWidthsPx": [
+        320,
+        390,
+        640,
+        768,
+        1024,
+        1440
+      ],
+      "realTimeChallengeScreens": [
+        "1440×900",
+        "390×844"
+      ],
+      "productionPreview": "Break and recovery, challenge result, local font assets, and direction marker",
+      "detector": {
+        "result": "passed",
+        "findings": 0
+      },
+      "finishReview": {
+        "disposition": "fix",
+        "corrections": [
+          "Queued checkout rejection no longer skips the next request",
+          "Mitigation route preview keeps the hovered control in place",
+          "Static route counts identify injected work",
+          "Shared completion percentage preserves near-perfect precision"
+        ],
+        "verdictPass": "All four findings resolved"
+      },
+      "coverageLimit": "Native share and clipboard tested through adapter tests; selectable sharing exercised in Chromium."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Challenge Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink action on the yellow Black Friday slab",
+      "html": "<div class=\"faultline-slab\"><button type=\"button\" class=\"faultline-primary\">Survive Black Friday</button></div>",
+      "css": ".faultline-slab { background: var(--color-fault-yellow, #F2C94C); padding: 1rem; } .faultline-primary { min-height: 44px; min-width: 44px; border: 2px solid var(--color-fault-ink, #172127); border-radius: 0; padding: 0.5rem 1rem; background: var(--color-fault-ink, #172127); color: #FFFFFF; font: 700 0.875rem/1.25 \"Atkinson Hyperlegible\", sans-serif; } .faultline-primary:hover { background: var(--color-fault-cobalt, #2457D6); } .faultline-primary:focus-visible { outline: 3px solid var(--color-fault-paper, #F4F1E8); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Living System Exhibit",
+    "overview": "Five cut-paper pictograms and moving request carts turn a live shop into a public-information exhibit. Visitors break services, observe queues and failures, and apply fixes with the same simulation rules used in the scored Black Friday run.",
+    "keyCharacteristics": [
+      "Flat paper field with cobalt masthead and yellow selection",
+      "Named service placards with health shapes and request counts",
+      "Inline service inspector on phones and a full-width challenge slab"
+    ],
+    "rules": [
+      {
+        "name": "Pair health marks with words",
+        "body": "Use a distinct shape and text label for each service health color.",
+        "section": "colors"
+      },
+      {
+        "name": "Preserve the canvas fallback",
+        "body": "Use static SVG and labeled counts when motion is reduced or canvas is unavailable.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Keep selected service and route labels steady as live data updates.",
+      "Use the simulation clock for the diagram, the event log, and the challenge."
+    ],
+    "donts": []
+  }
+}

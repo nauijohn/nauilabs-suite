@@ -37,6 +37,9 @@
       "path": "./apps/web/pantry"
     },
     {
+      "path": "./apps/web/faultline"
+    },
+    {
       "path": "./apps/web/strata"
     },
     {
