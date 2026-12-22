@@ -15,9 +15,11 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "lib": [
+      "es2022",
       "dom",
       "dom.iterable"
-    ]
+    ],
+    "resolveJsonModule": true
   },
   "include": [
     "vite.config.ts",
