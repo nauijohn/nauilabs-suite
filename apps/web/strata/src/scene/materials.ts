@@ -1,6 +1,6 @@
 import { Color, ShaderMaterial, Vector3 } from 'three';
 
-import { ERA_COLOURS, GROUND } from '../app/palette';
+import { ERA_COLOURS, GROUND, INK } from '../app/palette';
 
 /**
  * The one material the whole island is drawn with.
@@ -45,6 +45,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uHazeFrom;
   uniform float uHazeTo;
   uniform float uPicked;
+  uniform vec3 uInk;
   varying vec3 vWorld;
   varying float vEra;
   varying float vId;
@@ -60,7 +61,8 @@ const FRAGMENT = /* glsl */ `
     float own = 0.95 + 0.09 * fract(sin(vId * 12.9898) * 43758.5453);
 
     vec3 colour = uPalette[int(vEra + 0.5)] * shade * own;
-    if (abs(vId - uPicked) < 0.5) colour = mix(colour, vec3(1.0), 0.55);
+    // The picked building turns the page's slate ink: the one colour no era uses, so it reads against all of them and the ground.
+    if (abs(vId - uPicked) < 0.5) colour = mix(colour, uInk * (0.7 + 0.9 * shade), 0.94);
 
     float far = smoothstep(uHazeFrom, uHazeTo, distance(vWorld, cameraPosition));
     gl_FragColor = vec4(mix(colour, uHaze, far * 0.5), 1.0);
@@ -75,6 +77,7 @@ export function createCityMaterial(year: number): ShaderMaterial {
     uniforms: {
       uYear: { value: year },
       uPicked: { value: -1 },
+      uInk: { value: new Color(INK) },
       uPalette: { value: ERA_COLOURS.map((colour) => new Color(colour)) },
       // From the south-west and well up: afternoon light along the avenues.
       uSun: { value: new Vector3(-0.45, 0.78, 0.44).normalize() },

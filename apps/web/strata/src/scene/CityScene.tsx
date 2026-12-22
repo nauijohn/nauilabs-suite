@@ -1,12 +1,12 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, MathUtils, type PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { GROUND } from '../app/palette';
 import type { Timeline } from '../app/timeline-store';
 import type { CityIndex, GroundArrays, MeshArrays } from '../city/mesh';
-import { BOUNDS, cameraPosition, type CameraView, HOME, homeFor } from './camera';
+import { BOUNDS, cameraPosition, type CameraView, framedFor, HOME, homeFor, tweenView, viewFrom } from './camera';
 import { createCityMaterial, showPicked, showYear } from './materials';
 import { createPicker } from './pick';
 
@@ -205,6 +205,9 @@ function Buildings({
   return <mesh geometry={geometry} material={material} renderOrder={2} frustumCulled={false} />;
 }
 
+/** How long the camera takes to fly to a view it was asked for. */
+const FLIGHT_MS = 1600;
+
 function Controls({ view, reducedMotion }: Pick<CitySceneProps, 'view' | 'reducedMotion'>) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -239,19 +242,58 @@ function Controls({ view, reducedMotion }: Pick<CitySceneProps, 'view' | 'reduce
     };
   }, [camera, canvas, invalidate]);
 
+  // A flight to a view that was asked for. It runs on the clock, not on frame counts, so a slow frame cannot stretch it.
+  const flight = useRef<{ from: CameraView; to: CameraView; began: number } | null>(null);
+  const place = useCallback(
+    (at: CameraView) => {
+      const made = controls.current;
+      if (!made) return;
+      made.target.set(at.target[0], 0, 0 - at.target[1]);
+      camera.position.set(...cameraPosition(at));
+      made.update();
+      invalidate();
+    },
+    [camera, invalidate],
+  );
+
+  // Read when a view is asked for. Kept out of that effect's dependencies: changing the setting later must not replay the last flight.
+  const calm = useRef(reducedMotion);
+  useEffect(() => {
+    calm.current = reducedMotion;
+  }, [reducedMotion]);
+
   useEffect(() => {
     const made = controls.current;
     if (!view || !made) return;
-    // Task 9 turns this jump into a flight.
-    made.target.set(view.target[0], 0, 0 - view.target[1]);
-    camera.position.set(...cameraPosition(view));
-    made.update();
+    const to = framedFor(view, canvas.clientWidth / Math.max(canvas.clientHeight, 1));
+    if (calm.current) {
+      flight.current = null;
+      place(to);
+      return;
+    }
+    const from = viewFrom(camera.position.toArray(), [made.target.x, 0 - made.target.z]);
+    flight.current = { from, to, began: performance.now() };
     invalidate();
-  }, [view, camera, invalidate, reducedMotion]);
+    // Whoever takes hold of the camera mid-flight keeps it.
+    const takeOver = () => {
+      flight.current = null;
+    };
+    made.addEventListener('start', takeOver);
+    return () => made.removeEventListener('start', takeOver);
+  }, [view, camera, canvas, invalidate, place]);
 
   useFrame((_, delta) => {
     const made = controls.current;
     if (!made) return;
+    const flying = flight.current;
+    if (flying) {
+      const t = Math.min((performance.now() - flying.began) / FLIGHT_MS, 1);
+      // Ease in and out: leave gently, arrive gently.
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      if (t >= 1) flight.current = null;
+      place(tweenView(flying.from, flying.to, eased));
+      return;
+    }
     // Keep the point being looked at on the island and on the ground.
     made.target.set(
       MathUtils.clamp(made.target.x, BOUNDS.west, BOUNDS.east),

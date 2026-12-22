@@ -16,6 +16,9 @@ export const GROUND = {
   park: '#cfd9c6',
 } as const;
 
+/** The page's slate ink, for the scene: the same value as `--ink` in styles.css. The building being pointed at takes it. */
+export const INK = '#1d2a31';
+
 /** The colours as CSS custom properties, set once on the page. */
 export const PALETTE_VARIABLES = {
   '--water': GROUND.water,

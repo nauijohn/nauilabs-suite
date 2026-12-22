@@ -1,10 +1,14 @@
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { nearestBuilding } from '../city/find';
 import { loadCity, type LoadedCity } from '../city/load';
 import { summary } from '../city/summary';
+import type { CameraView } from '../scene/camera';
 import { PALETTE_VARIABLES } from './palette';
 import { Timeline } from './Timeline';
 import { BuildingCard } from './BuildingCard';
+import { type Moment, MOMENTS } from './moment-list';
+import { MomentNote, Moments } from './Moments';
 import { createTimeline } from './timeline-store';
 import { useReducedMotion } from './useReducedMotion';
 import { useTimelineClock, useTimelineMode } from './useTimeline';
@@ -69,9 +73,38 @@ export function App() {
   }, [timeline, arriving]);
 
   const city = loading.state === 'ready' ? loading.city : null;
+
+  // A moment: a year and a view chosen together, with a sentence and a picture.
+  const [moment, setMoment] = useState<Moment | null>(null);
+  /** The view the scene was last asked to fly to. A fresh object each time, so asking for the same place twice flies twice. */
+  const [view, setView] = useState<CameraView | null>(null);
+  const choose = useCallback(
+    (chosen: Moment) => {
+      timeline.seek(chosen.year);
+      setMoment(chosen);
+      setView({ ...chosen.view });
+    },
+    [timeline],
+  );
+  const closeMoment = useCallback(() => setMoment(null), []);
+  // A moment belongs to its year: when the year moves on, by hand or by play, it is put away.
+  useEffect(() => {
+    if (!moment) return;
+    return timeline.subscribe(() => {
+      if (timeline.getState().year !== moment.year) setMoment(null);
+    });
+  }, [timeline, moment]);
+
   /** The building being pointed at, by id. */
   const [pointed, setPointed] = useState<number | null>(null);
-  const card = city && pointed !== null ? cardFor(city.index, pointed) : null;
+  /** The building the moment on show is about, once the city is here to find it in. */
+  const featured = useMemo(() => {
+    const landmark = moment?.landmark === undefined ? undefined : summary.landmarks[moment.landmark];
+    return city && landmark ? nearestBuilding(city.index, landmark.x, landmark.y) : null;
+  }, [city, moment]);
+  // Pointing wins while it lasts; the moment's building comes back afterwards.
+  const shown = pointed ?? featured;
+  const card = city && shown !== null ? cardFor(city.index, shown) : null;
   return (
     <main className="page" style={PALETTE_VARIABLES}>
       <div className="stage" aria-busy={loading.state === 'loading'}>
@@ -92,9 +125,9 @@ export function App() {
                 index={city.index}
                 timeline={timeline}
                 reducedMotion={reducedMotion}
-                view={null}
+                view={view}
                 onPoint={setPointed}
-                highlight={pointed}
+                highlight={shown}
                 onSlow={ignore}
                 onFail={fail}
                 onReady={arrive}
@@ -107,16 +140,20 @@ export function App() {
 
       <BuildingCard card={card} />
 
-      <header className="masthead">
-        <h1>Strata</h1>
-        <p className="place">
-          Manhattan, {summary.firstYear} to today
-        </p>
-        <p className="claim">{WHAT_THIS_SHOWS}</p>
-      </header>
+      <div className="rail">
+        <header className="masthead">
+          <h1>Strata</h1>
+          <p className="place">
+            Manhattan, {summary.firstYear} to today
+          </p>
+          <p className="claim">{WHAT_THIS_SHOWS}</p>
+        </header>
+        <MomentNote moment={moment} onClose={closeMoment} />
+      </div>
 
       <div className="plate">
         <Timeline timeline={timeline} summary={summary} />
+        <Moments moments={MOMENTS} active={moment?.id ?? null} lastYear={summary.lastYear} onChoose={choose} />
       </div>
     </main>
   );

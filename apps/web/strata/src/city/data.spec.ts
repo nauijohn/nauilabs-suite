@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { nearestBuilding } from './find';
 import { unpackCity } from './format';
+import { buildIndex } from './mesh';
 import { builtBy, summary } from './summary';
 
 /** The committed city, as the browser will fetch it. */
@@ -39,5 +41,14 @@ describe('the committed city', () => {
       expect(Math.abs(landmark.x)).toBeLessThan(8_000);
       expect(Math.abs(landmark.y)).toBeLessThan(12_000);
     }
+  });
+
+  it('can find each landmark again from where the summary says it stands', () => {
+    const index = buildIndex(city);
+    const found = Object.values(summary.landmarks).map((landmark) => {
+      const id = nearestBuilding(index, landmark.x, landmark.y);
+      return id === null ? null : { year: index.years[id], height: Math.round(index.heights[id]!) };
+    });
+    expect(found).toEqual(Object.values(summary.landmarks).map((landmark) => ({ year: landmark.year, height: Math.round(landmark.height) })));
   });
 });
