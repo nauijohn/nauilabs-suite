@@ -116,4 +116,30 @@ describe('the timeline', () => {
     const timeline = make(1931);
     expect(timeline.getState()).toBe(timeline.getState());
   });
+
+  describe('whether it has been moved', () => {
+    it('has not been, when it is new', () => {
+      expect(make().hasMoved()).toBe(false);
+    });
+
+    it('has not been by a seek to the year already on show', () => {
+      const timeline = make(1931);
+      timeline.seek(1931);
+      expect(timeline.hasMoved()).toBe(false);
+    });
+
+    it('has been once the year changes, and stays so when the year is put back', () => {
+      const timeline = make();
+      timeline.seek(1900);
+      expect(timeline.hasMoved()).toBe(true);
+      timeline.seek(2026);
+      expect(timeline.hasMoved()).toBe(true);
+    });
+
+    it('has been once play is pressed', () => {
+      const timeline = make(1931);
+      timeline.play();
+      expect(timeline.hasMoved()).toBe(true);
+    });
+  });
 });

@@ -1,9 +1,9 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { addTail, Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, MathUtils, type PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import { createFrameMeter } from '../app/frameMeter';
+import { createFrameMeter, FRAME_BUDGET_MS, FRAMES_WATCHED } from '../app/frameMeter';
 import { GROUND } from '../app/palette';
 import type { Timeline } from '../app/timeline-store';
 import type { CityIndex, GroundArrays, MeshArrays } from '../city/mesh';
@@ -227,11 +227,6 @@ function Buildings({
   return <mesh geometry={geometry} material={material} renderOrder={2} frustumCulled={false} />;
 }
 
-/** A frame should take no longer than this: thirty frames a second. */
-const FRAME_BUDGET_MS = 33.4;
-/** How many moving frames are watched before saying whether the device keeps up. */
-const FRAMES_WATCHED = 45;
-
 /**
  * Watches how long frames take while the scene is moving, and says so when
  * the typical one misses the budget. It may say so more than once: the page
@@ -239,12 +234,10 @@ const FRAMES_WATCHED = 45;
  */
 function Meter({ onSlow }: Pick<CitySceneProps, 'onSlow'>) {
   const meter = useMemo(() => createFrameMeter({ budgetMs: FRAME_BUDGET_MS, frames: FRAMES_WATCHED }), []);
-  const last = useRef<number | null>(null);
+  // The scene draws only when something changes. When it stops, the wait for the next frame is not a slow frame.
+  useEffect(() => addTail(() => meter.rest()), [meter]);
   useFrame(() => {
-    const now = performance.now();
-    // The scene rests between changes; the meter itself sets aside the long gap a rest leaves.
-    if (last.current !== null && meter.sample(now - last.current) === 'slow') onSlow();
-    last.current = now;
+    if (meter.frame(performance.now()) === 'slow') onSlow();
   });
   return null;
 }

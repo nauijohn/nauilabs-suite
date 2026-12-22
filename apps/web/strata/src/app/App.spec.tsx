@@ -186,6 +186,81 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Play' })).toBeTruthy();
   });
 
+  it('pauses when Pause is pressed with a pointer during the arrival', async () => {
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Pause' });
+
+    // A press is a pointer going down, then a click.
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('pauses when Pause is pressed from the keyboard during the arrival', async () => {
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Pause' });
+
+    // The space bar on a button is a key going down, then a click.
+    fireEvent.keyDown(button, { key: ' ' });
+    fireEvent.click(button);
+
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('still hands over when another key is pressed on the play button during the arrival', async () => {
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Pause' });
+
+    fireEvent.keyDown(button, { key: 'Tab' });
+
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  describe('when someone uses the page while the city is still loading', () => {
+    /** Renders the page with a city that arrives only when the returned function is called. */
+    const renderBeforeTheCity = () => {
+      let arrive!: () => void;
+      vi.mocked(loadCity).mockReturnValue(new Promise((resolve) => (arrive = () => resolve(city))));
+      render(<App />);
+      return async () => {
+        arrive();
+        await screen.findByTestId('city-scene');
+      };
+    };
+    const slider = () => screen.getByRole('slider', { name: 'Year' }) as HTMLInputElement;
+
+    it('keeps the year they dragged to, and does not start the arrival over it', async () => {
+      const theCityArrives = renderBeforeTheCity();
+      fireEvent.change(slider(), { target: { value: '1900' } });
+
+      await theCityArrives();
+
+      expect(slider().value).toBe('1900');
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    });
+
+    it('keeps the moment they chose, even one set in the year the page opens on', async () => {
+      const theCityArrives = renderBeforeTheCity();
+      const today = MOMENTS.find((each) => each.id === 'today')!;
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(today.label) }));
+
+      await theCityArrives();
+
+      expect(slider().value).toBe(String(today.year));
+      expect(screen.getByRole('button', { name: new RegExp(today.label) }).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    });
+
+    it('still grows the city for someone who only waited', async () => {
+      const theCityArrives = renderBeforeTheCity();
+
+      await theCityArrives();
+
+      expect(await screen.findByRole('button', { name: 'Pause' })).toBeTruthy();
+    });
+  });
+
   it('skips the arrival for someone who asked for less motion, and stays on the present', async () => {
     reducedMotion(true);
     render(<App />);
@@ -448,6 +523,8 @@ describe('App', () => {
       expect(panel.getByText(/NYC Open Data/, { selector: 'p' })).toBeTruthy();
       expect(panel.getByText(/Building Footprints/)).toBeTruthy();
       expect(panel.getByText(/22 December 2026/)).toBeTruthy();
+      // The page does fetch its own pictures and 3D code as it goes: the promise is only about the city's servers.
+      expect(panel.getByText(/Nothing is fetched from the city while you use the page\./)).toBeTruthy();
       // The four limits.
       expect(panel.getByText(/demolished/)).toBeTruthy();
       expect(panel.getByText(/approximate/)).toBeTruthy();

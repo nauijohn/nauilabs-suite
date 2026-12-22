@@ -65,6 +65,12 @@ function flatReason(webgl: boolean, is: Drawing): keyof typeof FLAT_REASONS | nu
   return is.askedFlat ? 'asked' : 'slow';
 }
 
+/** Whether this is the start of a press on the timeline's play button: a pointer going down on it, or Enter or the space bar while it has focus. */
+function pressesPlayButton(event: Event): boolean {
+  if (!(event.target instanceof Element) || !event.target.closest('.play')) return false;
+  return event.type === 'pointerdown' || (event instanceof KeyboardEvent && (event.key === ' ' || event.key === 'Enter'));
+}
+
 type Loading = { state: 'loading' } | { state: 'ready'; city: LoadedCity } | { state: 'failed' };
 
 export function App() {
@@ -113,13 +119,18 @@ export function App() {
   const arrive = useCallback(() => {
     if (arrived.current) return;
     arrived.current = true;
-    if (!reducedMotion) timeline.startIntro();
+    // Whoever moved the year or pressed play while the city was loading has started without it: the arrival must not take the year back.
+    if (!reducedMotion && !timeline.hasMoved()) timeline.startIntro();
   }, [timeline, reducedMotion]);
   // Whoever touches the page during the arrival takes over from it.
   const arriving = useTimelineMode(timeline) === 'intro';
   useEffect(() => {
     if (!arriving) return;
-    const takeOver = () => timeline.pause();
+    const takeOver = (event: Event) => {
+      // A press on the play button ends in a click, and the click does the pausing. Pausing here as well would turn that click into "play".
+      if (pressesPlayButton(event)) return;
+      timeline.pause();
+    };
     const inputs = ['pointerdown', 'keydown', 'wheel'] as const;
     for (const input of inputs) window.addEventListener(input, takeOver, { passive: true });
     return () => {
@@ -138,6 +149,8 @@ export function App() {
   const [view, setView] = useState<CameraView | null>(null);
   const choose = useCallback(
     (chosen: Moment) => {
+      // Choosing a moment is a start of its own, even when its year is the one already on show.
+      arrived.current = true;
       timeline.seek(chosen.year);
       setMoment(chosen);
       setView({ ...chosen.view });

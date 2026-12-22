@@ -22,6 +22,8 @@ export type Timeline = {
   startIntro(): void;
   /** Advance by this many seconds while playing or arriving. */
   tick(seconds: number): void;
+  /** Whether the year has ever changed or been set moving since the page opened, by anyone. */
+  hasMoved(): boolean;
 };
 
 /** How long play takes to cross the whole timeline. */
@@ -39,9 +41,11 @@ export function createTimeline(options: { firstYear: number; lastYear: number; s
   let state: TimelineState = { position: clamp(options.start), year: Math.floor(clamp(options.start)), mode: 'idle' };
   /** Years per second while moving. */
   let pace = 0;
+  let moved = false;
 
   const set = (position: number, mode: TimelineState['mode']) => {
     if (position === state.position && mode === state.mode) return;
+    moved = true;
     state = { position, year: Math.floor(position), mode };
     for (const listener of listeners) listener();
   };
@@ -53,6 +57,7 @@ export function createTimeline(options: { firstYear: number; lastYear: number; s
 
   return {
     getState: () => state,
+    hasMoved: () => moved,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

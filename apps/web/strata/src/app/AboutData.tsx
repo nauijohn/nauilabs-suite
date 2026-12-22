@@ -35,7 +35,7 @@ export function AboutData({ summary }: { summary: Summary }) {
         <p>
           Every building here comes from Building Footprints, a public data set kept by the City of New York and published on NYC Open Data.
           The land and the parks come from the city’s Borough Boundaries and Parks Properties data sets. All three were fetched on {fetched}.
-          Nothing is fetched while you use the page.
+          Nothing is fetched from the city while you use the page.
         </p>
 
         <h3>What it cannot show</h3>
