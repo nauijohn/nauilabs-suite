@@ -8,6 +8,8 @@ export class CircuitBreaker {
   private openedAtMs = Number.NEGATIVE_INFINITY;
   private probeInFlight = false;
   private currentState: BreakerState = 'closed';
+  private epoch = 0;
+  private readonly permitEpochs = new WeakMap<BreakerPermit, number>();
 
   constructor(private readonly cooldownMs: number) {}
 
@@ -25,12 +27,17 @@ export class CircuitBreaker {
     if (this.currentState === 'half-open') {
       if (this.probeInFlight) return null;
       this.probeInFlight = true;
-      return { probe: true };
+      const permit = { probe: true };
+      this.permitEpochs.set(permit, this.epoch);
+      return permit;
     }
-    return { probe: false };
+    const permit = { probe: false };
+    this.permitEpochs.set(permit, this.epoch);
+    return permit;
   }
 
   finishCall(permit: BreakerPermit, succeeded: boolean, timeMs: number): void {
+    if (this.permitEpochs.get(permit) !== this.epoch) return;
     if (permit.probe) {
       if (this.currentState !== 'half-open') return;
       this.probeInFlight = false;
@@ -58,6 +65,7 @@ export class CircuitBreaker {
   }
 
   reset(): void {
+    this.epoch += 1;
     this.outcomes = [];
     this.probeInFlight = false;
     this.currentState = 'closed';

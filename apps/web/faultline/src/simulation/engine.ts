@@ -536,7 +536,7 @@ export function createSimulation(
     if (stage?.databaseOperation === 'read') metrics.databaseReads += 1;
     if (stage?.databaseOperation === 'write') metrics.databaseWrites += 1;
 
-    occupancies.set(request.id, {
+    occupancies.set(token, {
       requestId: request.id,
       token,
       instanceId: instance.id,
@@ -618,10 +618,10 @@ export function createSimulation(
   }
 
   function releaseOccupancy(completion: Occupancy): void {
-    const occupancy = occupancies.get(completion.requestId);
+    const occupancy = occupancies.get(completion.token);
     if (
       !occupancy ||
-      occupancy.token !== completion.token ||
+      occupancy.requestId !== completion.requestId ||
       occupancy.instanceId !== completion.instanceId ||
       occupancy.serviceId !== completion.serviceId
     )
@@ -630,7 +630,7 @@ export function createSimulation(
       occupancy.instanceId,
     );
     if (instance) instance.inFlight = Math.max(0, instance.inFlight - 1);
-    occupancies.delete(occupancy.requestId);
+    occupancies.delete(occupancy.token);
     const request = requests.get(occupancy.requestId);
     if (request && request.activeAttemptToken === occupancy.token)
       request.instanceId = null;
@@ -858,9 +858,8 @@ export function createSimulation(
             fulfillmentJobs.has(request.id)
           )
         ) {
-          attemptRecords.delete(event.token);
-          releaseOccupancy(attempt);
           finishBreakerCall(attempt.breakerCall, false);
+          attempt.breakerCall = null;
           handleTransientFailure(request, attempt, 'timeout');
           startQueued(attempt.serviceId);
         }
@@ -886,8 +885,14 @@ export function createSimulation(
         break;
       }
       case 'breaker-probe':
-        if (breakersEnabled[event.edgeId])
+        if (breakersEnabled[event.edgeId]) {
           breakers.get(event.edgeId)!.advance(timeMs);
+          if (
+            event.edgeId === 'orders-queue' &&
+            breakers.get(event.edgeId)!.state === 'half-open'
+          )
+            startQueued('queue');
+        }
         break;
       case 'wave':
         currentWaveRate = event.ratePerSecond;

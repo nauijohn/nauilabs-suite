@@ -10,7 +10,7 @@ const retryConfig = {
   attemptTimeoutMs: 50,
   services: {
     ...BASE_CONFIG.services,
-    orders: { capacity: 1, latencyMs: 500, queueCapacity: 20 },
+    orders: { capacity: 3, latencyMs: 500, queueCapacity: 20 },
   },
 };
 
@@ -81,33 +81,41 @@ describe('retry integration', () => {
     expect(snapshot.metrics.attempts.orders).toBe(1);
   });
 
-  it('ignores timed-out completions after retries and releases occupancy exactly once', () => {
-    const simulation = createSimulation(
-      singleCheckoutConfig({
-        seed: 'engine-test',
-        retryBaseDelayMs: 1,
-      }),
-    );
+  it('retains timed-out occupancy alongside retries until genuine late completion', () => {
+    const config = singleCheckoutConfig({
+      seed: 'engine-test',
+      retryBaseDelayMs: 1,
+    });
+    config.services.orders = { capacity: 3, latencyMs: 500, queueCapacity: 20 };
+    const simulation = createSimulation(config);
     simulation.dispatch({
       type: 'set-retries',
       edgeId: 'gateway-orders',
       enabled: true,
     });
 
-    const snapshot = simulation.advanceTo(2_000);
-    expect(snapshot.requests[0]).toMatchObject({
+    const overlapping = simulation.advanceTo(910);
+    expect(overlapping.requests[0]).toMatchObject({
       id: 0,
       serviceId: 'orders',
+      status: 'processing',
+      attempt: 2,
+    });
+    expect(overlapping.services.orders.inFlight).toBe(2);
+
+    const completed = simulation.advanceTo(2_000);
+    expect(completed.requests[0]).toMatchObject({
       status: 'failed',
       attempt: 3,
       failureReason: 'timeout',
     });
-    expect(snapshot.metrics.attempts.orders).toBe(3);
-    expect(snapshot.metrics.failedCheckouts).toBe(1);
-    expect(snapshot.services.orders).toMatchObject({
+    expect(completed.metrics.attempts.orders).toBe(3);
+    expect(completed.metrics.failedCheckouts).toBe(1);
+    expect(completed.services.orders).toMatchObject({
       inFlight: 0,
-      completed: 0,
+      completed: 3,
     });
+    expect(completed.services.orders.instances[0].inFlight).toBe(0);
   });
 
   it('does not let a crashed attempt completion finish its newer retry', () => {
@@ -241,5 +249,69 @@ describe('circuit breaker integration', () => {
         message: 'Gateway → Orders circuit closed after a successful probe.',
       }),
     );
+  });
+
+  it('schedules one durable Queue probe at cooldown without duplicating checkout totals', () => {
+    const simulation = createSimulation({
+      ...BASE_CONFIG,
+      seed: 'breaker-queue-recovery',
+      arrivalRatePerSecond: 20,
+      overallDeadlineMs: 10_000,
+      attemptTimeoutMs: 10_000,
+      slowMultiplier: 100,
+      breakerCooldownMs: 2_000,
+      trafficWaves: [{ atMs: 1_000, ratePerSecond: 0 }],
+      services: {
+        gateway: { capacity: 32, latencyMs: 0, queueCapacity: 100 },
+        orders: { capacity: 32, latencyMs: 0, queueCapacity: 100 },
+        payments: { capacity: 32, latencyMs: 0, queueCapacity: 100 },
+        database: { capacity: 32, latencyMs: 0, queueCapacity: 100 },
+        queue: { capacity: 20, latencyMs: 10, queueCapacity: 100 },
+      },
+    });
+    simulation.dispatch({
+      type: 'set-breaker',
+      edgeId: 'orders-queue',
+      enabled: true,
+    });
+    simulation.dispatch({ type: 'slow-service', serviceId: 'queue', enabled: true });
+    const accepted = simulation.advanceTo(1_000);
+    expect(accepted.metrics.attempts.queue).toBeGreaterThanOrEqual(5);
+    expect(accepted.metrics.successfulCheckouts).toBe(
+      accepted.metrics.admittedCheckouts,
+    );
+
+    simulation.dispatch({
+      type: 'crash-instance',
+      serviceId: 'queue',
+      instanceId: 'queue-0',
+    });
+    const restored = simulation.dispatch({
+      type: 'restore-service',
+      serviceId: 'queue',
+    });
+    expect(restored.breakers['orders-queue']).toBe('open');
+    expect(restored.services.queue.inFlight).toBe(0);
+    expect(restored.services.queue.queueDepth).toBeGreaterThan(0);
+
+    const probing = simulation.advanceTo(3_000);
+    expect(probing.breakers['orders-queue']).toBe('half-open');
+    expect(probing.services.queue.inFlight).toBe(1);
+    expect(probing.services.queue.queueDepth).toBe(
+      restored.services.queue.queueDepth - 1,
+    );
+
+    const fulfilled = simulation.advanceTo(5_000);
+    expect(fulfilled.breakers['orders-queue']).toBe('closed');
+    expect(fulfilled.metrics).toMatchObject({
+      admittedCheckouts: accepted.metrics.admittedCheckouts,
+      successfulCheckouts: accepted.metrics.successfulCheckouts,
+      failedCheckouts: 0,
+    });
+    expect(fulfilled.services.queue).toMatchObject({
+      inFlight: 0,
+      queueDepth: 0,
+      completed: accepted.metrics.admittedCheckouts,
+    });
   });
 });
