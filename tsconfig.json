@@ -38,6 +38,9 @@
     },
     {
       "path": "./apps/web/strata"
+    },
+    {
+      "path": "./apps/web/tuesday"
     }
   ],
   "compilerOptions": {}
