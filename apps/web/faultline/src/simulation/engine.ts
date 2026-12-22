@@ -1,0 +1,880 @@
+import { BASE_CONFIG, EDGE_IDS, MITIGATION_COSTS } from './config';
+import { EventQueue } from './event-queue';
+import { createRandom } from './random';
+import type {
+  EdgeId,
+  EventRecord,
+  Health,
+  InstanceId,
+  RequestKind,
+  RequestSnapshot,
+  RequestStatus,
+  ScenarioConfig,
+  ServiceId,
+  ServiceSnapshot,
+  Simulation,
+  SimulationAction,
+  SimulationMetrics,
+  SimulationSnapshot,
+} from './types';
+
+type EngineEvent =
+  | { kind: 'arrival'; requestId: number; target?: ServiceId }
+  | { kind: 'attempt-timeout'; requestId: number; attempt: number }
+  | {
+      kind: 'service-complete';
+      requestId: number;
+      attempt: number;
+      instanceId: InstanceId;
+      serviceId: ServiceId;
+    }
+  | { kind: 'deadline'; requestId: number }
+  | { kind: 'retry'; requestId: number }
+  | { kind: 'breaker-probe'; edgeId: EdgeId }
+  | { kind: 'wave'; ratePerSecond: number }
+  | { kind: 'incident'; serviceId: ServiceId; incident: 'slow' | 'crash' }
+  | { kind: 'end' };
+
+const CHECKOUT_STAGES = [
+  { serviceId: 'gateway', edgeId: null, databaseOperation: null },
+  { serviceId: 'orders', edgeId: 'gateway-orders', databaseOperation: null },
+  {
+    serviceId: 'database',
+    edgeId: 'orders-database',
+    databaseOperation: 'read',
+  },
+  { serviceId: 'payments', edgeId: 'orders-payments', databaseOperation: null },
+  {
+    serviceId: 'database',
+    edgeId: 'payments-database',
+    databaseOperation: 'write',
+  },
+  { serviceId: 'queue', edgeId: 'orders-queue', databaseOperation: null },
+] as const;
+
+const SERVICE_IDS: ServiceId[] = [
+  'gateway',
+  'orders',
+  'payments',
+  'database',
+  'queue',
+];
+
+interface MutableRequest {
+  id: number;
+  kind: RequestKind;
+  stageIndex: number;
+  serviceId: ServiceId;
+  status: RequestStatus;
+  attempt: number;
+  arrivedAtMs: number;
+  startedAtMs: number;
+  deadlineAtMs: number;
+  instanceId: InstanceId | null;
+  idempotencyKey: string;
+  cacheKey: number;
+  failureReason: string | null;
+  totalLatencyMs: number | null;
+  attemptedStages: ServiceId[];
+}
+
+interface MutableInstance {
+  id: InstanceId;
+  crashed: boolean;
+  inFlight: number;
+}
+
+interface MutableService {
+  id: ServiceId;
+  instances: Map<InstanceId, MutableInstance>;
+  waiting: MutableRequest[];
+  slowed: boolean;
+  flooded: boolean;
+  completed: number;
+  totalLatencyMs: number;
+  fulfillmentLagMs: number | null;
+}
+
+interface Occupancy {
+  requestId: number;
+  attempt: number;
+  instanceId: InstanceId;
+  serviceId: ServiceId;
+}
+
+interface AttemptRecord {
+  requestId: number;
+  attempt: number;
+  instanceId: InstanceId;
+  serviceId: ServiceId;
+  startedAtMs: number;
+  durationMs: number;
+  databaseOperation: 'read' | 'write' | null;
+}
+
+interface FulfillmentJob {
+  requestId: number;
+  durableEnqueuedAtMs: number;
+}
+
+function cloneConfig(config: ScenarioConfig): ScenarioConfig {
+  const services = {} as ScenarioConfig['services'];
+  for (const serviceId of SERVICE_IDS) {
+    services[serviceId] = { ...config.services[serviceId] };
+  }
+  return {
+    ...config,
+    services,
+    trafficWaves: config.trafficWaves.map((wave) => ({ ...wave })),
+    incidents: config.incidents.map((incident) => ({ ...incident })),
+  };
+}
+
+export function createSimulation(
+  config: ScenarioConfig = BASE_CONFIG,
+): Simulation {
+  const scenario = cloneConfig(config);
+  const queue = new EventQueue<EngineEvent>();
+  const random = {
+    arrivals: createRandom(`${scenario.seed}:arrivals`),
+    service: createRandom(`${scenario.seed}:service`),
+    cache: createRandom(`${scenario.seed}:cache`),
+    jitter: createRandom(`${scenario.seed}:jitter`),
+  };
+  const requests = new Map<number, MutableRequest>();
+  const services = new Map<ServiceId, MutableService>();
+  const occupancies = new Map<number, Occupancy>();
+  const attemptRecords = new Map<string, AttemptRecord>();
+  const fulfillmentJobs = new Map<number, FulfillmentJob>();
+  const warmedCacheKeys = new Set<number>();
+  const retries = Object.fromEntries(
+    EDGE_IDS.map((edgeId) => [edgeId, false]),
+  ) as Record<EdgeId, boolean>;
+  const breakersEnabled = Object.fromEntries(
+    EDGE_IDS.map((edgeId) => [edgeId, false]),
+  ) as Record<EdgeId, boolean>;
+  const breakerWindows = new Map<EdgeId, 'closed' | 'open' | 'half-open'>(
+    EDGE_IDS.map((edgeId) => [edgeId, 'closed']),
+  );
+  const metrics: SimulationMetrics = {
+    admittedCheckouts: 0,
+    successfulCheckouts: 0,
+    failedCheckouts: 0,
+    successfulLatenciesMs: [],
+    attempts: { gateway: 0, orders: 0, payments: 0, database: 0, queue: 0 },
+    cacheHits: 0,
+    cacheMisses: 0,
+    databaseReads: 0,
+    databaseWrites: 0,
+    mitigationCostMs: 0,
+    lastCostTimeMs: 0,
+  };
+  const events: EventRecord[] = [];
+  const nextFloodArrivalMs = new Map<ServiceId, number | null>();
+  let cacheEnabled = false;
+  let activeMitigationCost = 0;
+  let currentWaveRate = scenario.arrivalRatePerSecond;
+  let nextCheckoutArrivalMs: number | null = null;
+  let nextRequestId = 0;
+  let nextEventId = 0;
+  let timeMs = 0;
+  let ended = false;
+
+  for (const serviceId of SERVICE_IDS) {
+    const instanceId = `${serviceId}-0` as InstanceId;
+    services.set(serviceId, {
+      id: serviceId,
+      instances: new Map([
+        [instanceId, { id: instanceId, crashed: false, inFlight: 0 }],
+      ]),
+      waiting: [],
+      slowed: false,
+      flooded: false,
+      completed: 0,
+      totalLatencyMs: 0,
+      fulfillmentLagMs: null,
+    });
+    nextFloodArrivalMs.set(serviceId, null);
+  }
+
+  function service(serviceId: ServiceId): MutableService {
+    return services.get(serviceId)!;
+  }
+
+  function attemptKey(requestId: number, attempt: number): string {
+    return `${requestId}:${attempt}`;
+  }
+
+  function recordEvent(
+    serviceId: ServiceId | null,
+    kind: EventRecord['kind'],
+    message: string,
+  ): void {
+    events.push({ id: nextEventId++, timeMs, serviceId, kind, message });
+  }
+
+  function accrueMitigationCost(atMs: number): void {
+    const elapsedMs = atMs - metrics.lastCostTimeMs;
+    metrics.mitigationCostMs += (activeMitigationCost * elapsedMs) / 1000;
+    metrics.lastCostTimeMs = atMs;
+  }
+
+  function recomputeMitigationCost(): void {
+    let replicaCount = 0;
+    for (const serviceId of SERVICE_IDS) {
+      if (service(serviceId).instances.has(`${serviceId}-1` as InstanceId))
+        replicaCount += 1;
+    }
+    const retryCount = EDGE_IDS.filter((edgeId) => retries[edgeId]).length;
+    const breakerCount = EDGE_IDS.filter(
+      (edgeId) => breakersEnabled[edgeId],
+    ).length;
+    activeMitigationCost =
+      replicaCount * MITIGATION_COSTS.replica +
+      retryCount * MITIGATION_COSTS.retries +
+      breakerCount * MITIGATION_COSTS.breaker +
+      (cacheEnabled ? MITIGATION_COSTS.cache : 0);
+  }
+
+  function scheduleNextCheckout(fromMs: number): void {
+    if (!(currentWaveRate > 0)) {
+      nextCheckoutArrivalMs = null;
+      return;
+    }
+    const atMs = fromMs + random.arrivals.exponential(currentWaveRate);
+    nextCheckoutArrivalMs = atMs;
+    queue.push(atMs, { kind: 'arrival', requestId: nextRequestId });
+  }
+
+  function scheduleNextFlood(serviceId: ServiceId, fromMs: number): void {
+    if (!service(serviceId).flooded || !(scenario.floodRatePerSecond > 0)) {
+      nextFloodArrivalMs.set(serviceId, null);
+      return;
+    }
+    const atMs =
+      fromMs + random.arrivals.exponential(scenario.floodRatePerSecond);
+    nextFloodArrivalMs.set(serviceId, atMs);
+    queue.push(atMs, {
+      kind: 'arrival',
+      requestId: nextRequestId,
+      target: serviceId,
+    });
+  }
+
+  function removeFromWaiting(request: MutableRequest): void {
+    const waiting = service(request.serviceId).waiting;
+    const index = waiting.indexOf(request);
+    if (index >= 0) waiting.splice(index, 1);
+  }
+
+  function failRequest(request: MutableRequest, reason: string): void {
+    if (request.status === 'failed' || request.status === 'succeeded') return;
+    if (request.status === 'waiting') removeFromWaiting(request);
+    request.status = 'failed';
+    request.failureReason = reason;
+    request.totalLatencyMs = timeMs - request.arrivedAtMs;
+    if (request.kind === 'checkout') metrics.failedCheckouts += 1;
+  }
+
+  function succeedRequest(request: MutableRequest): void {
+    if (request.status === 'failed' || request.status === 'succeeded') return;
+    request.status = 'succeeded';
+    request.failureReason = null;
+    request.totalLatencyMs = timeMs - request.arrivedAtMs;
+    if (request.kind === 'checkout') {
+      metrics.successfulCheckouts += 1;
+      metrics.successfulLatenciesMs.push(request.totalLatencyMs);
+    }
+  }
+
+  function selectInstance(serviceId: ServiceId): MutableInstance | null {
+    const candidates = [...service(serviceId).instances.values()]
+      .filter(
+        (instance) =>
+          !instance.crashed &&
+          instance.inFlight < scenario.services[serviceId].capacity,
+      )
+      .sort(
+        (left, right) =>
+          left.inFlight - right.inFlight ||
+          (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+      );
+    return candidates[0] ?? null;
+  }
+
+  function startQueued(serviceId: ServiceId): void {
+    const mutableService = service(serviceId);
+    while (mutableService.waiting.length > 0) {
+      const request = mutableService.waiting[0];
+      if (request.status !== 'waiting') {
+        mutableService.waiting.shift();
+        continue;
+      }
+      if (request.kind === 'checkout' && request.deadlineAtMs <= timeMs) {
+        mutableService.waiting.shift();
+        failRequest(request, 'deadline');
+        continue;
+      }
+      const instance = selectInstance(serviceId);
+      if (!instance) break;
+      mutableService.waiting.shift();
+      startAttempt(request, instance);
+    }
+  }
+
+  function startAttempt(
+    request: MutableRequest,
+    instance: MutableInstance,
+  ): void {
+    const serviceId = instance.id.slice(
+      0,
+      instance.id.lastIndexOf('-'),
+    ) as ServiceId;
+    const stage =
+      request.kind === 'checkout' ? CHECKOUT_STAGES[request.stageIndex] : null;
+    const durationMs =
+      scenario.services[serviceId].latencyMs *
+      random.service.range(0.8, 1.2) *
+      (service(serviceId).slowed ? scenario.slowMultiplier : 1);
+    request.status = 'processing';
+    request.startedAtMs = timeMs;
+    request.attempt += 1;
+    request.instanceId = instance.id;
+    request.attemptedStages.push(serviceId);
+    instance.inFlight += 1;
+    metrics.attempts[serviceId] += 1;
+    if (stage?.databaseOperation === 'read') metrics.databaseReads += 1;
+    if (stage?.databaseOperation === 'write') metrics.databaseWrites += 1;
+
+    occupancies.set(request.id, {
+      requestId: request.id,
+      attempt: request.attempt,
+      instanceId: instance.id,
+      serviceId,
+    });
+    attemptRecords.set(attemptKey(request.id, request.attempt), {
+      requestId: request.id,
+      attempt: request.attempt,
+      instanceId: instance.id,
+      serviceId,
+      startedAtMs: timeMs,
+      durationMs,
+      databaseOperation: stage?.databaseOperation ?? null,
+    });
+    queue.push(timeMs + durationMs, {
+      kind: 'service-complete',
+      requestId: request.id,
+      attempt: request.attempt,
+      instanceId: instance.id,
+      serviceId,
+    });
+    queue.push(timeMs + scenario.attemptTimeoutMs, {
+      kind: 'attempt-timeout',
+      requestId: request.id,
+      attempt: request.attempt,
+    });
+
+    if (serviceId === 'queue' && request.kind === 'checkout') {
+      fulfillmentJobs.set(request.id, {
+        requestId: request.id,
+        durableEnqueuedAtMs: timeMs,
+      });
+      succeedRequest(request);
+    }
+  }
+
+  function enqueueRequest(request: MutableRequest): void {
+    const mutableService = service(request.serviceId);
+    if (
+      mutableService.waiting.length >=
+      scenario.services[request.serviceId].queueCapacity
+    ) {
+      if (request.kind === 'checkout') failRequest(request, 'queue-full');
+      else requests.delete(request.id);
+      return;
+    }
+    request.status = 'waiting';
+    request.instanceId = null;
+    mutableService.waiting.push(request);
+    startQueued(request.serviceId);
+  }
+
+  function enterCheckoutStage(request: MutableRequest): void {
+    while (request.stageIndex < CHECKOUT_STAGES.length) {
+      const stage = CHECKOUT_STAGES[request.stageIndex];
+      request.serviceId = stage.serviceId;
+      if (stage.databaseOperation === 'read' && cacheEnabled) {
+        if (warmedCacheKeys.has(request.cacheKey)) {
+          metrics.cacheHits += 1;
+          request.stageIndex += 1;
+          continue;
+        }
+        metrics.cacheMisses += 1;
+      }
+      enqueueRequest(request);
+      return;
+    }
+    succeedRequest(request);
+  }
+
+  function advanceRequest(request: MutableRequest): void {
+    if (request.kind === 'flood') {
+      succeedRequest(request);
+      return;
+    }
+    request.stageIndex += 1;
+    enterCheckoutStage(request);
+  }
+
+  function releaseOccupancy(completion: Occupancy): void {
+    const occupancy = occupancies.get(completion.requestId);
+    if (
+      !occupancy ||
+      occupancy.attempt !== completion.attempt ||
+      occupancy.instanceId !== completion.instanceId ||
+      occupancy.serviceId !== completion.serviceId
+    )
+      return;
+    const instance = service(occupancy.serviceId).instances.get(
+      occupancy.instanceId,
+    );
+    if (instance) instance.inFlight = Math.max(0, instance.inFlight - 1);
+    occupancies.delete(occupancy.requestId);
+    const request = requests.get(occupancy.requestId);
+    if (request && request.attempt === occupancy.attempt)
+      request.instanceId = null;
+  }
+
+  function completeService(
+    event: Extract<EngineEvent, { kind: 'service-complete' }>,
+  ): void {
+    const key = attemptKey(event.requestId, event.attempt);
+    const attempt = attemptRecords.get(key);
+    if (!attempt) return;
+    attemptRecords.delete(key);
+    const mutableService = service(event.serviceId);
+    mutableService.completed += 1;
+    mutableService.totalLatencyMs += timeMs - attempt.startedAtMs;
+    const request = requests.get(event.requestId);
+    const shouldAdvance =
+      request?.status === 'processing' &&
+      request.attempt === event.attempt &&
+      request.serviceId === event.serviceId;
+    releaseOccupancy(event);
+    if (attempt.databaseOperation === 'read' && request && cacheEnabled) {
+      warmedCacheKeys.add(request.cacheKey);
+    }
+    if (event.serviceId === 'queue') {
+      const job = fulfillmentJobs.get(event.requestId);
+      if (job)
+        mutableService.fulfillmentLagMs = timeMs - job.durableEnqueuedAtMs;
+    }
+    if (shouldAdvance && request && event.serviceId !== 'queue')
+      advanceRequest(request);
+    startQueued(event.serviceId);
+  }
+
+  function failInstanceCalls(
+    instance: MutableInstance,
+    serviceId: ServiceId,
+  ): void {
+    for (const occupancy of occupancies.values()) {
+      if (occupancy.instanceId !== instance.id) continue;
+      const request = requests.get(occupancy.requestId);
+      if (
+        request &&
+        request.status === 'processing' &&
+        request.attempt === occupancy.attempt &&
+        request.serviceId === serviceId
+      ) {
+        failRequest(request, 'crashed');
+      }
+      releaseOccupancy(occupancy);
+    }
+  }
+
+  function crashInstance(
+    serviceId: ServiceId,
+    instanceId: InstanceId,
+  ): boolean {
+    if (!instanceId.startsWith(`${serviceId}-`)) {
+      throw new Error(
+        `Instance ${instanceId} does not belong to ${serviceId}.`,
+      );
+    }
+    const instance = service(serviceId).instances.get(instanceId);
+    if (!instance)
+      throw new Error(`Unknown instance ${instanceId} for ${serviceId}.`);
+    if (instance.crashed) return false;
+    instance.crashed = true;
+    failInstanceCalls(instance, serviceId);
+    startQueued(serviceId);
+    return true;
+  }
+
+  function crashService(serviceId: ServiceId): void {
+    for (const instance of service(serviceId).instances.values()) {
+      if (instance.crashed) continue;
+      instance.crashed = true;
+      failInstanceCalls(instance, serviceId);
+    }
+    startQueued(serviceId);
+  }
+
+  function createArrival(target?: ServiceId): void {
+    const kind: RequestKind = target ? 'flood' : 'checkout';
+    const serviceId = target ?? 'gateway';
+    const id = nextRequestId++;
+    const request: MutableRequest = {
+      id,
+      kind,
+      stageIndex: 0,
+      serviceId,
+      status: 'waiting',
+      attempt: 0,
+      arrivedAtMs: timeMs,
+      startedAtMs: timeMs,
+      deadlineAtMs: timeMs + scenario.overallDeadlineMs,
+      instanceId: null,
+      idempotencyKey: `${kind}-${id}`,
+      cacheKey: Math.floor(random.cache.next() * 16),
+      failureReason: null,
+      totalLatencyMs: null,
+      attemptedStages: [],
+    };
+    requests.set(id, request);
+    if (kind === 'checkout') {
+      metrics.admittedCheckouts += 1;
+      queue.push(timeMs + scenario.overallDeadlineMs, {
+        kind: 'deadline',
+        requestId: id,
+      });
+      enterCheckoutStage(request);
+    } else {
+      enqueueRequest(request);
+    }
+  }
+
+  function processArrival(
+    event: Extract<EngineEvent, { kind: 'arrival' }>,
+  ): void {
+    if (event.target) {
+      if (
+        !service(event.target).flooded ||
+        nextFloodArrivalMs.get(event.target) !== timeMs
+      )
+        return;
+      nextFloodArrivalMs.set(event.target, null);
+      createArrival(event.target);
+      scheduleNextFlood(event.target, timeMs);
+      return;
+    }
+    if (nextCheckoutArrivalMs !== timeMs) return;
+    nextCheckoutArrivalMs = null;
+    createArrival();
+    scheduleNextCheckout(timeMs);
+  }
+
+  function processEvent(event: EngineEvent): void {
+    if (ended) return;
+    switch (event.kind) {
+      case 'arrival':
+        processArrival(event);
+        break;
+      case 'attempt-timeout': {
+        const request = requests.get(event.requestId);
+        if (
+          request &&
+          request.status === 'processing' &&
+          request.attempt === event.attempt
+        ) {
+          failRequest(request, 'timeout');
+        }
+        break;
+      }
+      case 'service-complete':
+        completeService(event);
+        break;
+      case 'deadline': {
+        const request = requests.get(event.requestId);
+        if (request?.kind === 'checkout') failRequest(request, 'deadline');
+        break;
+      }
+      case 'retry':
+      case 'breaker-probe':
+        break;
+      case 'wave':
+        currentWaveRate = event.ratePerSecond;
+        scheduleNextCheckout(timeMs);
+        break;
+      case 'incident':
+        if (event.incident === 'slow') {
+          service(event.serviceId).slowed = true;
+          recordEvent(
+            event.serviceId,
+            'incident',
+            `${event.serviceId} slowed by an incident.`,
+          );
+        } else {
+          crashService(event.serviceId);
+          recordEvent(
+            event.serviceId,
+            'incident',
+            `${event.serviceId} crashed in an incident.`,
+          );
+        }
+        break;
+      case 'end':
+        ended = true;
+        break;
+    }
+  }
+
+  function requestSnapshot(request: MutableRequest): RequestSnapshot {
+    const stage =
+      request.kind === 'checkout' ? CHECKOUT_STAGES[request.stageIndex] : null;
+    let progress = 0;
+    if (request.status === 'succeeded' || request.status === 'failed') {
+      progress = 1;
+    } else if (request.status === 'processing') {
+      const attempt = attemptRecords.get(
+        attemptKey(request.id, request.attempt),
+      );
+      progress =
+        attempt && attempt.durationMs > 0
+          ? Math.min(
+              1,
+              Math.max(0, (timeMs - request.startedAtMs) / attempt.durationMs),
+            )
+          : 1;
+    }
+    return {
+      id: request.id,
+      idempotencyKey: request.idempotencyKey,
+      kind: request.kind,
+      serviceId: request.serviceId,
+      edgeId: stage?.edgeId ?? null,
+      status: request.status,
+      attempt: request.attempt,
+      progress,
+      failureReason: request.failureReason,
+      totalLatencyMs: request.totalLatencyMs,
+      attemptedStages: [...request.attemptedStages],
+    };
+  }
+
+  function serviceHealth(mutableService: MutableService): Health {
+    const instances = [...mutableService.instances.values()];
+    if (instances.every((instance) => instance.crashed)) return 'down';
+    if (mutableService.slowed || instances.some((instance) => instance.crashed))
+      return 'degraded';
+    return 'healthy';
+  }
+
+  function getSnapshot(): SimulationSnapshot {
+    const serviceSnapshots = {} as Record<ServiceId, ServiceSnapshot>;
+    for (const serviceId of SERVICE_IDS) {
+      const mutableService = service(serviceId);
+      const instances = [...mutableService.instances.values()]
+        .sort((left, right) =>
+          left.id < right.id ? -1 : left.id > right.id ? 1 : 0,
+        )
+        .map((instance) => ({ ...instance }));
+      serviceSnapshots[serviceId] = {
+        id: serviceId,
+        health: serviceHealth(mutableService),
+        slowed: mutableService.slowed,
+        flooded: mutableService.flooded,
+        queueDepth: mutableService.waiting.length,
+        inFlight: instances.reduce(
+          (total, instance) => total + instance.inFlight,
+          0,
+        ),
+        completed: mutableService.completed,
+        latencyMs:
+          mutableService.completed > 0
+            ? mutableService.totalLatencyMs / mutableService.completed
+            : 0,
+        fulfillmentLagMs: mutableService.fulfillmentLagMs,
+        instances,
+      };
+    }
+    const breakerSnapshots = {} as Record<
+      EdgeId,
+      'closed' | 'open' | 'half-open'
+    >;
+    for (const edgeId of EDGE_IDS)
+      breakerSnapshots[edgeId] = breakerWindows.get(edgeId)!;
+    return {
+      timeMs,
+      running: !ended,
+      ended,
+      services: serviceSnapshots,
+      requests: [...requests.values()]
+        .sort((left, right) => left.id - right.id)
+        .map(requestSnapshot),
+      events: events.slice(-12).map((event) => ({ ...event })),
+      retries: { ...retries },
+      breakers: breakerSnapshots,
+      breakersEnabled: { ...breakersEnabled },
+      cacheEnabled,
+      activeMitigationCost,
+      metrics: {
+        ...metrics,
+        successfulLatenciesMs: [...metrics.successfulLatenciesMs],
+        attempts: { ...metrics.attempts },
+      },
+    };
+  }
+
+  function dispatch(action: SimulationAction): SimulationSnapshot {
+    accrueMitigationCost(timeMs);
+    if (ended) return getSnapshot();
+    switch (action.type) {
+      case 'crash-instance':
+        if (crashInstance(action.serviceId, action.instanceId)) {
+          recordEvent(
+            action.serviceId,
+            'action',
+            `Crashed ${action.instanceId}.`,
+          );
+        }
+        break;
+      case 'restore-service': {
+        const mutableService = service(action.serviceId);
+        const changed =
+          mutableService.slowed ||
+          mutableService.flooded ||
+          [...mutableService.instances.values()].some(
+            (instance) => instance.crashed,
+          );
+        if (changed) {
+          mutableService.slowed = false;
+          mutableService.flooded = false;
+          nextFloodArrivalMs.set(action.serviceId, null);
+          for (const instance of mutableService.instances.values())
+            instance.crashed = false;
+          recordEvent(
+            action.serviceId,
+            'action',
+            `Restored ${action.serviceId}.`,
+          );
+          startQueued(action.serviceId);
+        }
+        break;
+      }
+      case 'slow-service':
+        if (service(action.serviceId).slowed !== action.enabled) {
+          service(action.serviceId).slowed = action.enabled;
+          recordEvent(
+            action.serviceId,
+            'action',
+            `${action.enabled ? 'Enabled' : 'Disabled'} slow mode for ${action.serviceId}.`,
+          );
+        }
+        break;
+      case 'flood-service':
+        if (service(action.serviceId).flooded !== action.enabled) {
+          service(action.serviceId).flooded = action.enabled;
+          if (action.enabled) scheduleNextFlood(action.serviceId, timeMs);
+          else nextFloodArrivalMs.set(action.serviceId, null);
+          recordEvent(
+            action.serviceId,
+            'action',
+            `${action.enabled ? 'Enabled' : 'Disabled'} flood traffic for ${action.serviceId}.`,
+          );
+        }
+        break;
+      case 'set-retries':
+        if (retries[action.edgeId] !== action.enabled) {
+          retries[action.edgeId] = action.enabled;
+          recordEvent(
+            null,
+            'action',
+            `${action.enabled ? 'Enabled' : 'Disabled'} retries on ${action.edgeId}.`,
+          );
+        }
+        break;
+      case 'set-breaker':
+        if (breakersEnabled[action.edgeId] !== action.enabled) {
+          breakersEnabled[action.edgeId] = action.enabled;
+          recordEvent(
+            null,
+            'action',
+            `${action.enabled ? 'Enabled' : 'Disabled'} breaker on ${action.edgeId}.`,
+          );
+        }
+        break;
+      case 'set-cache':
+        if (cacheEnabled !== action.enabled) {
+          cacheEnabled = action.enabled;
+          recordEvent(
+            null,
+            'action',
+            `${action.enabled ? 'Enabled' : 'Disabled'} cache.`,
+          );
+        }
+        break;
+      case 'add-replica': {
+        const instanceId = `${action.serviceId}-1` as InstanceId;
+        const mutableService = service(action.serviceId);
+        if (!mutableService.instances.has(instanceId)) {
+          mutableService.instances.set(instanceId, {
+            id: instanceId,
+            crashed: false,
+            inFlight: 0,
+          });
+          recordEvent(action.serviceId, 'action', `Added ${instanceId}.`);
+          startQueued(action.serviceId);
+        }
+        break;
+      }
+      case 'remove-replica': {
+        const instanceId = `${action.serviceId}-1` as InstanceId;
+        const mutableService = service(action.serviceId);
+        const instance = mutableService.instances.get(instanceId);
+        if (instance) {
+          failInstanceCalls(instance, action.serviceId);
+          mutableService.instances.delete(instanceId);
+          recordEvent(action.serviceId, 'action', `Removed ${instanceId}.`);
+          startQueued(action.serviceId);
+        }
+        break;
+      }
+    }
+    recomputeMitigationCost();
+    return getSnapshot();
+  }
+
+  function advanceTo(targetMs: number): SimulationSnapshot {
+    if (targetMs < timeMs)
+      throw new Error('Simulation time cannot move backward.');
+    const boundedTargetMs = Math.min(targetMs, scenario.durationMs ?? targetMs);
+    while (queue.peek() && queue.peek()!.timeMs <= boundedTargetMs) {
+      const event = queue.pop()!;
+      timeMs = event.timeMs;
+      accrueMitigationCost(timeMs);
+      processEvent(event.value);
+    }
+    timeMs = boundedTargetMs;
+    accrueMitigationCost(timeMs);
+    return getSnapshot();
+  }
+
+  for (const wave of scenario.trafficWaves) {
+    queue.push(wave.atMs, { kind: 'wave', ratePerSecond: wave.ratePerSecond });
+  }
+  for (const incident of scenario.incidents) {
+    queue.push(incident.atMs, {
+      kind: 'incident',
+      serviceId: incident.serviceId,
+      incident: incident.kind,
+    });
+  }
+  if (scenario.durationMs !== null)
+    queue.push(scenario.durationMs, { kind: 'end' });
+  scheduleNextCheckout(0);
+  void random.jitter;
+
+  return { getSnapshot, advanceTo, dispatch };
+}
