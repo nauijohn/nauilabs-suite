@@ -1,7 +1,7 @@
-import type { CityReply, CityRequest } from './city.worker';
+import type { CityReply, CityRequest, GroundOutlines } from './city.worker';
 import type { CityIndex, MeshArrays } from './mesh';
 
-export type LoadedCity = { index: CityIndex; mesh: MeshArrays | null; firstYear: number; lastYear: number };
+export type LoadedCity = { index: CityIndex; mesh: MeshArrays | null; ground: GroundOutlines; firstYear: number; lastYear: number };
 
 /**
  * Loads the city in a worker. `mesh: false` skips building the 3D mesh, for
@@ -14,7 +14,9 @@ export function loadCity(want: { mesh: boolean }): Promise<LoadedCity> {
     worker.addEventListener('message', (event: MessageEvent<CityReply>) => {
       finish();
       const reply = event.data;
-      if (reply.ok) resolve({ index: reply.index, mesh: reply.mesh, firstYear: reply.firstYear, lastYear: reply.lastYear });
+      if (reply.ok) {
+        resolve({ index: reply.index, mesh: reply.mesh, ground: reply.ground, firstYear: reply.firstYear, lastYear: reply.lastYear });
+      }
       else reject(new Error(reply.message));
     });
     worker.addEventListener('error', (event) => {

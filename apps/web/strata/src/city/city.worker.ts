@@ -1,12 +1,15 @@
 /// <reference lib="webworker" />
-import { unpackCity } from './format';
+import { type Ring, unpackCity } from './format';
 import { buildIndex, buildMesh, type CityIndex, type MeshArrays } from './mesh';
 
 /** What the page asks for: the packed file's address, and whether it will draw in 3D. */
 export type CityRequest = { url: string; mesh: boolean };
 
+/** The land and the parks as outlines, for the flat map: each polygon is its outer ring followed by its holes. */
+export type GroundOutlines = { land: Ring[][]; parks: Ring[][] };
+
 export type CityReply =
-  | { ok: true; index: CityIndex; mesh: MeshArrays | null; firstYear: number; lastYear: number }
+  | { ok: true; index: CityIndex; mesh: MeshArrays | null; ground: GroundOutlines; firstYear: number; lastYear: number }
   | { ok: false; message: string };
 
 /**
@@ -42,7 +45,7 @@ async function answer(request: CityRequest): Promise<{ reply: CityReply; transfe
     arrays.push(mesh.land.positions, mesh.land.indices, mesh.parks.positions, mesh.parks.indices);
   }
   return {
-    reply: { ok: true, index, mesh, firstYear: city.firstYear, lastYear: city.lastYear },
+    reply: { ok: true, index, mesh, ground: { land: city.land, parks: city.parks }, firstYear: city.firstYear, lastYear: city.lastYear },
     transfer: arrays.map((array) => array.buffer as ArrayBuffer),
   };
 }

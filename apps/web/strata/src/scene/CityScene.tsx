@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, MathUtils, type PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import { createFrameMeter } from '../app/frameMeter';
 import { GROUND } from '../app/palette';
 import type { Timeline } from '../app/timeline-store';
 import type { CityIndex, GroundArrays, MeshArrays } from '../city/mesh';
@@ -49,11 +50,20 @@ export default function CityScene({
   view,
   onPoint,
   highlight,
+  onSlow,
   onFail,
   onReady,
   pixelRatio,
 }: CitySceneProps) {
   const [x, y, z] = cameraPosition(HOME);
+  // Taking the scene down throws its graphics context away, and the browser reports that like any other loss. Only a loss while it is up is a failure.
+  const up = useRef(true);
+  useEffect(() => {
+    up.current = true;
+    return () => {
+      up.current = false;
+    };
+  }, []);
   return (
     <Canvas
       camera={{ position: [x, y, z], fov: 32, near: 20, far: 90000 }}
@@ -61,8 +71,16 @@ export default function CityScene({
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       frameloop="demand"
       onCreated={({ gl }) => {
-        gl.domElement.addEventListener('webglcontextlost', onFail);
-        gl.debug.onShaderError = () => onFail();
+        // Neither of these throws, so each is reported by hand: to the page, and to the console for whoever is debugging.
+        gl.domElement.addEventListener('webglcontextlost', () => {
+          if (!up.current) return;
+          console.warn('Strata: the graphics context was lost.');
+          onFail();
+        });
+        gl.debug.onShaderError = (context, program) => {
+          console.error('Strata: a shader would not build.', context.getProgramInfoLog(program));
+          onFail();
+        };
       }}
     >
       <color attach="background" args={[GROUND.water]} />
@@ -77,6 +95,7 @@ export default function CityScene({
         highlight={highlight}
       />
       <Controls view={view} reducedMotion={reducedMotion} />
+      <Meter onSlow={onSlow} />
     </Canvas>
   );
 }
@@ -203,6 +222,28 @@ function Buildings({
 
   // The shader moves vertices, so the mesh's own bounds say nothing about where it is drawn.
   return <mesh geometry={geometry} material={material} renderOrder={2} frustumCulled={false} />;
+}
+
+/** A frame should take no longer than this: thirty frames a second. */
+const FRAME_BUDGET_MS = 33.4;
+/** How many moving frames are watched before saying whether the device keeps up. */
+const FRAMES_WATCHED = 45;
+
+/**
+ * Watches how long frames take while the scene is moving, and says so when
+ * the typical one misses the budget. It may say so more than once: the page
+ * decides what to do each time.
+ */
+function Meter({ onSlow }: Pick<CitySceneProps, 'onSlow'>) {
+  const meter = useMemo(() => createFrameMeter({ budgetMs: FRAME_BUDGET_MS, frames: FRAMES_WATCHED }), []);
+  const last = useRef<number | null>(null);
+  useFrame(() => {
+    const now = performance.now();
+    // The scene rests between changes; the meter itself sets aside the long gap a rest leaves.
+    if (last.current !== null && meter.sample(now - last.current) === 'slow') onSlow();
+    last.current = now;
+  });
+  return null;
 }
 
 /** How long the camera takes to fly to a view it was asked for. */

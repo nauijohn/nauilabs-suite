@@ -54,8 +54,8 @@ The archival pictures in `public/moments/` are in the public domain. Each was cr
 - Changes: slide border cropped away; greyscale; contrast stretched; resized; encoded as WebP.
 
 ## Fonts
-- Sofia Sans Variable — OFL 1.1 (via @fontsource-variable/sofia-sans)
-- Sofia Sans Condensed Variable — OFL 1.1 (via @fontsource-variable/sofia-sans-condensed)
+- Sofia Sans Variable — © 2019 The Sofia Sans Project Authors, OFL 1.1 (via @fontsource-variable/sofia-sans)
+- Sofia Sans Condensed Variable — © 2019 The Sofia Sans Project Authors, OFL 1.1 (via @fontsource-variable/sofia-sans-condensed)
 
 ## Code
 - three.js — MIT (via three)

@@ -343,14 +343,23 @@ button {
   line-height: 1.1;
 }
 
-/* The moments: a row of places in time to jump to, under the timeline. */
+/* Under the timeline: the moments on the left, the credit on the right. */
+.below {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* The moments: a row of places in time to jump to. */
 .moments {
   display: flex;
   align-items: baseline;
   gap: 0.9rem;
-  margin-top: 0.7rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--rule);
+  min-width: 0;
   font-family: var(--condensed);
   font-size: 1.05rem;
 }
@@ -448,4 +457,161 @@ button {
 .note-close svg {
   width: 0.95rem;
   height: 0.95rem;
+}
+
+/* The credit that stays on the page, and the way into the rest. */
+.credit {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.credit button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+/* "About the data": a sheet of plain reading, over a dimmed page. */
+.about {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100vh - 2rem));
+  padding: 1.4rem 1.6rem 1.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: #eef0ed;
+  color: var(--ink);
+}
+
+.about::backdrop {
+  background: rgb(29 42 49 / 0.45);
+}
+
+.about h2 {
+  margin: 0 2.5rem 0.7rem 0;
+  font-family: var(--condensed);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.about h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-family: var(--condensed);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.about p,
+.about li {
+  max-width: 34rem;
+}
+
+.about ul {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1.1rem;
+}
+
+.about-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.about-close:hover {
+  border-color: var(--ink);
+}
+
+.about-close svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* The flat map: the same city from straight above, for a browser that cannot draw it in 3D. */
+.flat {
+  position: absolute;
+  inset: 0;
+}
+
+.flat canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flat-zoom {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 1.1rem;
+  display: grid;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--plate);
+}
+
+.flat-zoom button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.flat-zoom button + button {
+  border-top: 1px solid var(--rule);
+}
+
+.flat-zoom button:hover {
+  background: var(--ink);
+  color: var(--chalk);
+}
+
+.flat-zoom svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Why the map is flat, and the way back to 3D where there is one. */
+.flat-note {
+  position: absolute;
+  bottom: 1.1rem;
+  left: 1.4rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  max-width: calc(100% - 7.5rem);
+  padding: 0.4rem 0.8rem 0.45rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--plate);
+  font-size: 0.92rem;
+}
+
+.flat-note button {
+  flex: none;
+  padding: 0.1rem 0.6rem 0.15rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.flat-note button:hover {
+  background: var(--ink);
+  color: var(--chalk);
 }

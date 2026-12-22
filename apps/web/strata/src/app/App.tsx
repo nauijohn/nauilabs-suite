@@ -1,9 +1,11 @@
-import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { nearestBuilding } from '../city/find';
 import { loadCity, type LoadedCity } from '../city/load';
 import { summary } from '../city/summary';
+import { FlatMap } from '../flat/FlatMap';
 import type { CameraView } from '../scene/camera';
+import { AboutData } from './AboutData';
 import { PALETTE_VARIABLES } from './palette';
 import { Timeline } from './Timeline';
 import { BuildingCard } from './BuildingCard';
@@ -21,6 +23,48 @@ const CityScene = lazy(() => import('../scene/CityScene'));
 /** What the model is, said before anything else: it is not the city as it once looked. */
 export const WHAT_THIS_SHOWS = 'Buildings standing today, by the year they were built.';
 
+/** What the page says when it shows the flat map, by the reason for it. */
+const FLAT_REASONS = {
+  unsupported: 'This browser can’t draw the city in 3D, so here it is from above.',
+  failed: 'The 3D city stopped working here, so here it is from above.',
+  slow: 'The 3D city was drawing slowly on this device, so here it is from above.',
+  asked: 'The city from above.',
+} as const;
+
+/** How the 3D scene is getting on. */
+type Drawing = {
+  /** It threw, lost its graphics context, or could not build its shaders. There is no way back from that. */
+  failed: boolean;
+  /** How many times it has said it is drawing slowly. Once: draw fewer pixels. Twice: the flat map. */
+  slowness: number;
+  /** "Try 3D" was pressed: the person has chosen 3D, however slowly it draws. */
+  insist: boolean;
+  askedFlat: boolean;
+};
+
+/** Whether the page is trying to show the 3D city, as far as it is the page's choice. */
+const wants3d = (is: Drawing) => is.insist || (!is.askedFlat && is.slowness < 2);
+
+function nextDrawing(state: Drawing, event: 'fail' | 'slow' | 'insist'): Drawing {
+  switch (event) {
+    case 'slow':
+      return state.insist ? state : { ...state, slowness: state.slowness + 1 };
+    case 'fail':
+      // Taking a scene down throws its graphics context away, which arrives here as a failure. Only a scene the page still wants can fail it.
+      return wants3d(state) ? { ...state, failed: true } : state;
+    case 'insist':
+      return { ...state, insist: true };
+  }
+}
+
+/** Why the flat map should show, or null for the 3D city. What cannot be helped comes first. */
+function flatReason(webgl: boolean, is: Drawing): keyof typeof FLAT_REASONS | null {
+  if (!webgl) return 'unsupported';
+  if (is.failed) return 'failed';
+  if (wants3d(is)) return null;
+  return is.askedFlat ? 'asked' : 'slow';
+}
+
 type Loading = { state: 'loading' } | { state: 'ready'; city: LoadedCity } | { state: 'failed' };
 
 export function App() {
@@ -32,9 +76,20 @@ export function App() {
   const reducedMotion = useReducedMotion();
   // Asked once: the answer doesn't change, and asking makes a canvas.
   const [webgl] = useState(supportsWebGL);
-  const [lost, setLost] = useState(false);
-  const fail = useCallback(() => setLost(true), []);
-  const ignore = useCallback(() => {}, []);
+  // How the 3D scene is getting on: whether it failed, how often it said it was slow, and whether "Try 3D" was pressed.
+  const [drawing, tell] = useReducer(nextDrawing, undefined, () => ({
+    failed: false,
+    slowness: 0,
+    insist: false,
+    // The address can ask for the flat map (`?flat`), which is how to look at it on a device that does not need it.
+    askedFlat: new URLSearchParams(window.location.search).has('flat'),
+  }));
+  const fail = useCallback(() => tell('fail'), []);
+  const slow = useCallback(() => tell('slow'), []);
+  /** Why the flat map is showing, or null when the 3D city is. */
+  const flat = flatReason(webgl, drawing);
+  // The first time the scene says it is slow, it gets fewer pixels to draw.
+  const pixelRatio = drawing.slowness >= 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
   const [loading, setLoading] = useState<Loading>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -117,8 +172,8 @@ export function App() {
             </button>
           </div>
         )}
-        {city?.mesh && webgl && !lost && (
-          <SceneBoundary fallback={null}>
+        {city?.mesh && flat === null && (
+          <SceneBoundary onFail={fail}>
             <Suspense fallback={<p className="stage-note">Loading the city…</p>}>
               <CityScene
                 mesh={city.mesh}
@@ -128,13 +183,26 @@ export function App() {
                 view={view}
                 onPoint={setPointed}
                 highlight={shown}
-                onSlow={ignore}
+                onSlow={slow}
                 onFail={fail}
                 onReady={arrive}
-                pixelRatio={Math.min(window.devicePixelRatio || 1, 2)}
+                pixelRatio={pixelRatio}
               />
             </Suspense>
           </SceneBoundary>
+        )}
+        {city && flat !== null && (
+          <>
+            <FlatMap index={city.index} ground={city.ground} timeline={timeline} view={view} highlight={shown} />
+            <p className="flat-note">
+              {FLAT_REASONS[flat]}
+              {(flat === 'slow' || flat === 'asked') && city.mesh && (
+                <button type="button" onClick={() => tell('insist')}>
+                  Try 3D
+                </button>
+              )}
+            </p>
+          </>
         )}
       </div>
 
@@ -153,7 +221,10 @@ export function App() {
 
       <div className="plate">
         <Timeline timeline={timeline} summary={summary} />
-        <Moments moments={MOMENTS} active={moment?.id ?? null} lastYear={summary.lastYear} onChoose={choose} />
+        <div className="below">
+          <Moments moments={MOMENTS} active={moment?.id ?? null} lastYear={summary.lastYear} onChoose={choose} />
+          <AboutData summary={summary} />
+        </div>
       </div>
     </main>
   );
@@ -161,17 +232,21 @@ export function App() {
 
 /**
  * Catches a 3D scene that throws (its code won't download, the renderer can't
- * start) and shows the fallback instead. A lost graphics context throws
- * nothing; the scene reports that through `onFail`.
+ * start) and tells the page, which shows the flat map instead. A lost graphics
+ * context throws nothing; the scene reports that through its own `onFail`.
  */
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
+  override componentDidCatch() {
+    this.props.onFail();
+  }
+
   override render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed ? null : this.props.children;
   }
 }

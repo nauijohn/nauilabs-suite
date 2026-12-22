@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { loadCity, type LoadedCity } from '../city/load';
 import { buildIndex } from '../city/mesh';
@@ -9,6 +9,8 @@ import { supportsWebGL } from './webgl';
 
 vi.mock('../city/load', () => ({ loadCity: vi.fn<typeof loadCity>() }));
 vi.mock('./webgl', () => ({ supportsWebGL: vi.fn<() => boolean>() }));
+/** Flipped by a test to make the stand-in scene throw as it draws, as a renderer that cannot start does. */
+const scene = vi.hoisted(() => ({ throws: false }));
 // Stands in for the real scene, which needs a graphics card.
 vi.mock('../scene/CityScene', async () => {
   const { useEffect, useState } = await import('react');
@@ -16,28 +18,49 @@ vi.mock('../scene/CityScene', async () => {
     default: ({
       onReady,
       onPoint,
+      onSlow,
+      onFail,
       highlight,
       view,
+      pixelRatio,
     }: {
       onReady: () => void;
       onPoint: (id: number | null) => void;
+      onSlow: () => void;
+      onFail: () => void;
       highlight: number | null;
       view: object | null;
+      pixelRatio: number;
     }) => {
+      if (scene.throws) throw new Error('The renderer would not start');
       // The real scene says it is ready once it has drawn its first frame.
       useEffect(() => onReady(), [onReady]);
+      // Taking a real scene down throws its graphics context away, and the browser reports that as a context lost.
+      useEffect(() => () => onFail(), [onFail]);
       // The real scene flies once for every view it is handed, even the same place twice.
       const [flights, setFlights] = useState(0);
       useEffect(() => {
         if (view) setFlights((count) => count + 1);
       }, [view]);
       return (
-        <div data-testid="city-scene" data-highlight={highlight ?? 'none'} data-view={view ? JSON.stringify(view) : 'none'} data-flights={flights}>
+        <div
+          data-testid="city-scene"
+          data-highlight={highlight ?? 'none'}
+          data-view={view ? JSON.stringify(view) : 'none'}
+          data-flights={flights}
+          data-pixel-ratio={pixelRatio}
+        >
           <button type="button" onClick={() => onPoint(0)}>
             point at a building
           </button>
           <button type="button" onClick={() => onPoint(null)}>
             point at the ground
+          </button>
+          <button type="button" onClick={onSlow}>
+            the scene is slow
+          </button>
+          <button type="button" onClick={onFail}>
+            the scene can no longer draw
           </button>
         </div>
       );
@@ -61,6 +84,7 @@ const city = {
     ],
   }),
   mesh: {},
+  ground: { land: [], parks: [] },
   firstYear: 1719,
   lastYear: 2026,
 } as unknown as LoadedCity;
@@ -75,13 +99,28 @@ const reducedMotion = (reduce: boolean) =>
     })),
   );
 
+const flatMap = () => screen.queryByRole('img', { name: /^Map of Manhattan from above/ });
+
 beforeEach(() => {
+  scene.throws = false;
   vi.mocked(supportsWebGL).mockReturnValue(true);
   vi.mocked(loadCity).mockReset().mockResolvedValue(city);
   reducedMotion(false);
+  // The test browser has no canvas to draw on; the flat map must cope, quietly.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  // Nor does it open dialogs: stand in for the two calls the page makes.
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+  window.history.replaceState({}, '', '/');
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -266,6 +305,155 @@ describe('App', () => {
 
       expect(screen.getByText(moment.caption)).toBeTruthy();
       expect(screen.getByTestId('city-scene').getAttribute('data-flights')).toBe('2');
+    });
+  });
+
+  describe('when 3D is not to be had', () => {
+    it('shows the flat map in a browser without WebGL, says why, and never builds the 3D mesh', async () => {
+      vi.mocked(supportsWebGL).mockReturnValue(false);
+      render(<App />);
+
+      await waitFor(() => expect(flatMap()).toBeTruthy());
+      expect(loadCity).toHaveBeenCalledWith({ mesh: false });
+      expect(screen.queryByTestId('city-scene')).toBeNull();
+      expect(screen.getByText('This browser can’t draw the city in 3D, so here it is from above.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Try 3D' })).toBeNull();
+      expect(screen.getByRole('slider', { name: 'Year' })).toBeTruthy();
+    });
+
+    it('shows the flat map when the 3D scene throws, instead of a blank page', async () => {
+      scene.throws = true;
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      render(<App />);
+
+      await waitFor(() => expect(flatMap()).toBeTruthy());
+      expect(screen.getByRole('heading', { level: 1, name: 'Strata' })).toBeTruthy();
+      expect(screen.getByText('The 3D city stopped working here, so here it is from above.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Try 3D' })).toBeNull();
+    });
+
+    it('shows the flat map when the scene says it can no longer draw', async () => {
+      render(<App />);
+      await screen.findByTestId('city-scene');
+
+      fireEvent.click(screen.getByRole('button', { name: 'the scene can no longer draw' }));
+
+      expect(flatMap()).toBeTruthy();
+      expect(screen.queryByTestId('city-scene')).toBeNull();
+      expect(screen.getByText('The 3D city stopped working here, so here it is from above.')).toBeTruthy();
+    });
+
+    it('keeps the moments working on the flat map', async () => {
+      vi.mocked(supportsWebGL).mockReturnValue(false);
+      render(<App />);
+      await waitFor(() => expect(flatMap()).toBeTruthy());
+
+      fireEvent.click(screen.getByRole('button', { name: /Empire State Building/ }));
+
+      expect((screen.getByRole('slider', { name: 'Year' }) as HTMLInputElement).value).toBe('1931');
+      expect(flatMap()?.getAttribute('aria-label')).toContain('built by 1931');
+      expect(within(screen.getByRole('complementary', { name: 'Building details' })).getByText('Empire State Building')).toBeTruthy();
+    });
+  });
+
+  describe('on a device that draws the city slowly', () => {
+    beforeEach(() => {
+      reducedMotion(true);
+      vi.stubGlobal('devicePixelRatio', 2);
+    });
+    const slow = () => fireEvent.click(screen.getByRole('button', { name: 'the scene is slow' }));
+
+    it('first draws fewer pixels', async () => {
+      render(<App />);
+      expect((await screen.findByTestId('city-scene')).getAttribute('data-pixel-ratio')).toBe('2');
+
+      slow();
+
+      expect(screen.getByTestId('city-scene').getAttribute('data-pixel-ratio')).toBe('1');
+      expect(flatMap()).toBeNull();
+    });
+
+    it('then gives up on 3D for the flat map, and offers the way back', async () => {
+      render(<App />);
+      await screen.findByTestId('city-scene');
+
+      slow();
+      slow();
+
+      expect(flatMap()).toBeTruthy();
+      expect(screen.queryByTestId('city-scene')).toBeNull();
+      expect(screen.getByText('The 3D city was drawing slowly on this device, so here it is from above.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Try 3D' })).toBeTruthy();
+    });
+
+    it('goes back to 3D when asked, and then stays there however slow it is', async () => {
+      render(<App />);
+      await screen.findByTestId('city-scene');
+      slow();
+      slow();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try 3D' }));
+
+      expect(await screen.findByTestId('city-scene')).toBeTruthy();
+      expect(flatMap()).toBeNull();
+      slow();
+      slow();
+      expect(screen.getByTestId('city-scene')).toBeTruthy();
+      expect(flatMap()).toBeNull();
+    });
+
+    it('opens on the flat map when the address asks for it, with the way to 3D', async () => {
+      window.history.replaceState({}, '', '/?flat');
+      render(<App />);
+
+      await waitFor(() => expect(flatMap()).toBeTruthy());
+      expect(screen.queryByTestId('city-scene')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try 3D' }));
+
+      expect(await screen.findByTestId('city-scene')).toBeTruthy();
+    });
+  });
+
+  describe('about the data', () => {
+    it('credits the data on the page itself, always', () => {
+      vi.mocked(loadCity).mockReturnValue(new Promise(() => {}));
+      render(<App />);
+
+      expect(screen.getByText('Building data: NYC Open Data.')).toBeTruthy();
+    });
+
+    it('opens a panel that says where the data is from, when it was fetched and what it leaves out', async () => {
+      render(<App />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'About the data' }));
+
+      const panel = within(screen.getByRole('dialog', { name: 'About the data' }));
+      // Where from, and when.
+      expect(panel.getByText(/NYC Open Data/, { selector: 'p' })).toBeTruthy();
+      expect(panel.getByText(/Building Footprints/)).toBeTruthy();
+      expect(panel.getByText(/22 December 2026/)).toBeTruthy();
+      // The four limits.
+      expect(panel.getByText(/demolished/)).toBeTruthy();
+      expect(panel.getByText(/approximate/)).toBeTruthy();
+      expect(panel.getByText(/spreads/)).toBeTruthy();
+      expect(panel.getByText(/outline pushed up to the height of its roof/)).toBeTruthy();
+      // The chart's scale, a known gap that the panel owns up to.
+      expect(panel.getByText(/square-root/)).toBeTruthy();
+      // The credits.
+      expect(panel.getByText(/Library of Congress/)).toBeTruthy();
+      expect(panel.getByText(/US National Archives/)).toBeTruthy();
+      expect(panel.getByText(/three\.js/)).toBeTruthy();
+    });
+
+    it('closes again', async () => {
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'About the data' }));
+
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 });
