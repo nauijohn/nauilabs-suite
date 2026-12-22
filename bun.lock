@@ -132,6 +132,10 @@
       "name": "@nauilabs/pantry",
       "version": "0.0.1",
     },
+    "apps/web/strata": {
+      "name": "@nauilabs/strata",
+      "version": "0.0.1",
+    },
     "apps/web/travel-journal": {
       "name": "@nauilabs/travel-journal",
       "version": "0.0.1",
@@ -629,6 +633,8 @@
     "@nauilabs/orbit-e2e": ["@nauilabs/orbit-e2e@workspace:apps/web/orbit-e2e"],
 
     "@nauilabs/pantry": ["@nauilabs/pantry@workspace:apps/web/pantry"],
+
+    "@nauilabs/strata": ["@nauilabs/strata@workspace:apps/web/strata"],
 
     "@nauilabs/travel-journal": ["@nauilabs/travel-journal@workspace:apps/web/travel-journal"],
 
