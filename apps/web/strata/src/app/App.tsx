@@ -4,10 +4,12 @@ import { loadCity, type LoadedCity } from '../city/load';
 import { summary } from '../city/summary';
 import { PALETTE_VARIABLES } from './palette';
 import { Timeline } from './Timeline';
+import { BuildingCard } from './BuildingCard';
 import { createTimeline } from './timeline-store';
 import { useReducedMotion } from './useReducedMotion';
 import { useTimelineClock, useTimelineMode } from './useTimeline';
 import { supportsWebGL } from './webgl';
+import { cardFor } from './wording';
 
 /** The 3D scene and three.js with it, fetched only by a browser that can draw it. */
 const CityScene = lazy(() => import('../scene/CityScene'));
@@ -67,6 +69,9 @@ export function App() {
   }, [timeline, arriving]);
 
   const city = loading.state === 'ready' ? loading.city : null;
+  /** The building being pointed at, by id. */
+  const [pointed, setPointed] = useState<number | null>(null);
+  const card = city && pointed !== null ? cardFor(city.index, pointed) : null;
   return (
     <main className="page" style={PALETTE_VARIABLES}>
       <div className="stage" aria-busy={loading.state === 'loading'}>
@@ -88,7 +93,8 @@ export function App() {
                 timeline={timeline}
                 reducedMotion={reducedMotion}
                 view={null}
-                onPoint={ignore}
+                onPoint={setPointed}
+                highlight={pointed}
                 onSlow={ignore}
                 onFail={fail}
                 onReady={arrive}
@@ -98,6 +104,8 @@ export function App() {
           </SceneBoundary>
         )}
       </div>
+
+      <BuildingCard card={card} />
 
       <header className="masthead">
         <h1>Strata</h1>

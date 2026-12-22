@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { loadCity, type LoadedCity } from '../city/load';
+import { buildIndex } from '../city/mesh';
 import { App } from './App';
 import { supportsWebGL } from './webgl';
 
@@ -10,16 +11,36 @@ vi.mock('./webgl', () => ({ supportsWebGL: vi.fn<() => boolean>() }));
 vi.mock('../scene/CityScene', async () => {
   const { useEffect } = await import('react');
   return {
-    default: ({ onReady }: { onReady: () => void }) => {
+    default: ({ onReady, onPoint, highlight }: { onReady: () => void; onPoint: (id: number | null) => void; highlight: number | null }) => {
       // The real scene says it is ready once it has drawn its first frame.
       useEffect(() => onReady(), [onReady]);
-      return <div data-testid="city-scene" />;
+      return (
+        <div data-testid="city-scene" data-highlight={highlight ?? 'none'}>
+          <button type="button" onClick={() => onPoint(0)}>
+            point at a building
+          </button>
+          <button type="button" onClick={() => onPoint(null)}>
+            point at the ground
+          </button>
+        </div>
+      );
     },
   };
 });
 
-/** Enough of a city for a page whose scene is a stand-in. */
-const city = { index: { count: 0 }, mesh: {}, firstYear: 1719, lastYear: 2026 } as unknown as LoadedCity;
+/** Enough of a city for a page whose scene is a stand-in: one building, and a mesh nobody draws. */
+const city = {
+  index: buildIndex({
+    firstYear: 1719,
+    lastYear: 2026,
+    land: [],
+    parks: [],
+    buildings: [{ year: 1913, animYear: 1913, height: 237.7, name: 'Woolworth Building', rings: [[0, 0, 10, 0, 10, 10]] }],
+  }),
+  mesh: {},
+  firstYear: 1719,
+  lastYear: 2026,
+} as unknown as LoadedCity;
 
 const reducedMotion = (reduce: boolean) =>
   vi.stubGlobal(
@@ -111,5 +132,23 @@ describe('App', () => {
 
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     expect((screen.getByRole('slider', { name: 'Year' }) as HTMLInputElement).value).toBe('2026');
+  });
+
+  it('shows what the city records about the building being pointed at, and lights it in the model', async () => {
+    reducedMotion(true);
+    render(<App />);
+    await screen.findByTestId('city-scene');
+
+    fireEvent.click(screen.getByRole('button', { name: 'point at a building' }));
+
+    expect(screen.getByText('Woolworth Building')).toBeTruthy();
+    expect(screen.getByText('Built 1913 approx.')).toBeTruthy();
+    expect(screen.getByText('238 m (780 ft) tall')).toBeTruthy();
+    expect(screen.getByTestId('city-scene').getAttribute('data-highlight')).toBe('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'point at the ground' }));
+
+    expect(screen.queryByText('Woolworth Building')).toBeNull();
+    expect(screen.getByTestId('city-scene').getAttribute('data-highlight')).toBe('none');
   });
 });

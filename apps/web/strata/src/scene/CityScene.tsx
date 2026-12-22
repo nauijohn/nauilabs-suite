@@ -1,13 +1,14 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, BufferGeometry, MathUtils, Sphere, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, MathUtils, type PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { GROUND } from '../app/palette';
 import type { Timeline } from '../app/timeline-store';
 import type { CityIndex, GroundArrays, MeshArrays } from '../city/mesh';
 import { BOUNDS, cameraPosition, type CameraView, HOME, homeFor } from './camera';
-import { createCityMaterial, showYear } from './materials';
+import { createCityMaterial, showPicked, showYear } from './materials';
+import { createPicker } from './pick';
 
 export type CitySceneProps = {
   mesh: MeshArrays;
@@ -19,6 +20,8 @@ export type CitySceneProps = {
   view: CameraView | null;
   /** The building under the pointer or finger, or null for none. */
   onPoint: (id: number | null) => void;
+  /** A building to light up, or null. */
+  highlight: number | null;
   /** The scene is drawing too slowly for this device. */
   onSlow: () => void;
   /** The scene can no longer draw: the context was lost or a shader would not build. Neither throws. */
@@ -39,7 +42,17 @@ const ISLAND = new Sphere(new Vector3(-600, 200, 100), 13500);
  * A default export, because the whole file is loaded on demand (App): three.js
  * is large, and a browser without WebGL should never download it.
  */
-export default function CityScene({ mesh, timeline, reducedMotion, view, onFail, onReady, pixelRatio }: CitySceneProps) {
+export default function CityScene({
+  mesh,
+  timeline,
+  reducedMotion,
+  view,
+  onPoint,
+  highlight,
+  onFail,
+  onReady,
+  pixelRatio,
+}: CitySceneProps) {
   const [x, y, z] = cameraPosition(HOME);
   return (
     <Canvas
@@ -55,7 +68,14 @@ export default function CityScene({ mesh, timeline, reducedMotion, view, onFail,
       <color attach="background" args={[GROUND.water]} />
       <Ground arrays={mesh.land} colour={GROUND.land} order={0} />
       <Ground arrays={mesh.parks} colour={GROUND.park} order={1} />
-      <Buildings mesh={mesh} timeline={timeline} reducedMotion={reducedMotion} onReady={onReady} />
+      <Buildings
+        mesh={mesh}
+        timeline={timeline}
+        reducedMotion={reducedMotion}
+        onReady={onReady}
+        onPoint={onPoint}
+        highlight={highlight}
+      />
       <Controls view={view} reducedMotion={reducedMotion} />
     </Canvas>
   );
@@ -80,13 +100,20 @@ function Ground({ arrays, colour, order }: { arrays: GroundArrays; colour: strin
   );
 }
 
+/** How far a finger or a mouse button may travel, in pixels, and still count as a tap rather than a drag. */
+const TAP_SLOP = 6;
+
 function Buildings({
   mesh,
   timeline,
   reducedMotion,
   onReady,
-}: Pick<CitySceneProps, 'mesh' | 'timeline' | 'reducedMotion' | 'onReady'>) {
+  onPoint,
+  highlight,
+}: Pick<CitySceneProps, 'mesh' | 'timeline' | 'reducedMotion' | 'onReady' | 'onPoint' | 'highlight'>) {
   const invalidate = useThree((state) => state.invalidate);
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const geometry = useMemo(() => {
     const made = geometryOf(mesh.positions, mesh.indices);
     made.setAttribute('aYear', new BufferAttribute(mesh.years, 1));
@@ -116,6 +143,63 @@ function Buildings({
       onReady();
     }
   });
+
+  useEffect(() => {
+    showPicked(material, highlight);
+    invalidate();
+  }, [material, highlight, invalidate]);
+
+  // Pointing: a mouse points by hovering, a finger by tapping. Neither points while it is dragging the camera.
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const picker = createPicker(gl, camera, geometry, material.uniforms['uYear']!);
+    let waiting: { x: number; y: number } | null = null;
+    let frame = 0;
+    let pressed: { x: number; y: number } | null = null;
+    let last: number | null = null;
+    const point = (id: number | null) => {
+      if (id === last) return;
+      last = id;
+      onPoint(id);
+    };
+    // At most one look per frame, however fast the pointer moves.
+    const look = (event: PointerEvent) => {
+      // Measured from the canvas's own box: an event's offsetX is not to be trusted on a zoomed page.
+      const box = canvas.getBoundingClientRect();
+      waiting = { x: event.clientX - box.left, y: event.clientY - box.top };
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        if (waiting) point(picker.at(waiting.x, waiting.y));
+        waiting = null;
+      });
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.buttons === 0) look(event);
+    };
+    const down = (event: PointerEvent) => {
+      pressed = { x: event.clientX, y: event.clientY };
+    };
+    const up = (event: PointerEvent) => {
+      const tapped = pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) <= TAP_SLOP;
+      pressed = null;
+      if (tapped) look(event);
+    };
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') point(null);
+    };
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointerleave', leave);
+    return () => {
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointerleave', leave);
+      cancelAnimationFrame(frame);
+      picker.dispose();
+    };
+  }, [gl, camera, geometry, material, onPoint]);
 
   // The shader moves vertices, so the mesh's own bounds say nothing about where it is drawn.
   return <mesh geometry={geometry} material={material} renderOrder={2} frustumCulled={false} />;

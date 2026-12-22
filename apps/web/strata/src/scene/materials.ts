@@ -14,7 +14,8 @@ import { ERA_COLOURS, GROUND } from '../app/palette';
  * changes across the screen, which gives the flat-sided look of a massing
  * model and lets walls and roofs share their corners.
  */
-const VERTEX = /* glsl */ `
+/** The vertex shader that raises the buildings. Shared with the picker (pick.ts), so what is pointed at is what is drawn. */
+export const RISE_VERTEX = /* glsl */ `
   uniform float uYear;
   attribute float aYear;
   attribute float aEra;
@@ -69,7 +70,7 @@ const FRAGMENT = /* glsl */ `
 
 export function createCityMaterial(year: number): ShaderMaterial {
   return new ShaderMaterial({
-    vertexShader: VERTEX,
+    vertexShader: RISE_VERTEX,
     fragmentShader: FRAGMENT,
     uniforms: {
       uYear: { value: year },
@@ -87,4 +88,9 @@ export function createCityMaterial(year: number): ShaderMaterial {
 /** Moves the whole city to a point on the timeline. Fractions of a year are what make buildings rise smoothly. */
 export function showYear(material: ShaderMaterial, year: number): void {
   material.uniforms['uYear']!.value = year;
+}
+
+/** Lights one building up, or none with null. */
+export function showPicked(material: ShaderMaterial, id: number | null): void {
+  material.uniforms['uPicked']!.value = id ?? -1;
 }
