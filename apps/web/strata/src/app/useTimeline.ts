@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import type { Timeline, TimelineState } from './timeline';
+import type { Timeline, TimelineState } from './timeline-store';
 
 /** The whole year on show. Re-renders once per year, not once per frame. */
 export function useTimelineYear(timeline: Timeline): number {

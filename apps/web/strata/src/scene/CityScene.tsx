@@ -4,9 +4,9 @@ import { BufferAttribute, BufferGeometry, MathUtils, Sphere, Vector3 } from 'thr
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { GROUND } from '../app/palette';
-import type { Timeline } from '../app/timeline';
+import type { Timeline } from '../app/timeline-store';
 import type { CityIndex, GroundArrays, MeshArrays } from '../city/mesh';
-import { BOUNDS, cameraPosition, type CameraView, HOME } from './camera';
+import { BOUNDS, cameraPosition, type CameraView, HOME, homeFor } from './camera';
 import { createCityMaterial, showYear } from './materials';
 
 export type CitySceneProps = {
@@ -23,6 +23,8 @@ export type CitySceneProps = {
   onSlow: () => void;
   /** The scene can no longer draw: the context was lost or a shader would not build. Neither throws. */
   onFail: () => void;
+  /** The city has been drawn for the first time. */
+  onReady: () => void;
   pixelRatio: number;
 };
 
@@ -37,7 +39,7 @@ const ISLAND = new Sphere(new Vector3(-600, 200, 100), 13500);
  * A default export, because the whole file is loaded on demand (App): three.js
  * is large, and a browser without WebGL should never download it.
  */
-export default function CityScene({ mesh, timeline, reducedMotion, view, onFail, pixelRatio }: CitySceneProps) {
+export default function CityScene({ mesh, timeline, reducedMotion, view, onFail, onReady, pixelRatio }: CitySceneProps) {
   const [x, y, z] = cameraPosition(HOME);
   return (
     <Canvas
@@ -53,7 +55,7 @@ export default function CityScene({ mesh, timeline, reducedMotion, view, onFail,
       <color attach="background" args={[GROUND.water]} />
       <Ground arrays={mesh.land} colour={GROUND.land} order={0} />
       <Ground arrays={mesh.parks} colour={GROUND.park} order={1} />
-      <Buildings mesh={mesh} timeline={timeline} reducedMotion={reducedMotion} />
+      <Buildings mesh={mesh} timeline={timeline} reducedMotion={reducedMotion} onReady={onReady} />
       <Controls view={view} reducedMotion={reducedMotion} />
     </Canvas>
   );
@@ -78,7 +80,12 @@ function Ground({ arrays, colour, order }: { arrays: GroundArrays; colour: strin
   );
 }
 
-function Buildings({ mesh, timeline, reducedMotion }: Pick<CitySceneProps, 'mesh' | 'timeline' | 'reducedMotion'>) {
+function Buildings({
+  mesh,
+  timeline,
+  reducedMotion,
+  onReady,
+}: Pick<CitySceneProps, 'mesh' | 'timeline' | 'reducedMotion' | 'onReady'>) {
   const invalidate = useThree((state) => state.invalidate);
   const geometry = useMemo(() => {
     const made = geometryOf(mesh.positions, mesh.indices);
@@ -93,6 +100,7 @@ function Buildings({ mesh, timeline, reducedMotion }: Pick<CitySceneProps, 'mesh
 
   // The year on show glides after the timeline, so a jump of the slider is a quick rise, not a pop.
   const shown = useRef(timeline.getState().position);
+  const drawn = useRef(false);
   useEffect(() => timeline.subscribe(() => invalidate()), [timeline, invalidate]);
   useFrame((_, delta) => {
     const gap = timeline.getState().position - shown.current;
@@ -103,6 +111,10 @@ function Buildings({ mesh, timeline, reducedMotion }: Pick<CitySceneProps, 'mesh
       invalidate();
     }
     showYear(material, shown.current);
+    if (!drawn.current) {
+      drawn.current = true;
+      onReady();
+    }
   });
 
   // The shader moves vertices, so the mesh's own bounds say nothing about where it is drawn.
@@ -127,7 +139,11 @@ function Controls({ view, reducedMotion }: Pick<CitySceneProps, 'view' | 'reduce
     made.maxDistance = 26000;
     // Never level with the ground, and never under it.
     made.maxPolarAngle = MathUtils.degToRad(82);
-    made.target.set(HOME.target[0], 0, 0 - HOME.target[1]);
+    // Start from the home view, set back as far as this window's shape needs.
+    const home = homeFor(canvas.clientWidth / Math.max(canvas.clientHeight, 1));
+    made.target.set(home.target[0], 0, 0 - home.target[1]);
+    camera.position.set(...cameraPosition(home));
+    made.maxDistance = Math.max(26000, home.distance * 1.2);
     made.update();
     const moved = () => invalidate();
     made.addEventListener('change', moved);

@@ -62,7 +62,7 @@ const FRAGMENT = /* glsl */ `
     if (abs(vId - uPicked) < 0.5) colour = mix(colour, vec3(1.0), 0.55);
 
     float far = smoothstep(uHazeFrom, uHazeTo, distance(vWorld, cameraPosition));
-    gl_FragColor = vec4(mix(colour, uHaze, far * 0.6), 1.0);
+    gl_FragColor = vec4(mix(colour, uHaze, far * 0.5), 1.0);
     #include <colorspace_fragment>
   }
 `;
@@ -78,8 +78,8 @@ export function createCityMaterial(year: number): ShaderMaterial {
       // From the south-west and well up: afternoon light along the avenues.
       uSun: { value: new Vector3(-0.45, 0.78, 0.44).normalize() },
       uHaze: { value: new Color(GROUND.water) },
-      uHazeFrom: { value: 6000 },
-      uHazeTo: { value: 30000 },
+      uHazeFrom: { value: 14000 },
+      uHazeTo: { value: 48000 },
     },
   });
 }

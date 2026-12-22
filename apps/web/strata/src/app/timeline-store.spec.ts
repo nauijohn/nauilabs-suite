@@ -1,4 +1,4 @@
-import { createTimeline, INTRO_FROM, INTRO_SECONDS, PLAY_SECONDS } from './timeline';
+import { createTimeline, INTRO_FROM, INTRO_SECONDS, PLAY_SECONDS } from './timeline-store';
 
 const make = (start = 2026) => createTimeline({ firstYear: 1719, lastYear: 2026, start });
 /** Runs the clock in frames of a sixtieth of a second. */

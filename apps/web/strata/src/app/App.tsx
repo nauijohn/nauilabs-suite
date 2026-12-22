@@ -1,10 +1,12 @@
-import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { loadCity, type LoadedCity } from '../city/load';
 import { summary } from '../city/summary';
-import { createTimeline } from './timeline';
+import { PALETTE_VARIABLES } from './palette';
+import { Timeline } from './Timeline';
+import { createTimeline } from './timeline-store';
 import { useReducedMotion } from './useReducedMotion';
-import { useTimelineClock, useTimelineYear } from './useTimeline';
+import { useTimelineClock, useTimelineMode } from './useTimeline';
 import { supportsWebGL } from './webgl';
 
 /** The 3D scene and three.js with it, fetched only by a browser that can draw it. */
@@ -21,7 +23,6 @@ export function App() {
     [],
   );
   useTimelineClock(timeline);
-  const year = useTimelineYear(timeline);
   const reducedMotion = useReducedMotion();
   // Asked once: the answer doesn't change, and asking makes a canvas.
   const [webgl] = useState(supportsWebGL);
@@ -46,9 +47,28 @@ export function App() {
     setAttempt((count) => count + 1);
   };
 
+  // The arrival: once the city has been drawn it grows by itself, one time, unless less motion was asked for.
+  const arrived = useRef(false);
+  const arrive = useCallback(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    if (!reducedMotion) timeline.startIntro();
+  }, [timeline, reducedMotion]);
+  // Whoever touches the page during the arrival takes over from it.
+  const arriving = useTimelineMode(timeline) === 'intro';
+  useEffect(() => {
+    if (!arriving) return;
+    const takeOver = () => timeline.pause();
+    const inputs = ['pointerdown', 'keydown', 'wheel'] as const;
+    for (const input of inputs) window.addEventListener(input, takeOver, { passive: true });
+    return () => {
+      for (const input of inputs) window.removeEventListener(input, takeOver);
+    };
+  }, [timeline, arriving]);
+
   const city = loading.state === 'ready' ? loading.city : null;
   return (
-    <main className="page">
+    <main className="page" style={PALETTE_VARIABLES}>
       <div className="stage" aria-busy={loading.state === 'loading'}>
         {loading.state === 'loading' && <p className="stage-note">Loading the city…</p>}
         {loading.state === 'failed' && (
@@ -71,6 +91,7 @@ export function App() {
                 onPoint={ignore}
                 onSlow={ignore}
                 onFail={fail}
+                onReady={arrive}
                 pixelRatio={Math.min(window.devicePixelRatio || 1, 2)}
               />
             </Suspense>
@@ -80,20 +101,14 @@ export function App() {
 
       <header className="masthead">
         <h1>Strata</h1>
-        <p>{WHAT_THIS_SHOWS}</p>
+        <p className="place">
+          Manhattan, {summary.firstYear} to today
+        </p>
+        <p className="claim">{WHAT_THIS_SHOWS}</p>
       </header>
 
-      <div className="controls">
-        <input
-          type="range"
-          aria-label="Year"
-          min={summary.firstYear}
-          max={summary.lastYear}
-          step={1}
-          value={year}
-          onChange={(event) => timeline.seek(Number(event.target.value))}
-        />
-        <output>{year}</output>
+      <div className="plate">
+        <Timeline timeline={timeline} summary={summary} />
       </div>
     </main>
   );

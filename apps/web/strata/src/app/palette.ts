@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
+
 /**
  * Strata's colours, in one place: the stylesheet, the chart and the 3D scene
  * all read these, so a building, its bar and its legend entry always match.
- * The eras run like rock strata, oldest at the bottom: oxide, ochre,
+ * The eras run like rock strata, oldest at the bottom: oxide, sienna, ochre,
  * sandstone, shale, slate, steel.
  */
 
@@ -13,3 +15,10 @@ export const GROUND = {
   land: '#e9ebe8',
   park: '#cfd9c6',
 } as const;
+
+/** The colours as CSS custom properties, set once on the page. */
+export const PALETTE_VARIABLES = {
+  '--water': GROUND.water,
+  '--chalk': GROUND.land,
+  ...Object.fromEntries(ERA_COLOURS.map((colour, era) => [`--era-${era}`, colour])),
+} as CSSProperties;
