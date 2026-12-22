@@ -88,6 +88,7 @@ interface MutableService {
   id: ServiceId;
   instances: Map<InstanceId, MutableInstance>;
   waiting: MutableRequest[];
+  durableWaiting: MutableRequest[];
   slowed: boolean;
   flooded: boolean;
   completed: number;
@@ -177,6 +178,7 @@ export function createSimulation(
   let nextCheckoutArrivalMs: number | null = null;
   let nextRequestId = 0;
   let nextEventId = 0;
+  let costRateStartedAtMs = 0;
   let timeMs = 0;
   let ended = false;
 
@@ -188,6 +190,7 @@ export function createSimulation(
         [instanceId, { id: instanceId, crashed: false, inFlight: 0 }],
       ]),
       waiting: [],
+      durableWaiting: [],
       slowed: false,
       flooded: false,
       completed: 0,
@@ -213,9 +216,21 @@ export function createSimulation(
     events.push({ id: nextEventId++, timeMs, serviceId, kind, message });
   }
 
-  function accrueMitigationCost(atMs: number): void {
-    const elapsedMs = atMs - metrics.lastCostTimeMs;
-    metrics.mitigationCostMs += (activeMitigationCost * elapsedMs) / 1000;
+  function commitMitigationCost(atMs: number): void {
+    metrics.mitigationCostMs +=
+      (activeMitigationCost * (atMs - costRateStartedAtMs)) / 1000;
+    costRateStartedAtMs = atMs;
+    metrics.lastCostTimeMs = atMs;
+  }
+
+  function currentMitigationCost(): number {
+    return (
+      metrics.mitigationCostMs +
+      (activeMitigationCost * (timeMs - costRateStartedAtMs)) / 1000
+    );
+  }
+
+  function updateCostClock(atMs: number): void {
     metrics.lastCostTimeMs = atMs;
   }
 
@@ -287,6 +302,12 @@ export function createSimulation(
     }
   }
 
+  function hasHealthyInstance(serviceId: ServiceId): boolean {
+    return [...service(serviceId).instances.values()].some(
+      (instance) => !instance.crashed,
+    );
+  }
+
   function selectInstance(serviceId: ServiceId): MutableInstance | null {
     const candidates = [...service(serviceId).instances.values()]
       .filter(
@@ -302,8 +323,42 @@ export function createSimulation(
     return candidates[0] ?? null;
   }
 
+  function durablyAcceptQueueRequest(request: MutableRequest): void {
+    fulfillmentJobs.set(request.id, {
+      requestId: request.id,
+      durableEnqueuedAtMs: timeMs,
+    });
+    service('queue').durableWaiting.push(request);
+    succeedRequest(request);
+  }
+
   function startQueued(serviceId: ServiceId): void {
     const mutableService = service(serviceId);
+    if (serviceId === 'queue' && hasHealthyInstance(serviceId)) {
+      while (mutableService.waiting.length > 0) {
+        const request = mutableService.waiting[0];
+        if (request.status !== 'waiting') {
+          mutableService.waiting.shift();
+          continue;
+        }
+        if (request.kind === 'checkout' && request.deadlineAtMs <= timeMs) {
+          mutableService.waiting.shift();
+          failRequest(request, 'deadline');
+          continue;
+        }
+        if (request.kind !== 'checkout') break;
+        mutableService.waiting.shift();
+        durablyAcceptQueueRequest(request);
+      }
+    }
+    if (serviceId === 'queue') {
+      while (mutableService.durableWaiting.length > 0) {
+        const instance = selectInstance(serviceId);
+        if (!instance) break;
+        const request = mutableService.durableWaiting.shift()!;
+        startAttempt(request, instance);
+      }
+    }
     while (mutableService.waiting.length > 0) {
       const request = mutableService.waiting[0];
       if (request.status !== 'waiting') {
@@ -336,7 +391,11 @@ export function createSimulation(
       scenario.services[serviceId].latencyMs *
       random.service.range(0.8, 1.2) *
       (service(serviceId).slowed ? scenario.slowMultiplier : 1);
-    request.status = 'processing';
+    const isDurableQueueCheckout =
+      serviceId === 'queue' &&
+      request.kind === 'checkout' &&
+      fulfillmentJobs.has(request.id);
+    if (!isDurableQueueCheckout) request.status = 'processing';
     request.startedAtMs = timeMs;
     request.attempt += 1;
     request.instanceId = instance.id;
@@ -373,22 +432,13 @@ export function createSimulation(
       requestId: request.id,
       attempt: request.attempt,
     });
-
-    if (serviceId === 'queue' && request.kind === 'checkout') {
-      fulfillmentJobs.set(request.id, {
-        requestId: request.id,
-        durableEnqueuedAtMs: timeMs,
-      });
-      succeedRequest(request);
-    }
   }
 
   function enqueueRequest(request: MutableRequest): void {
     const mutableService = service(request.serviceId);
-    if (
-      mutableService.waiting.length >=
-      scenario.services[request.serviceId].queueCapacity
-    ) {
+    const waitingCount =
+      mutableService.waiting.length + mutableService.durableWaiting.length;
+    if (waitingCount >= scenario.services[request.serviceId].queueCapacity) {
       if (request.kind === 'checkout') failRequest(request, 'queue-full');
       else requests.delete(request.id);
       return;
@@ -685,7 +735,8 @@ export function createSimulation(
         health: serviceHealth(mutableService),
         slowed: mutableService.slowed,
         flooded: mutableService.flooded,
-        queueDepth: mutableService.waiting.length,
+        queueDepth:
+          mutableService.waiting.length + mutableService.durableWaiting.length,
         inFlight: instances.reduce(
           (total, instance) => total + instance.inFlight,
           0,
@@ -721,6 +772,7 @@ export function createSimulation(
       activeMitigationCost,
       metrics: {
         ...metrics,
+        mitigationCostMs: currentMitigationCost(),
         successfulLatenciesMs: [...metrics.successfulLatenciesMs],
         attempts: { ...metrics.attempts },
       },
@@ -728,7 +780,7 @@ export function createSimulation(
   }
 
   function dispatch(action: SimulationAction): SimulationSnapshot {
-    accrueMitigationCost(timeMs);
+    commitMitigationCost(timeMs);
     if (ended) return getSnapshot();
     switch (action.type) {
       case 'crash-instance':
@@ -853,11 +905,11 @@ export function createSimulation(
     while (queue.peek() && queue.peek()!.timeMs <= boundedTargetMs) {
       const event = queue.pop()!;
       timeMs = event.timeMs;
-      accrueMitigationCost(timeMs);
+      updateCostClock(timeMs);
       processEvent(event.value);
     }
     timeMs = boundedTargetMs;
-    accrueMitigationCost(timeMs);
+    updateCostClock(timeMs);
     return getSnapshot();
   }
 

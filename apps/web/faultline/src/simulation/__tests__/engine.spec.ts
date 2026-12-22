@@ -78,6 +78,21 @@ describe('simulation request lifecycle', () => {
     );
   });
 
+  it('replays exactly across frame partitions with an active mitigation', () => {
+    const direct = createSimulation(config());
+    const partitioned = createSimulation(config());
+    direct.dispatch({ type: 'add-replica', serviceId: 'payments' });
+    partitioned.dispatch({ type: 'add-replica', serviceId: 'payments' });
+
+    const directSnapshot = direct.advanceTo(60);
+    for (let atMs = 1; atMs <= 60; atMs += 1) {
+      partitioned.advanceTo(atMs);
+    }
+    const partitionedSnapshot = partitioned.getSnapshot();
+
+    expect(partitionedSnapshot).toEqual(directSnapshot);
+  });
+
   it('keeps checkout arrival offers independent from cache actions', () => {
     const first = createSimulation(config());
     const second = createSimulation(config());
@@ -127,6 +142,54 @@ describe('capacity and completion accounting', () => {
     expect(fulfilled.services.queue.inFlight).toBe(0);
     expect(fulfilled.services.queue.completed).toBe(1);
     expect(fulfilled.services.queue.fulfillmentLagMs).toBeGreaterThan(0);
+  });
+
+  it('durably accepts behind a busy healthy Queue worker and includes worker waiting in lag', () => {
+    const simulation = createSimulation(
+      config({
+        arrivalRatePerSecond: 1,
+        overallDeadlineMs: 5_000,
+        trafficWaves: [{ atMs: 2_000, ratePerSecond: 0 }],
+        services: serviceConfig({
+          queue: { capacity: 1, latencyMs: 1_000, queueCapacity: 8 },
+        }),
+      }),
+    );
+
+    const accepted = simulation.advanceTo(1_352);
+    expect(accepted.metrics.admittedCheckouts).toBe(2);
+    expect(accepted.metrics.successfulCheckouts).toBe(2);
+    expect(accepted.metrics.failedCheckouts).toBe(0);
+    expect(accepted.requests[1]).toMatchObject({
+      status: 'succeeded',
+      serviceId: 'queue',
+      totalLatencyMs: 0,
+    });
+    expect(accepted.services.queue).toMatchObject({
+      inFlight: 1,
+      queueDepth: 1,
+      completed: 0,
+      fulfillmentLagMs: null,
+    });
+
+    const firstFulfilled = simulation.advanceTo(2_100);
+    expect(firstFulfilled.services.queue.completed).toBe(1);
+    expect(firstFulfilled.services.queue.inFlight).toBe(1);
+    const firstLagMs = firstFulfilled.services.queue.fulfillmentLagMs!;
+
+    const secondFulfilled = simulation.advanceTo(3_300);
+    expect(secondFulfilled.metrics.successfulCheckouts).toBe(2);
+    expect(secondFulfilled.services.queue).toMatchObject({
+      inFlight: 0,
+      queueDepth: 0,
+      completed: 2,
+    });
+    const secondWorkerDurationMs =
+      secondFulfilled.services.queue.latencyMs * 2 - firstLagMs;
+    expect(secondFulfilled.services.queue.fulfillmentLagMs).toBeCloseTo(
+      firstLagMs + secondWorkerDurationMs - (1_352 - 855),
+      10,
+    );
   });
 
   it('holds undurable Queue admissions during an outage until restoration', () => {
