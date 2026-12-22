@@ -163,8 +163,11 @@ function Buildings({
     }
   });
 
+  /** The building the page is showing as picked: what the pointer last reported, unless the page has since chosen another. */
+  const reported = useRef<number | null>(null);
   useEffect(() => {
     showPicked(material, highlight);
+    reported.current = highlight;
     invalidate();
   }, [material, highlight, invalidate]);
 
@@ -175,10 +178,10 @@ function Buildings({
     let waiting: { x: number; y: number } | null = null;
     let frame = 0;
     let pressed: { x: number; y: number } | null = null;
-    let last: number | null = null;
+    // Say so only when the answer changes, however much the pointer moves.
     const point = (id: number | null) => {
-      if (id === last) return;
-      last = id;
+      if (id === reported.current) return;
+      reported.current = id;
       onPoint(id);
     };
     // At most one look per frame, however fast the pointer moves.

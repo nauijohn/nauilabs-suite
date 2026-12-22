@@ -269,6 +269,20 @@ describe('App', () => {
       expect(within(card).getByText('Empire State Building')).toBeTruthy();
     });
 
+    it('takes the card from a building that was tapped before the moment was chosen', async () => {
+      render(<App />);
+      await screen.findByTestId('city-scene');
+      // A finger does not leave the model the way a mouse does: the last building tapped stays pointed at.
+      fireEvent.click(screen.getByRole('button', { name: 'point at a building' }));
+      const card = screen.getByRole('complementary', { name: 'Building details' });
+      expect(within(card).getByText('Woolworth Building')).toBeTruthy();
+
+      choose();
+
+      expect(within(card).getByText('Empire State Building')).toBeTruthy();
+      expect(screen.getByTestId('city-scene').getAttribute('data-highlight')).toBe('1');
+    });
+
     it('puts the moment away when the year moves on', async () => {
       render(<App />);
       await screen.findByTestId('city-scene');

@@ -129,6 +129,9 @@ export function App() {
 
   const city = loading.state === 'ready' ? loading.city : null;
 
+  /** The building being pointed at, by id. */
+  const [pointed, setPointed] = useState<number | null>(null);
+
   // A moment: a year and a view chosen together, with a sentence and a picture.
   const [moment, setMoment] = useState<Moment | null>(null);
   /** The view the scene was last asked to fly to. A fresh object each time, so asking for the same place twice flies twice. */
@@ -138,6 +141,8 @@ export function App() {
       timeline.seek(chosen.year);
       setMoment(chosen);
       setView({ ...chosen.view });
+      // A finger never leaves the model as a mouse does, so the last building tapped would keep the card from the moment's own.
+      setPointed(null);
     },
     [timeline],
   );
@@ -150,8 +155,6 @@ export function App() {
     });
   }, [timeline, moment]);
 
-  /** The building being pointed at, by id. */
-  const [pointed, setPointed] = useState<number | null>(null);
   /** The building the moment on show is about, once the city is here to find it in. */
   const featured = useMemo(() => {
     const landmark = moment?.landmark === undefined ? undefined : summary.landmarks[moment.landmark];
@@ -162,6 +165,29 @@ export function App() {
   const card = city && shown !== null ? cardFor(city.index, shown) : null;
   return (
     <main className="page" style={PALETTE_VARIABLES}>
+      {/* Everything laid over the model. It comes first so the title is read first; the stylesheet stacks it above the stage. */}
+      <div className="rail">
+        <header className="masthead">
+          <h1>Strata</h1>
+          <p className="place">
+            Manhattan, {summary.firstYear} to today
+          </p>
+          <p className="claim">{WHAT_THIS_SHOWS}</p>
+        </header>
+        {city && flat !== null && (
+          <p className="flat-note">
+            {FLAT_REASONS[flat]}
+            {(flat === 'slow' || flat === 'asked') && city.mesh && (
+              <button type="button" onClick={() => tell('insist')}>
+                Try 3D
+              </button>
+            )}
+          </p>
+        )}
+        <BuildingCard card={card} />
+        <MomentNote moment={moment} onClose={closeMoment} />
+      </div>
+
       <div className="stage" aria-busy={loading.state === 'loading'}>
         {loading.state === 'loading' && <p className="stage-note">Loading the city…</p>}
         {loading.state === 'failed' && (
@@ -191,32 +217,7 @@ export function App() {
             </Suspense>
           </SceneBoundary>
         )}
-        {city && flat !== null && (
-          <>
-            <FlatMap index={city.index} ground={city.ground} timeline={timeline} view={view} highlight={shown} />
-            <p className="flat-note">
-              {FLAT_REASONS[flat]}
-              {(flat === 'slow' || flat === 'asked') && city.mesh && (
-                <button type="button" onClick={() => tell('insist')}>
-                  Try 3D
-                </button>
-              )}
-            </p>
-          </>
-        )}
-      </div>
-
-      <BuildingCard card={card} />
-
-      <div className="rail">
-        <header className="masthead">
-          <h1>Strata</h1>
-          <p className="place">
-            Manhattan, {summary.firstYear} to today
-          </p>
-          <p className="claim">{WHAT_THIS_SHOWS}</p>
-        </header>
-        <MomentNote moment={moment} onClose={closeMoment} />
+        {city && flat !== null && <FlatMap index={city.index} ground={city.ground} timeline={timeline} view={view} highlight={shown} />}
       </div>
 
       <div className="plate">

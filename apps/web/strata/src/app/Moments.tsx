@@ -30,7 +30,15 @@ export function Moments({
       <ul>
         {moments.map((moment) => (
           <li key={moment.id}>
-            <button type="button" aria-pressed={moment.id === active} onClick={() => onChoose(moment)}>
+            <button
+              type="button"
+              aria-pressed={moment.id === active}
+              onClick={(event) => {
+                // On a phone the row scrolls sideways: bring the chosen moment fully into view.
+                event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+                onChoose(moment);
+              }}
+            >
               {yearOf(moment, lastYear) !== null && <span className="moment-year">{moment.year}</span>}
               {moment.label}
             </button>

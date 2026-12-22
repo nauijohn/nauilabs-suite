@@ -60,7 +60,7 @@ Strata is a pale model of Manhattan on a survey table, with a legend plate along
 
 - **Water, chalk, park** are the ground: a cool blue-grey sea, chalk land, sage parks. They stay quiet so the eras read.
 - **The seven eras** run oldest to newest: oxide, sienna, ochre, sandstone, shale, slate, steel. Warm is old and cool is new, which survives the common forms of colour blindness better than a single-hue ramp would. A neutral grey marks buildings with no recorded year.
-- **Ink and soft ink** carry all text. The plate is chalk, slightly lighter than the land.
+- **Ink and soft ink** carry all text. The plate is chalk, slightly lighter than the land. Ink is also the one colour no era uses, so the building being pointed at, or the one a moment is about, turns ink.
 - The colours live in `src/app/palette.ts`, which feeds the stylesheet and the shader. Change them there.
 
 ## Typography
@@ -69,9 +69,10 @@ Sofia Sans in two widths. The condensed width sets the title, the year, the lege
 
 ## Layout
 
-- The model takes everything above the plate. The title sits over open water at the top left and lets pointer input through.
-- The plate reads left to right: the year and count, play, then the chart with the slider on the same scale. The slider's handle is a line through the chart at the year.
-- Under 720 px the plate stacks: year and play on one row, the chart below, and the moments scroll sideways.
+- The model takes everything above the plate. Three small plates lie over it and let pointer input through everywhere else: the title, with the sentence that says what the model shows, top left; the moment on show (its picture, one sentence, the picture's credit) under the title; the details of one building top right.
+- The plate reads left to right: the year and count, play, then the chart with the slider on the same scale. The slider's handle is a line through the chart at the year. Under it, the moments on the left and the data credit on the right.
+- Under 720 px the title becomes a strip across the top, the details and the moment move to the bottom of the model so they never cover the slider, the plate stacks (year and play on one row, the chart below), and the moments scroll sideways.
+- The archival pictures are greyscale, so they sit with the slate ink and leave colour to the eras.
 
 ## Motion
 
@@ -88,3 +89,5 @@ Plain sentences that say what the data is. "Buildings standing today, by the yea
 
 - Picking an arbitrary building needs a pointer or a finger. From the keyboard, the timeline, play, the moments (with their buildings' details) and "About the data" all work, but there is no list of buildings to browse.
 - The chart's bars use a square-root scale so the first hundred and fifty years are visible. "About the data" says so.
+- The flat map is a safety net. It is north-up and opens on the whole island, so on a wide window the island is small until zoomed; it has no picking, though it marks the building a moment is about. Adding `?flat` to the address shows it on a device that would never fall back.
+- "Today" has no archival picture: the model is its picture.

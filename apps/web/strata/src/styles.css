@@ -47,6 +47,11 @@ button {
   font: inherit;
 }
 
+/* Hidden means hidden, whatever layout a plate has been given. */
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -56,7 +61,10 @@ button {
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
+  /* On a phone, the height that is really visible, so the timeline is never under the browser's bars. */
+  height: 100dvh;
   overflow: hidden;
   background: var(--water);
 }
@@ -96,26 +104,28 @@ button {
   cursor: pointer;
 }
 
-/* Top left, over the model: the title plate and, under it, the moment on show. It shares the stage's row, so it can never run down into the timeline. */
+/*
+ * Everything laid over the model: the title plate and the moment on show down
+ * the left, the building's details top right, and the flat map's note at the
+ * bottom. It fills the stage's row, so nothing in it can run down into the
+ * timeline, and lets drags through to the model wherever there is no plate.
+ */
 .rail {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.6rem;
   grid-area: 1 / 1;
-  align-self: start;
-  justify-self: start;
-  width: 17rem;
-  max-height: 100%;
-  margin-left: 1.4rem;
-  padding-block: 1.1rem;
-  /* Let drags through to the model between and around the plates. */
+  min-height: 0;
+  padding: 1.1rem 1.4rem;
   pointer-events: none;
 }
 
 .masthead {
   flex: none;
+  width: 17rem;
   padding: 0.7rem 0.9rem 0.75rem;
   border: 1px solid var(--rule);
   border-radius: 2px;
@@ -332,7 +342,6 @@ button {
   border-radius: 2px;
   background: var(--plate);
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 
 .card-title {
@@ -407,6 +416,7 @@ button {
 /* The moment on show: a picture from the time and one sentence. On a short window it scrolls inside itself. */
 .note {
   position: relative;
+  width: 17rem;
   min-height: 0;
   overflow-y: auto;
   border: 1px solid var(--rule);
@@ -586,20 +596,21 @@ button {
   height: 1.1rem;
 }
 
-/* Why the map is flat, and the way back to 3D where there is one. */
+/* Why the map is flat, and the way back to 3D where there is one: bottom left, clear of the zoom buttons. */
 .flat-note {
-  position: absolute;
-  bottom: 1.1rem;
-  left: 1.4rem;
   display: flex;
+  flex: none;
   align-items: baseline;
   gap: 0.8rem;
-  max-width: calc(100% - 7.5rem);
+  order: 9;
+  max-width: calc(100% - 4.5rem);
+  margin-top: auto;
   padding: 0.4rem 0.8rem 0.45rem;
   border: 1px solid var(--rule);
   border-radius: 2px;
   background: var(--plate);
   font-size: 0.92rem;
+  pointer-events: auto;
 }
 
 .flat-note button {
@@ -614,4 +625,206 @@ button {
 .flat-note button:hover {
   background: var(--ink);
   color: var(--chalk);
+}
+
+/*
+ * A phone, or any narrow window. The title shrinks to a strip across the top;
+ * the details and the moment sit at the bottom of the model, just above the
+ * timeline; the timeline stacks; and the moments scroll sideways.
+ */
+@media (max-width: 719px) {
+  :root {
+    --thumb: 32px;
+  }
+
+  .rail {
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+
+  .masthead {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 0.6rem;
+    width: auto;
+    padding: 0.45rem 0.7rem 0.5rem;
+  }
+
+  .masthead h1 {
+    font-size: 1.6rem;
+  }
+
+  .masthead .place {
+    margin-top: 0;
+    font-size: 1.05rem;
+  }
+
+  .masthead .claim {
+    grid-column: 1 / -1;
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    font-size: 0.85rem;
+  }
+
+  .flat-note {
+    order: 0;
+    max-width: none;
+    margin-top: 0;
+    font-size: 0.85rem;
+  }
+
+  /* The details: one strip, pushed to the bottom of the model. */
+  .card {
+    position: static;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.7rem;
+    max-width: none;
+    margin-top: auto;
+    padding: 0.4rem 0.7rem 0.45rem;
+    font-size: 0.9rem;
+  }
+
+  .card-title {
+    width: 100%;
+    margin-bottom: 0;
+    font-size: 1.15rem;
+  }
+
+  /* The moment: a thumbnail beside its sentence. With no details above it, it takes the bottom itself. */
+  .note {
+    display: grid;
+    flex: none;
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    width: auto;
+    max-height: 45%;
+    margin-top: auto;
+  }
+
+  .card:not([hidden]) + .note {
+    margin-top: 0;
+  }
+
+  .note figure {
+    display: contents;
+  }
+
+  .note img {
+    grid-row: 1 / span 2;
+    width: 4.75rem;
+    height: 100%;
+    min-height: 4.75rem;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  .note:not(:has(img)) .note-caption {
+    grid-column: 1 / -1;
+  }
+
+  .note-caption {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 0.4rem 2.2rem 0.2rem 0.6rem;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .note figcaption {
+    grid-row: 2;
+    grid-column: 2;
+    padding: 0 0.6rem 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  .plate {
+    padding: 0.6rem 0.75rem 0.7rem;
+  }
+
+  .timeline {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.5rem;
+    align-items: center;
+  }
+
+  .readout {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .readout .year {
+    font-size: 3rem;
+  }
+
+  .readout .built {
+    margin-top: 0;
+    font-size: 0.85rem;
+  }
+
+  .play {
+    margin-bottom: 0;
+  }
+
+  .core {
+    grid-column: 1 / -1;
+  }
+
+  .legend {
+    gap: 0.1rem 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .chart {
+    height: 3.2rem;
+  }
+
+  .below {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .moments {
+    /* The row runs to the screen's edges, so it is plain that it scrolls. */
+    margin-inline: -0.75rem;
+  }
+
+  .moments-lead {
+    display: none;
+  }
+
+  .moments ul {
+    flex-wrap: nowrap;
+    padding-inline: 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .moments button {
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.8rem;
+  }
+
+  .credit {
+    font-size: 0.82rem;
+  }
+
+  .flat-zoom {
+    top: 50%;
+    right: 0.5rem;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .about {
+    padding: 1.1rem 1.1rem 1.2rem;
+  }
 }

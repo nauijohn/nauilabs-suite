@@ -20,10 +20,13 @@ const FAR = 9000;
  * height). A far view frames the island, so it stands further back on a narrow
  * window to keep the island from spilling off the sides. A close view frames a
  * building, which fits either way, so it is left alone.
+ *
+ * Not in full proportion to the narrowing: the far views look along the
+ * island, so most of what a narrow window loses at the sides is water.
  */
 export function framedFor(view: CameraView, aspect: number): CameraView {
   if (aspect >= HOME_ASPECT || view.distance < FAR) return view;
-  return { ...view, distance: view.distance * (HOME_ASPECT / aspect) };
+  return { ...view, distance: view.distance * (HOME_ASPECT / aspect) ** 0.55 };
 }
 
 /** The home view for a window of this shape. */
