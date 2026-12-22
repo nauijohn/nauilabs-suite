@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import art from '../art/items.generated.json';
 import type { ItemId } from '#lib/items';
 
@@ -20,7 +21,7 @@ const walnut = 'fill-art-walnut stroke-art-walnut';
 const wood = { bookcase: walnut, wardrobe: pine, box: pine, desk: walnut, tvStand: walnut };
 const shade = ['brightness-75', '', 'brightness-90'];
 
-export function ItemArt({ id }: { id: ItemId }) {
+export const ItemArt = memo(function ItemArt({ id }: { id: ItemId }) {
   return (
     <g aria-hidden="true" pointerEvents="none">
       {art[id].map(({ m, s, p }, index) => (
@@ -29,4 +30,4 @@ export function ItemArt({ id }: { id: ItemId }) {
       ))}
     </g>
   );
-}
+});

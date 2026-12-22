@@ -50,3 +50,12 @@
   h1, h2, h3 { @apply font-display font-normal tracking-tight; }
   :focus-visible { scroll-margin-block: 1rem 5rem; }
 }
+
+@theme {
+  --animate-settle: settle 220ms cubic-bezier(.2,.7,.3,1) both;
+  @keyframes settle {
+    0% { transform: translateY(-.7px); }
+    65% { transform: translateY(.09px); }
+    100% { transform: translateY(0); }
+  }
+}
