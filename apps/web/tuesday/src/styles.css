@@ -1,0 +1,96 @@
+@import '@nauilabs/ui/globals.css';
+
+@font-face {
+  font-family: 'Bowlby One';
+  src: url('@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: optional;
+}
+
+@font-face {
+  font-family: 'Public Sans Variable';
+  src: url('@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+@theme inline {
+  --font-sans: 'Public Sans Variable', Arial, sans-serif;
+  --font-display: 'Bowlby One', 'Arial Black', sans-serif;
+}
+
+@theme {
+  --color-truck: #164938;
+  --color-truck-dark: #0f3327;
+  --color-cargo: #fff9e7;
+  --color-grid: #e6dac1;
+  --color-art-oak: #d39651;
+  --color-art-walnut: #925334;
+  --color-art-pine: #e0b271;
+  --color-art-cloth: #c66b50;
+  --color-art-linen: #f8e8c8;
+  --color-art-metal: #a6aaa0;
+  --color-art-steel: #6b7b74;
+  --color-art-black: #323b35;
+  --color-art-glass: #535b65;
+  --color-art-leaf: #617c42;
+  --color-art-lamp: #e7a444;
+}
+
+:root {
+  --radius: 0.25rem;
+  --background: #fbf5e6;
+  --foreground: #20241d;
+  --card: #fff9e7;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #fbb83f;
+  --primary-foreground: var(--foreground);
+  --secondary: #eee3ca;
+  --secondary-foreground: var(--foreground);
+  --muted: #eee3ca;
+  --muted-foreground: #595448;
+  --accent: #f5db9b;
+  --accent-foreground: var(--foreground);
+  --destructive: #932b1b;
+  --border: #b2a68d;
+  --input: #877b64;
+  --ring: #20644b;
+}
+
+@layer base {
+  html {
+    scroll-padding-bottom: 4rem;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal tracking-tight;
+  }
+  :focus-visible {
+    scroll-margin-block: 1rem 5rem;
+  }
+}
+
+@theme {
+  --animate-settle: settle 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  @keyframes settle {
+    0% {
+      transform: translateY(-0.7px);
+    }
+    65% {
+      transform: translateY(0.09px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}

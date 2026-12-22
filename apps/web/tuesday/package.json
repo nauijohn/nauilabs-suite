@@ -1,0 +1,24 @@
+{
+  "name": "@nauilabs/tuesday",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#components/*": "./src/components/*.tsx",
+    "#hooks/*": "./src/hooks/*.ts",
+    "#lib/*": "./src/lib/*.ts"
+  },
+  "scripts": {
+    "art": "bun scripts/build-art.mts"
+  },
+  "dependencies": {
+    "@fontsource/bowlby-one": "^5.2.0",
+    "@fontsource-variable/public-sans": "^5.2.0",
+    "@nauilabs/ui": "workspace:*",
+    "lucide-react": "^1.90.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
