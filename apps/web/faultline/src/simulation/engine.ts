@@ -1,6 +1,9 @@
+import { CircuitBreaker } from './circuit-breaker';
+import type { BreakerPermit } from './circuit-breaker';
 import { BASE_CONFIG, EDGE_IDS, MITIGATION_COSTS } from './config';
 import { EventQueue } from './event-queue';
 import { createRandom } from './random';
+import { nextRetryDelayMs } from './retry-policy';
 import type {
   EdgeId,
   EventRecord,
@@ -20,16 +23,24 @@ import type {
 
 type EngineEvent =
   | { kind: 'arrival'; requestId: number; target?: ServiceId }
-  | { kind: 'attempt-timeout'; requestId: number; attempt: number }
+  | {
+      kind: 'attempt-timeout';
+      requestId: number;
+      attempt: number;
+      stageIndex: number;
+      token: number;
+    }
   | {
       kind: 'service-complete';
       requestId: number;
       attempt: number;
+      stageIndex: number;
+      token: number;
       instanceId: InstanceId;
       serviceId: ServiceId;
     }
   | { kind: 'deadline'; requestId: number }
-  | { kind: 'retry'; requestId: number }
+  | { kind: 'retry'; requestId: number; stageIndex: number }
   | { kind: 'breaker-probe'; edgeId: EdgeId }
   | { kind: 'wave'; ratePerSecond: number }
   | { kind: 'incident'; serviceId: ServiceId; incident: 'slow' | 'crash' }
@@ -81,6 +92,12 @@ function faultMessage(
   return `${SERVICE_LABELS[serviceId]} restored. Queued work can recover if capacity is available.`;
 }
 
+interface BreakerCall {
+  edgeId: EdgeId;
+  permit: BreakerPermit;
+  generation: number;
+}
+
 interface MutableRequest {
   id: number;
   kind: RequestKind;
@@ -88,6 +105,8 @@ interface MutableRequest {
   serviceId: ServiceId;
   status: RequestStatus;
   attempt: number;
+  activeAttemptToken: number | null;
+  breakerCall: BreakerCall | null;
   arrivedAtMs: number;
   startedAtMs: number;
   deadlineAtMs: number;
@@ -119,7 +138,7 @@ interface MutableService {
 
 interface Occupancy {
   requestId: number;
-  attempt: number;
+  token: number;
   instanceId: InstanceId;
   serviceId: ServiceId;
 }
@@ -127,11 +146,14 @@ interface Occupancy {
 interface AttemptRecord {
   requestId: number;
   attempt: number;
+  stageIndex: number;
+  token: number;
   instanceId: InstanceId;
   serviceId: ServiceId;
   startedAtMs: number;
   durationMs: number;
   databaseOperation: 'read' | 'write' | null;
+  breakerCall: BreakerCall | null;
 }
 
 interface FulfillmentJob {
@@ -166,7 +188,7 @@ export function createSimulation(
   const requests = new Map<number, MutableRequest>();
   const services = new Map<ServiceId, MutableService>();
   const occupancies = new Map<number, Occupancy>();
-  const attemptRecords = new Map<string, AttemptRecord>();
+  const attemptRecords = new Map<number, AttemptRecord>();
   const fulfillmentJobs = new Map<number, FulfillmentJob>();
   const warmedCacheKeys = new Set<number>();
   const retries = Object.fromEntries(
@@ -175,9 +197,15 @@ export function createSimulation(
   const breakersEnabled = Object.fromEntries(
     EDGE_IDS.map((edgeId) => [edgeId, false]),
   ) as Record<EdgeId, boolean>;
-  const breakerWindows = new Map<EdgeId, 'closed' | 'open' | 'half-open'>(
-    EDGE_IDS.map((edgeId) => [edgeId, 'closed']),
+  const breakers = new Map<EdgeId, CircuitBreaker>(
+    EDGE_IDS.map((edgeId) => [
+      edgeId,
+      new CircuitBreaker(scenario.breakerCooldownMs),
+    ]),
   );
+  const breakerGenerations = Object.fromEntries(
+    EDGE_IDS.map((edgeId) => [edgeId, 0]),
+  ) as Record<EdgeId, number>;
   const metrics: SimulationMetrics = {
     admittedCheckouts: 0,
     successfulCheckouts: 0,
@@ -199,6 +227,7 @@ export function createSimulation(
   let nextCheckoutArrivalMs: number | null = null;
   let nextRequestId = 0;
   let nextEventId = 0;
+  let nextAttemptToken = 0;
   let costRateStartedAtMs = 0;
   let timeMs = 0;
   let ended = false;
@@ -225,8 +254,15 @@ export function createSimulation(
     return services.get(serviceId)!;
   }
 
-  function attemptKey(requestId: number, attempt: number): string {
-    return `${requestId}:${attempt}`;
+  function checkoutEdge(request: MutableRequest): EdgeId | null {
+    return request.kind === 'checkout'
+      ? CHECKOUT_STAGES[request.stageIndex]?.edgeId
+      : null;
+  }
+
+  function breakerLabel(edgeId: EdgeId): string {
+    const [caller, dependency] = edgeId.split('-') as [ServiceId, ServiceId];
+    return `${SERVICE_LABELS[caller]} → ${SERVICE_LABELS[dependency]}`;
   }
 
   function recordEvent(
@@ -235,6 +271,48 @@ export function createSimulation(
     message: string,
   ): void {
     events.push({ id: nextEventId++, timeMs, serviceId, kind, message });
+  }
+
+  function finishBreakerCall(
+    call: BreakerCall | null,
+    succeeded: boolean,
+  ): void {
+    if (
+      !call ||
+      !breakersEnabled[call.edgeId] ||
+      breakerGenerations[call.edgeId] !== call.generation
+    )
+      return;
+    const breaker = breakers.get(call.edgeId)!;
+    const previousState = breaker.state;
+    breaker.finishCall(call.permit, succeeded, timeMs);
+    if (breaker.state === previousState) return;
+    const serviceId = CHECKOUT_STAGES.find(
+      (stage) => stage.edgeId === call.edgeId,
+    )!.serviceId;
+    if (breaker.state === 'open') {
+      recordEvent(
+        serviceId,
+        'breaker',
+        `${breakerLabel(call.edgeId)} circuit ${call.permit.probe ? 'reopened after a failed probe' : 'opened after failures'}.`,
+      );
+      queue.push(timeMs + scenario.breakerCooldownMs, {
+        kind: 'breaker-probe',
+        edgeId: call.edgeId,
+      });
+    } else if (breaker.state === 'closed' && call.permit.probe) {
+      recordEvent(
+        serviceId,
+        'breaker',
+        `${breakerLabel(call.edgeId)} circuit closed after a successful probe.`,
+      );
+    }
+  }
+
+  function cancelBreakerCall(request: MutableRequest): void {
+    const call = request.breakerCall;
+    request.breakerCall = null;
+    if (call?.permit.probe) finishBreakerCall(call, false);
   }
 
   function commitMitigationCost(atMs: number): void {
@@ -305,6 +383,7 @@ export function createSimulation(
 
   function failRequest(request: MutableRequest, reason: string): void {
     if (request.status === 'failed' || request.status === 'succeeded') return;
+    cancelBreakerCall(request);
     if (request.status === 'waiting') removeFromWaiting(request);
     request.status = 'failed';
     request.failureReason = reason;
@@ -353,6 +432,28 @@ export function createSimulation(
     succeedRequest(request);
   }
 
+  function admitDependency(request: MutableRequest): boolean {
+    const edgeId = checkoutEdge(request);
+    if (!edgeId || !breakersEnabled[edgeId]) return true;
+    if (
+      request.breakerCall?.edgeId === edgeId &&
+      request.breakerCall.generation === breakerGenerations[edgeId]
+    )
+      return true;
+    cancelBreakerCall(request);
+    const permit = breakers.get(edgeId)!.beginCall(timeMs);
+    if (!permit) {
+      if (request.status !== 'succeeded') failRequest(request, 'breaker-open');
+      return false;
+    }
+    request.breakerCall = {
+      edgeId,
+      permit,
+      generation: breakerGenerations[edgeId],
+    };
+    return true;
+  }
+
   function startQueued(serviceId: ServiceId): void {
     const mutableService = service(serviceId);
     if (serviceId === 'queue' && hasHealthyInstance(serviceId)) {
@@ -376,7 +477,9 @@ export function createSimulation(
       while (mutableService.durableWaiting.length > 0) {
         const instance = selectInstance(serviceId);
         if (!instance) break;
-        const request = mutableService.durableWaiting.shift()!;
+        const request = mutableService.durableWaiting[0];
+        if (!admitDependency(request)) break;
+        mutableService.durableWaiting.shift();
         startAttempt(request, instance);
       }
     }
@@ -394,6 +497,10 @@ export function createSimulation(
       if (serviceId === 'queue' && request.kind === 'checkout') break;
       const instance = selectInstance(serviceId);
       if (!instance) break;
+      if (!admitDependency(request)) {
+        mutableService.waiting.shift();
+        continue;
+      }
       mutableService.waiting.shift();
       startAttempt(request, instance);
     }
@@ -420,6 +527,8 @@ export function createSimulation(
     if (!isDurableQueueCheckout) request.status = 'processing';
     request.startedAtMs = timeMs;
     request.attempt += 1;
+    const token = nextAttemptToken++;
+    request.activeAttemptToken = token;
     request.instanceId = instance.id;
     request.attemptedStages.push(serviceId);
     instance.inFlight += 1;
@@ -429,23 +538,29 @@ export function createSimulation(
 
     occupancies.set(request.id, {
       requestId: request.id,
-      attempt: request.attempt,
+      token,
       instanceId: instance.id,
       serviceId,
     });
-    attemptRecords.set(attemptKey(request.id, request.attempt), {
+    attemptRecords.set(token, {
       requestId: request.id,
       attempt: request.attempt,
+      stageIndex: request.stageIndex,
+      token,
       instanceId: instance.id,
       serviceId,
       startedAtMs: timeMs,
       durationMs,
       databaseOperation: stage?.databaseOperation ?? null,
+      breakerCall: request.breakerCall,
     });
+    request.breakerCall = null;
     queue.push(timeMs + durationMs, {
       kind: 'service-complete',
       requestId: request.id,
       attempt: request.attempt,
+      stageIndex: request.stageIndex,
+      token,
       instanceId: instance.id,
       serviceId,
     });
@@ -453,6 +568,8 @@ export function createSimulation(
       kind: 'attempt-timeout',
       requestId: request.id,
       attempt: request.attempt,
+      stageIndex: request.stageIndex,
+      token,
     });
   }
 
@@ -465,6 +582,7 @@ export function createSimulation(
       else requests.delete(request.id);
       return;
     }
+    if (!admitDependency(request)) return;
     request.status = 'waiting';
     request.instanceId = null;
     mutableService.waiting.push(request);
@@ -495,6 +613,7 @@ export function createSimulation(
       return;
     }
     request.stageIndex += 1;
+    request.attempt = 0;
     enterCheckoutStage(request);
   }
 
@@ -502,7 +621,7 @@ export function createSimulation(
     const occupancy = occupancies.get(completion.requestId);
     if (
       !occupancy ||
-      occupancy.attempt !== completion.attempt ||
+      occupancy.token !== completion.token ||
       occupancy.instanceId !== completion.instanceId ||
       occupancy.serviceId !== completion.serviceId
     )
@@ -513,26 +632,64 @@ export function createSimulation(
     if (instance) instance.inFlight = Math.max(0, instance.inFlight - 1);
     occupancies.delete(occupancy.requestId);
     const request = requests.get(occupancy.requestId);
-    if (request && request.attempt === occupancy.attempt)
+    if (request && request.activeAttemptToken === occupancy.token)
       request.instanceId = null;
+  }
+
+  function handleTransientFailure(
+    request: MutableRequest,
+    attempt: AttemptRecord,
+    reason: string,
+  ): void {
+    if (request.activeAttemptToken !== attempt.token) return;
+    request.activeAttemptToken = null;
+    if (request.status !== 'processing') return;
+    const edgeId = checkoutEdge(request);
+    const delayMs = edgeId
+      ? nextRetryDelayMs(
+          request.attempt,
+          scenario.retryBaseDelayMs,
+          random.jitter.next,
+        )
+      : null;
+    const retryAtMs = delayMs === null ? null : timeMs + delayMs;
+    if (
+      edgeId &&
+      retries[edgeId] &&
+      retryAtMs !== null &&
+      retryAtMs < request.deadlineAtMs
+    ) {
+      request.status = 'retrying';
+      queue.push(retryAtMs, {
+        kind: 'retry',
+        requestId: request.id,
+        stageIndex: request.stageIndex,
+      });
+      return;
+    }
+    failRequest(request, reason);
   }
 
   function completeService(
     event: Extract<EngineEvent, { kind: 'service-complete' }>,
   ): void {
-    const key = attemptKey(event.requestId, event.attempt);
-    const attempt = attemptRecords.get(key);
+    const attempt = attemptRecords.get(event.token);
     if (!attempt) return;
-    attemptRecords.delete(key);
+    attemptRecords.delete(event.token);
     const mutableService = service(event.serviceId);
     mutableService.completed += 1;
     mutableService.totalLatencyMs += timeMs - attempt.startedAtMs;
     const request = requests.get(event.requestId);
     const shouldAdvance =
       request?.status === 'processing' &&
+      request.activeAttemptToken === event.token &&
       request.attempt === event.attempt &&
+      request.stageIndex === event.stageIndex &&
       request.serviceId === event.serviceId;
     releaseOccupancy(event);
+    finishBreakerCall(attempt.breakerCall, true);
+    if (request?.activeAttemptToken === event.token)
+      request.activeAttemptToken = null;
     if (attempt.databaseOperation === 'read' && request && cacheEnabled) {
       warmedCacheKeys.add(request.cacheKey);
     }
@@ -567,16 +724,16 @@ export function createSimulation(
     for (const occupancy of [...occupancies.values()]) {
       if (occupancy.instanceId !== instance.id) continue;
       const request = requests.get(occupancy.requestId);
-      if (
-        request &&
-        request.status === 'processing' &&
-        request.attempt === occupancy.attempt &&
-        request.serviceId === serviceId
-      ) {
-        failRequest(request, 'instance-crashed');
-      }
-      attemptRecords.delete(attemptKey(occupancy.requestId, occupancy.attempt));
+      const attempt = attemptRecords.get(occupancy.token);
+      if (attempt) attemptRecords.delete(occupancy.token);
       releaseOccupancy(occupancy);
+      if (attempt) finishBreakerCall(attempt.breakerCall, false);
+      if (request && attempt) {
+        if (request.status === 'processing')
+          handleTransientFailure(request, attempt, 'instance-crashed');
+        else if (request.activeAttemptToken === attempt.token)
+          request.activeAttemptToken = null;
+      }
       if (
         request &&
         serviceId === 'queue' &&
@@ -627,6 +784,8 @@ export function createSimulation(
       serviceId,
       status: 'waiting',
       attempt: 0,
+      activeAttemptToken: null,
+      breakerCall: null,
       arrivedAtMs: timeMs,
       startedAtMs: timeMs,
       deadlineAtMs: timeMs + scenario.overallDeadlineMs,
@@ -678,12 +837,32 @@ export function createSimulation(
         break;
       case 'attempt-timeout': {
         const request = requests.get(event.requestId);
+        const attempt = attemptRecords.get(event.token);
         if (
-          request &&
-          request.status === 'processing' &&
-          request.attempt === event.attempt
-        ) {
+          request?.kind === 'flood' &&
+          attempt &&
+          request.activeAttemptToken === event.token &&
+          request.attempt === event.attempt &&
+          request.stageIndex === event.stageIndex
+        )
           failRequest(request, 'timeout');
+        if (
+          request?.kind === 'checkout' &&
+          attempt &&
+          request.activeAttemptToken === event.token &&
+          request.attempt === event.attempt &&
+          request.stageIndex === event.stageIndex &&
+          !(
+            attempt.serviceId === 'queue' &&
+            request.status === 'succeeded' &&
+            fulfillmentJobs.has(request.id)
+          )
+        ) {
+          attemptRecords.delete(event.token);
+          releaseOccupancy(attempt);
+          finishBreakerCall(attempt.breakerCall, false);
+          handleTransientFailure(request, attempt, 'timeout');
+          startQueued(attempt.serviceId);
         }
         break;
       }
@@ -695,8 +874,20 @@ export function createSimulation(
         if (request?.kind === 'checkout') failRequest(request, 'deadline');
         break;
       }
-      case 'retry':
+      case 'retry': {
+        const request = requests.get(event.requestId);
+        if (
+          request?.status === 'retrying' &&
+          request.stageIndex === event.stageIndex
+        ) {
+          if (request.deadlineAtMs <= timeMs) failRequest(request, 'deadline');
+          else enterCheckoutStage(request);
+        }
+        break;
+      }
       case 'breaker-probe':
+        if (breakersEnabled[event.edgeId])
+          breakers.get(event.edgeId)!.advance(timeMs);
         break;
       case 'wave':
         currentWaveRate = event.ratePerSecond;
@@ -732,9 +923,10 @@ export function createSimulation(
     if (request.status === 'succeeded' || request.status === 'failed') {
       progress = 1;
     } else if (request.status === 'processing') {
-      const attempt = attemptRecords.get(
-        attemptKey(request.id, request.attempt),
-      );
+      const attempt =
+        request.activeAttemptToken === null
+          ? undefined
+          : attemptRecords.get(request.activeAttemptToken);
       progress =
         attempt && attempt.durationMs > 0
           ? Math.min(
@@ -800,7 +992,7 @@ export function createSimulation(
       'closed' | 'open' | 'half-open'
     >;
     for (const edgeId of EDGE_IDS)
-      breakerSnapshots[edgeId] = breakerWindows.get(edgeId)!;
+      breakerSnapshots[edgeId] = breakers.get(edgeId)!.state;
     return {
       timeMs,
       running: !ended,
@@ -899,6 +1091,8 @@ export function createSimulation(
       case 'set-breaker':
         if (breakersEnabled[action.edgeId] !== action.enabled) {
           breakersEnabled[action.edgeId] = action.enabled;
+          breakerGenerations[action.edgeId] += 1;
+          breakers.get(action.edgeId)!.reset();
           recordEvent(
             null,
             'action',
@@ -975,7 +1169,6 @@ export function createSimulation(
   if (scenario.durationMs !== null)
     queue.push(scenario.durationMs, { kind: 'end' });
   scheduleNextCheckout(0);
-  void random.jitter;
 
   return { getSnapshot, advanceTo, dispatch };
 }
