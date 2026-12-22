@@ -32,3 +32,23 @@ export const ITEMS: Record<ItemId, Item> = {
   plant: { id: 'plant', label: 'Plant', w: 3, h: 7, minutes: 12, fragile: true },
   box: { id: 'box', label: 'Box', w: 3, h: 3, minutes: 12 },
 };
+
+export type PresetId = 'studio' | 'oneBed' | 'threeBed';
+
+export const PRESETS: Record<PresetId, { label: string; items: readonly ItemId[] }> = {
+  studio: {
+    label: 'Studio',
+    items: ['box', 'sofa', 'box', 'officeChair', 'drawers', 'tv', 'desk', 'box', 'box', 'box', 'bed', 'box'],
+  },
+  oneBed: {
+    label: '1 bed',
+    items: ['fridge', 'drawers', 'drawers', 'sofa', 'chair', 'tvStand', 'desk', 'wardrobe', 'bed',
+      'table', 'chair', 'tv', 'lamp', 'box', 'box', 'box', 'box', 'box', 'box'],
+  },
+  threeBed: {
+    label: '3 bed',
+    items: ['wardrobe', 'plant', 'bookcase', 'fridge', 'bed', 'singleBed', 'singleBed', 'sofa',
+      'washer', 'tvStand', 'armchair', 'table', 'chair', 'drawers', 'chair', 'lamp', 'chair',
+      'chair', 'tv', 'drawers', 'box', 'box', 'box', 'box', 'desk', 'box', 'box', 'box', 'box'],
+  },
+};
