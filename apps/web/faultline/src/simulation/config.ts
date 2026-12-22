@@ -1,5 +1,7 @@
 import type { EdgeId, ScenarioConfig } from './types';
 
+export const PRODUCT_CATALOG = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+
 export const EDGE_IDS: EdgeId[] = [
   'gateway-orders',
   'orders-database',

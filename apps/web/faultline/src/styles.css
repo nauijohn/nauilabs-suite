@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src/components/button.tsx";
 
 @theme inline {
   --font-sans: "Atkinson Hyperlegible", sans-serif;
@@ -44,5 +45,16 @@ input {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+::selection {
+  color: var(--color-fault-ink);
+  background: var(--color-fault-yellow);
+}
+
+@media (width < 40rem) {
+  html {
+    scroll-padding-bottom: 5rem;
   }
 }

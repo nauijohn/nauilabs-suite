@@ -1,6 +1,11 @@
 import { CircuitBreaker } from './circuit-breaker';
 import type { BreakerPermit } from './circuit-breaker';
-import { BASE_CONFIG, EDGE_IDS, MITIGATION_COSTS } from './config';
+import {
+  BASE_CONFIG,
+  EDGE_IDS,
+  MITIGATION_COSTS,
+  PRODUCT_CATALOG,
+} from './config';
 import { EventQueue } from './event-queue';
 import { createRandom } from './random';
 import { nextRetryDelayMs } from './retry-policy';
@@ -122,6 +127,7 @@ interface MutableInstance {
   id: InstanceId;
   crashed: boolean;
   inFlight: number;
+  completed: number;
 }
 
 interface MutableService {
@@ -153,6 +159,7 @@ interface AttemptRecord {
   startedAtMs: number;
   durationMs: number;
   databaseOperation: 'read' | 'write' | null;
+  cacheEpoch: number;
   breakerCall: BreakerCall | null;
 }
 
@@ -176,6 +183,7 @@ function cloneConfig(config: ScenarioConfig): ScenarioConfig {
 
 export function createSimulation(
   config: ScenarioConfig = BASE_CONFIG,
+  { retainRequestHistory = true } = {},
 ): Simulation {
   const scenario = cloneConfig(config);
   const queue = new EventQueue<EngineEvent>();
@@ -191,6 +199,9 @@ export function createSimulation(
   const attemptRecords = new Map<number, AttemptRecord>();
   const fulfillmentJobs = new Map<number, FulfillmentJob>();
   const warmedCacheKeys = new Set<number>();
+  const floodRandom = new Map(
+    SERVICE_IDS.map((id) => [id, createRandom(`${scenario.seed}:flood:${id}`)]),
+  );
   const retries = Object.fromEntries(
     EDGE_IDS.map((edgeId) => [edgeId, false]),
   ) as Record<EdgeId, boolean>;
@@ -222,6 +233,7 @@ export function createSimulation(
   const events: EventRecord[] = [];
   const nextFloodArrivalMs = new Map<ServiceId, number | null>();
   let cacheEnabled = false;
+  let cacheEpoch = 0;
   let activeMitigationCost = 0;
   let currentWaveRate = scenario.arrivalRatePerSecond;
   let nextCheckoutArrivalMs: number | null = null;
@@ -237,7 +249,10 @@ export function createSimulation(
     services.set(serviceId, {
       id: serviceId,
       instances: new Map([
-        [instanceId, { id: instanceId, crashed: false, inFlight: 0 }],
+        [
+          instanceId,
+          { id: instanceId, crashed: false, inFlight: 0, completed: 0 },
+        ],
       ]),
       waiting: [],
       durableWaiting: [],
@@ -271,6 +286,7 @@ export function createSimulation(
     message: string,
   ): void {
     events.push({ id: nextEventId++, timeMs, serviceId, kind, message });
+    if (events.length > 12) events.shift();
   }
 
   function finishBreakerCall(
@@ -317,7 +333,7 @@ export function createSimulation(
 
   function commitMitigationCost(atMs: number): void {
     metrics.mitigationCostMs +=
-      (activeMitigationCost * (atMs - costRateStartedAtMs)) / 1000;
+      activeMitigationCost * (atMs - costRateStartedAtMs);
     costRateStartedAtMs = atMs;
     metrics.lastCostTimeMs = atMs;
   }
@@ -325,7 +341,7 @@ export function createSimulation(
   function currentMitigationCost(): number {
     return (
       metrics.mitigationCostMs +
-      (activeMitigationCost * (timeMs - costRateStartedAtMs)) / 1000
+      activeMitigationCost * (timeMs - costRateStartedAtMs)
     );
   }
 
@@ -366,7 +382,8 @@ export function createSimulation(
       return;
     }
     const atMs =
-      fromMs + random.arrivals.exponential(scenario.floodRatePerSecond);
+      fromMs +
+      floodRandom.get(serviceId)!.exponential(scenario.floodRatePerSecond);
     nextFloodArrivalMs.set(serviceId, atMs);
     queue.push(atMs, {
       kind: 'arrival',
@@ -389,6 +406,7 @@ export function createSimulation(
     request.failureReason = reason;
     request.totalLatencyMs = timeMs - request.arrivedAtMs;
     if (request.kind === 'checkout') metrics.failedCheckouts += 1;
+    if (!retainRequestHistory) requests.delete(request.id);
   }
 
   function succeedRequest(request: MutableRequest): void {
@@ -398,8 +416,12 @@ export function createSimulation(
     request.totalLatencyMs = timeMs - request.arrivedAtMs;
     if (request.kind === 'checkout') {
       metrics.successfulCheckouts += 1;
-      metrics.successfulLatenciesMs.push(request.totalLatencyMs);
+      if (retainRequestHistory || scenario.durationMs !== null) {
+        metrics.successfulLatenciesMs.push(request.totalLatencyMs);
+      }
     }
+    if (!retainRequestHistory && !fulfillmentJobs.has(request.id))
+      requests.delete(request.id);
   }
 
   function hasHealthyInstance(serviceId: ServiceId): boolean {
@@ -497,12 +519,8 @@ export function createSimulation(
       if (serviceId === 'queue' && request.kind === 'checkout') break;
       const instance = selectInstance(serviceId);
       if (!instance) break;
-      if (!admitDependency(request)) {
-        mutableService.waiting.shift();
-        continue;
-      }
       mutableService.waiting.shift();
-      startAttempt(request, instance);
+      if (admitDependency(request)) startAttempt(request, instance);
     }
   }
 
@@ -516,10 +534,11 @@ export function createSimulation(
     ) as ServiceId;
     const stage =
       request.kind === 'checkout' ? CHECKOUT_STAGES[request.stageIndex] : null;
-    const durationMs =
+    const durationMs = Math.round(
       scenario.services[serviceId].latencyMs *
-      random.service.range(0.8, 1.2) *
-      (service(serviceId).slowed ? scenario.slowMultiplier : 1);
+        random.service.range(0.8, 1.2) *
+        (service(serviceId).slowed ? scenario.slowMultiplier : 1),
+    );
     const isDurableQueueCheckout =
       serviceId === 'queue' &&
       request.kind === 'checkout' &&
@@ -552,6 +571,7 @@ export function createSimulation(
       startedAtMs: timeMs,
       durationMs,
       databaseOperation: stage?.databaseOperation ?? null,
+      cacheEpoch,
       breakerCall: request.breakerCall,
     });
     request.breakerCall = null;
@@ -629,7 +649,10 @@ export function createSimulation(
     const instance = service(occupancy.serviceId).instances.get(
       occupancy.instanceId,
     );
-    if (instance) instance.inFlight = Math.max(0, instance.inFlight - 1);
+    if (!instance || instance.inFlight <= 0) {
+      throw new Error(`Invalid occupancy on ${occupancy.instanceId}.`);
+    }
+    instance.inFlight -= 1;
     occupancies.delete(occupancy.token);
     const request = requests.get(occupancy.requestId);
     if (request && request.activeAttemptToken === occupancy.token)
@@ -677,6 +700,7 @@ export function createSimulation(
     if (!attempt) return;
     attemptRecords.delete(event.token);
     const mutableService = service(event.serviceId);
+    mutableService.instances.get(event.instanceId)!.completed += 1;
     mutableService.completed += 1;
     mutableService.totalLatencyMs += timeMs - attempt.startedAtMs;
     const request = requests.get(event.requestId);
@@ -690,13 +714,21 @@ export function createSimulation(
     finishBreakerCall(attempt.breakerCall, true);
     if (request?.activeAttemptToken === event.token)
       request.activeAttemptToken = null;
-    if (attempt.databaseOperation === 'read' && request && cacheEnabled) {
+    if (
+      shouldAdvance &&
+      attempt.databaseOperation === 'read' &&
+      cacheEnabled &&
+      attempt.cacheEpoch === cacheEpoch
+    ) {
       warmedCacheKeys.add(request.cacheKey);
     }
     if (event.serviceId === 'queue') {
       const job = fulfillmentJobs.get(event.requestId);
-      if (job)
+      if (job) {
         mutableService.fulfillmentLagMs = timeMs - job.durableEnqueuedAtMs;
+        fulfillmentJobs.delete(event.requestId);
+        if (!retainRequestHistory) requests.delete(event.requestId);
+      }
     }
     if (shouldAdvance && request && event.serviceId !== 'queue')
       advanceRequest(request);
@@ -721,7 +753,7 @@ export function createSimulation(
     instance: MutableInstance,
     serviceId: ServiceId,
   ): void {
-    for (const occupancy of [...occupancies.values()]) {
+    for (const occupancy of occupancies.values()) {
       if (occupancy.instanceId !== instance.id) continue;
       const request = requests.get(occupancy.requestId);
       const attempt = attemptRecords.get(occupancy.token);
@@ -791,7 +823,7 @@ export function createSimulation(
       deadlineAtMs: timeMs + scenario.overallDeadlineMs,
       instanceId: null,
       idempotencyKey: `${kind}-${id}`,
-      cacheKey: Math.floor(random.cache.next() * 16),
+      cacheKey: kind === 'checkout' ? random.cache.pick(PRODUCT_CATALOG) : 0,
       failureReason: null,
       totalLatencyMs: null,
       attemptedStages: [],
@@ -870,7 +902,19 @@ export function createSimulation(
         break;
       case 'deadline': {
         const request = requests.get(event.requestId);
-        if (request?.kind === 'checkout') failRequest(request, 'deadline');
+        if (request?.kind === 'checkout') {
+          if (
+            request.status === 'processing' &&
+            request.activeAttemptToken !== null
+          ) {
+            const attempt = attemptRecords.get(request.activeAttemptToken);
+            if (attempt) {
+              finishBreakerCall(attempt.breakerCall, false);
+              attempt.breakerCall = null;
+            }
+          }
+          failRequest(request, 'deadline');
+        }
         break;
       }
       case 'retry': {
@@ -917,6 +961,13 @@ export function createSimulation(
         break;
       case 'end':
         ended = true;
+        if (scenario.seed.startsWith('black-friday-')) {
+          recordEvent(
+            null,
+            'challenge',
+            'Black Friday ended. The final score uses the full run.',
+          );
+        }
         break;
     }
   }
@@ -924,10 +975,16 @@ export function createSimulation(
   function requestSnapshot(request: MutableRequest): RequestSnapshot {
     const stage =
       request.kind === 'checkout' ? CHECKOUT_STAGES[request.stageIndex] : null;
+    const status =
+      !retainRequestHistory && fulfillmentJobs.has(request.id)
+        ? request.activeAttemptToken === null
+          ? 'waiting'
+          : 'processing'
+        : request.status;
     let progress = 0;
-    if (request.status === 'succeeded' || request.status === 'failed') {
+    if (status === 'succeeded' || status === 'failed') {
       progress = 1;
-    } else if (request.status === 'processing') {
+    } else if (status === 'processing') {
       const attempt =
         request.activeAttemptToken === null
           ? undefined
@@ -945,8 +1002,14 @@ export function createSimulation(
       idempotencyKey: request.idempotencyKey,
       kind: request.kind,
       serviceId: request.serviceId,
-      edgeId: stage?.edgeId ?? null,
-      status: request.status,
+      edgeId:
+        stage?.edgeId ??
+        (request.kind === 'flood'
+          ? (CHECKOUT_STAGES.find(
+              (stage) => stage.serviceId === request.serviceId,
+            )?.edgeId ?? null)
+          : null),
+      status,
       attempt: request.attempt,
       progress,
       failureReason: request.failureReason,
@@ -1030,7 +1093,9 @@ export function createSimulation(
           recordEvent(
             action.serviceId,
             'action',
-            faultMessage(action.serviceId, 'crash'),
+            hasHealthyInstance(action.serviceId)
+              ? `${action.instanceId} stopped. The surviving instance continues with less capacity.`
+              : faultMessage(action.serviceId, 'crash'),
           );
         }
         break;
@@ -1103,11 +1168,14 @@ export function createSimulation(
             'action',
             `${action.enabled ? 'Enabled' : 'Disabled'} breaker on ${action.edgeId}.`,
           );
+          if (action.edgeId === 'orders-queue') startQueued('queue');
         }
         break;
       case 'set-cache':
         if (cacheEnabled !== action.enabled) {
           cacheEnabled = action.enabled;
+          cacheEpoch += 1;
+          warmedCacheKeys.clear();
           recordEvent(
             null,
             'action',
@@ -1123,6 +1191,7 @@ export function createSimulation(
             id: instanceId,
             crashed: false,
             inFlight: 0,
+            completed: 0,
           });
           recordEvent(action.serviceId, 'action', `Added ${instanceId}.`);
           startQueued(action.serviceId);
@@ -1147,6 +1216,7 @@ export function createSimulation(
   }
 
   function advanceTo(targetMs: number): SimulationSnapshot {
+    targetMs = Math.floor(targetMs);
     if (targetMs < timeMs)
       throw new Error('Simulation time cannot move backward.');
     const boundedTargetMs = Math.min(targetMs, scenario.durationMs ?? targetMs);
@@ -1171,8 +1241,16 @@ export function createSimulation(
       incident: incident.kind,
     });
   }
-  if (scenario.durationMs !== null)
+  if (scenario.durationMs !== null) {
+    if (scenario.seed.startsWith('black-friday-')) {
+      recordEvent(
+        null,
+        'challenge',
+        `Black Friday started with seed ${scenario.seed}.`,
+      );
+    }
     queue.push(scenario.durationMs, { kind: 'end' });
+  }
   scheduleNextCheckout(0);
 
   return { getSnapshot, advanceTo, dispatch };

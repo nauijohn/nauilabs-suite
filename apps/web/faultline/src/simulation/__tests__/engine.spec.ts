@@ -210,7 +210,7 @@ describe('capacity and completion accounting', () => {
       serviceId: 'queue',
       enabled: true,
     });
-    const flooded = simulation.advanceTo(1_354);
+    const flooded = simulation.advanceTo(1_355);
     simulation.dispatch({
       type: 'flood-service',
       serviceId: 'queue',

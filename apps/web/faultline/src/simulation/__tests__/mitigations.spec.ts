@@ -315,3 +315,29 @@ describe('circuit breaker integration', () => {
     });
   });
 });
+
+it('rejects every queued checkout when a breaker opens with work still waiting', () => {
+  const service = { capacity: 1, queueCapacity: 100, latencyMs: 0 };
+  const simulation = createSimulation({
+    ...BASE_CONFIG,
+    arrivalRatePerSecond: 80,
+    attemptTimeoutMs: 100,
+    overallDeadlineMs: 30_000,
+    trafficWaves: [{ atMs: 1_000, ratePerSecond: 0 }],
+    services: {
+      gateway: service,
+      orders: service,
+      payments: { ...service, latencyMs: 500 },
+      database: service,
+      queue: service,
+    },
+  });
+  expect(simulation.advanceTo(1_000).services.payments.queueDepth).toBeGreaterThan(20);
+  simulation.dispatch({ type: 'set-breaker', edgeId: 'orders-payments', enabled: true });
+
+  const snapshot = simulation.advanceTo(3_320);
+  expect(snapshot.breakers['orders-payments']).toBe('open');
+  expect(snapshot.services.payments.queueDepth).toBe(0);
+  expect(snapshot.requests.some(({ status }) => status === 'waiting')).toBe(false);
+  expect(snapshot.metrics.failedCheckouts).toBe(snapshot.metrics.admittedCheckouts);
+});

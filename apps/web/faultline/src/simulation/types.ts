@@ -1,9 +1,16 @@
-export type ServiceId = 'gateway' | 'orders' | 'payments' | 'database' | 'queue';
+export type ServiceId =
+  'gateway' | 'orders' | 'payments' | 'database' | 'queue';
 export type InstanceId = `${ServiceId}-0` | `${ServiceId}-1`;
-export type EdgeId = 'gateway-orders' | 'orders-database' | 'orders-payments' | 'payments-database' | 'orders-queue';
+export type EdgeId =
+  | 'gateway-orders'
+  | 'orders-database'
+  | 'orders-payments'
+  | 'payments-database'
+  | 'orders-queue';
 export type Health = 'healthy' | 'degraded' | 'down';
 export type RequestKind = 'checkout' | 'flood';
-export type RequestStatus = 'waiting' | 'processing' | 'retrying' | 'succeeded' | 'failed';
+export type RequestStatus =
+  'waiting' | 'processing' | 'retrying' | 'succeeded' | 'failed';
 
 export interface ServiceConfig {
   capacity: number;
@@ -31,6 +38,7 @@ export interface InstanceSnapshot {
   id: InstanceId;
   crashed: boolean;
   inFlight: number;
+  completed: number;
 }
 
 export interface ServiceSnapshot {
