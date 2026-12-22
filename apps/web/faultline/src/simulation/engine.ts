@@ -60,6 +60,27 @@ const SERVICE_IDS: ServiceId[] = [
   'queue',
 ];
 
+const SERVICE_LABELS: Record<ServiceId, string> = {
+  gateway: 'Gateway',
+  orders: 'Orders',
+  payments: 'Payments',
+  database: 'Database',
+  queue: 'Queue',
+};
+
+function faultMessage(
+  serviceId: ServiceId,
+  fault: 'crash' | 'slow' | 'flood' | 'restore',
+): string {
+  if (fault === 'crash')
+    return `${SERVICE_LABELS[serviceId]} stopped. Callers are waiting, and their deadlines are still running.`;
+  if (fault === 'slow')
+    return `${SERVICE_LABELS[serviceId]} is slow. Work occupies capacity longer and queues can grow.`;
+  if (fault === 'flood')
+    return `${SERVICE_LABELS[serviceId]} is flooded. Extra work now competes for the same capacity.`;
+  return `${SERVICE_LABELS[serviceId]} restored. Queued work can recover if capacity is available.`;
+}
+
 interface MutableRequest {
   id: number;
   kind: RequestKind;
@@ -525,11 +546,25 @@ export function createSimulation(
     startQueued(event.serviceId);
   }
 
+  function requeueDurableFulfillment(request: MutableRequest): void {
+    const durableWaiting = service('queue').durableWaiting;
+    if (durableWaiting.includes(request)) return;
+    durableWaiting.push(request);
+    durableWaiting.sort((left, right) => {
+      const leftJob = fulfillmentJobs.get(left.id)!;
+      const rightJob = fulfillmentJobs.get(right.id)!;
+      return (
+        leftJob.durableEnqueuedAtMs - rightJob.durableEnqueuedAtMs ||
+        left.id - right.id
+      );
+    });
+  }
+
   function failInstanceCalls(
     instance: MutableInstance,
     serviceId: ServiceId,
   ): void {
-    for (const occupancy of occupancies.values()) {
+    for (const occupancy of [...occupancies.values()]) {
       if (occupancy.instanceId !== instance.id) continue;
       const request = requests.get(occupancy.requestId);
       if (
@@ -538,9 +573,18 @@ export function createSimulation(
         request.attempt === occupancy.attempt &&
         request.serviceId === serviceId
       ) {
-        failRequest(request, 'crashed');
+        failRequest(request, 'instance-crashed');
       }
+      attemptRecords.delete(attemptKey(occupancy.requestId, occupancy.attempt));
       releaseOccupancy(occupancy);
+      if (
+        request &&
+        serviceId === 'queue' &&
+        request.status === 'succeeded' &&
+        fulfillmentJobs.has(request.id)
+      ) {
+        requeueDurableFulfillment(request);
+      }
     }
   }
 
@@ -664,14 +708,14 @@ export function createSimulation(
           recordEvent(
             event.serviceId,
             'incident',
-            `${event.serviceId} slowed by an incident.`,
+            faultMessage(event.serviceId, 'slow'),
           );
         } else {
           crashService(event.serviceId);
           recordEvent(
             event.serviceId,
             'incident',
-            `${event.serviceId} crashed in an incident.`,
+            faultMessage(event.serviceId, 'crash'),
           );
         }
         break;
@@ -789,7 +833,7 @@ export function createSimulation(
           recordEvent(
             action.serviceId,
             'action',
-            `Crashed ${action.instanceId}.`,
+            faultMessage(action.serviceId, 'crash'),
           );
         }
         break;
@@ -810,7 +854,7 @@ export function createSimulation(
           recordEvent(
             action.serviceId,
             'action',
-            `Restored ${action.serviceId}.`,
+            faultMessage(action.serviceId, 'restore'),
           );
           startQueued(action.serviceId);
         }
@@ -822,7 +866,9 @@ export function createSimulation(
           recordEvent(
             action.serviceId,
             'action',
-            `${action.enabled ? 'Enabled' : 'Disabled'} slow mode for ${action.serviceId}.`,
+            action.enabled
+              ? faultMessage(action.serviceId, 'slow')
+              : `Disabled slow mode for ${SERVICE_LABELS[action.serviceId]}.`,
           );
         }
         break;
@@ -834,7 +880,9 @@ export function createSimulation(
           recordEvent(
             action.serviceId,
             'action',
-            `${action.enabled ? 'Enabled' : 'Disabled'} flood traffic for ${action.serviceId}.`,
+            action.enabled
+              ? faultMessage(action.serviceId, 'flood')
+              : `Disabled flood traffic for ${SERVICE_LABELS[action.serviceId]}.`,
           );
         }
         break;
