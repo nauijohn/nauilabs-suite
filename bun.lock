@@ -136,7 +136,12 @@
       "name": "@nauilabs/strata",
       "version": "0.0.1",
       "dependencies": {
+        "@react-three/fiber": "^9.8.2",
         "earcut": "^3.2.5",
+        "three": "^0.187.0",
+      },
+      "devDependencies": {
+        "@types/three": "^0.187.0",
       },
     },
     "apps/web/travel-journal": {
