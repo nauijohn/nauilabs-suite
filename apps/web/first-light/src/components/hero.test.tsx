@@ -35,13 +35,26 @@ describe('hero without WebGL', () => {
   });
   it('pulls, pours, takes the glass and shows a result', () => {
     const pour = renderHero();
-    fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Take the glass' }));
+    const action = screen.getByRole('button', { name: 'Pull the lever' });
+    action.focus();
+    fireEvent.click(action);
+    expect(screen.getByRole('button', { name: 'Take the glass' })).toBe(
+      document.activeElement,
+    );
+    fireEvent.click(action);
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(
       /sour|even|bitter|at once/i,
     );
     expect(screen.getByText(/extraction/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pull another' })).toBeTruthy();
+    expect(
+      screen.getByRole('img', {
+        name: /extraction scale.*sour below 17.*balanced from 17 to 23.*bitter above 23/i,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/your morning, in a glass/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pull another' })).toBe(
+      document.activeElement,
+    );
     expect(pour.getState().phase).toBe('done');
   });
   it('gives sour-shot advice at about 30 g', () => {

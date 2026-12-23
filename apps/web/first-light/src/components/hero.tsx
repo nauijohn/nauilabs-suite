@@ -32,33 +32,30 @@ export function Hero({
   return (
     <section
       id="make"
-      className={`pointer-events-none relative isolate min-h-[850px] overflow-hidden sm:min-h-[900px] ${state.dawned ? 'text-coffee' : 'text-cream'}`}
+      data-view="hero"
+      className={`pointer-events-none relative isolate ${state.dawned ? 'text-coffee' : 'text-cream'}`}
     >
-      <div className="relative z-10 mx-auto flex min-h-[850px] max-w-[1440px] flex-col px-5 pb-8 pt-36 sm:px-12 sm:pt-40 md:min-h-[900px] md:justify-between md:pt-44">
+      <div className="relative z-10 mx-auto flex min-h-(--hero-height) max-w-[1440px] flex-col px-5 pt-[4.25rem] pb-3 sm:px-12 lg:justify-between lg:pt-44 lg:pb-8">
         <div
-          className={`${state.phase === 'pouring' ? 'pointer-events-none opacity-0' : 'opacity-100'} transition-opacity duration-500 motion-reduce:transition-none`}
+          className={`${state.phase === 'pouring' ? 'pointer-events-none opacity-0' : 'opacity-100'} transition-opacity duration-500 max-lg:[@media(max-height:700px)]:transition-none motion-reduce:transition-none`}
         >
           {state.phase === 'done' && state.last ? (
             <Result state={state} />
           ) : (
             <>
-              <h1 className="max-w-3xl text-5xl leading-[1.08] sm:text-7xl lg:text-[88px]">
+              <h1 className="max-w-md text-[clamp(2rem,10vw,2.75rem)] leading-[1.05] lg:max-w-[55%] lg:text-[clamp(3.75rem,6.1vw,88px)]">
                 Pull the first good thing of the day.
               </h1>
-              <p className="mt-6 max-w-md text-lg leading-relaxed">
+              <p className="mt-3 max-w-md text-base leading-snug lg:mt-6 lg:text-lg lg:leading-relaxed">
                 Pick a grind, pull the lever down and let go. Take the glass
                 when it looks right.
               </p>
             </>
           )}
         </div>
-        <div className="pointer-events-auto mt-auto pt-96 md:pt-16">
-          {recipe && state.phase !== 'done' && (
-            <p className="mb-3 max-w-md rounded-md bg-paper px-5 py-3 font-semibold text-coffee">
-              Take the glass at {recipe} g
-            </p>
-          )}
+        <div className="mt-auto lg:pt-16">
           <ShotPanel
+            recipe={recipe}
             state={state}
             pour={pour}
             pullWith={pullWith}

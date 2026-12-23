@@ -15,7 +15,7 @@ import {
   Raycaster,
   Vector2,
 } from 'three';
-import { daylight, leverAngle, type PourStore } from '#lib/pour';
+import { sceneDaylight, leverAngle, type PourStore } from '#lib/pour';
 import { HOODS, type HoodId } from '#lib/hoods';
 import { pullFromDrag } from './lever-drag';
 import { play } from '#lib/sound';
@@ -40,6 +40,7 @@ export function Machine({
   const hoodMaterial = useRef<MeshStandardMaterial>(null);
   const warm = useRef<PointLight>(null);
   const sun = useRef<DirectionalLight>(null);
+  const nudgeStart = useRef<number | null>(null);
   const model = useMemo(() => {
     const clone = gltf.scene.clone(true);
     let leverNode: Group | null = null;
@@ -69,17 +70,29 @@ export function Machine({
   useEffect(() => pour.subscribe(invalidate), [invalidate, pour]);
   useEffect(() => {
     if (reducedMotion) return;
-    const start = window.setTimeout(() => pour.drag(0.08), 700);
-    const end = window.setTimeout(() => pour.cancel(), 1150);
+    const timeout = window.setTimeout(() => {
+      if (pour.getState().phase !== 'ready') return;
+      nudgeStart.current = performance.now();
+      invalidate();
+    }, 700);
     return () => {
-      clearTimeout(start);
-      clearTimeout(end);
+      clearTimeout(timeout);
+      nudgeStart.current = null;
     };
-  }, [pour, reducedMotion]);
+  }, [invalidate, pour, reducedMotion]);
   useFrame(() => {
     const state = pour.getState();
-    const light = daylight(state);
-    if (lever.current) lever.current.rotation.z = leverAngle(state);
+    const light = sceneDaylight(state, reducedMotion);
+    let angle = leverAngle(state);
+    if (nudgeStart.current !== null) {
+      const progress = (performance.now() - nudgeStart.current) / 450;
+      if (progress >= 1 || state.phase !== 'ready') nudgeStart.current = null;
+      else {
+        angle = 0.1 * Math.sin(Math.PI * progress);
+        invalidate();
+      }
+    }
+    if (lever.current) lever.current.rotation.z = angle;
     if (hoodMaterial.current) hoodMaterial.current.color.set(HOODS[hood].color);
     scene.environmentIntensity = 0.55 + light * 0.45;
     if (sun.current) {

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { cameraBlend, viewFor, type ViewName } from './camera';
+import {
+  cameraBlend,
+  horizontalOffset,
+  viewFor,
+  type ViewName,
+} from './camera';
 
 const views: ViewName[] = ['hero', 'lever', 'spring', 'glass', 'hood'];
 describe('stage camera', () => {
   it.each(views)('%s keeps the front of the machine visible', (view) => {
-    expect(viewFor(view, 1.6).a).toBeGreaterThanOrEqual(-2.3);
-    expect(viewFor(view, 1.6).a).toBeLessThanOrEqual(-0.5);
+    expect(viewFor(view).a).toBeGreaterThanOrEqual(-2.3);
+    expect(viewFor(view).a).toBeLessThanOrEqual(-0.5);
   });
   it('eases camera changes over 900 ms unless motion is reduced', () => {
     expect(cameraBlend(0, false)).toBe(0);
@@ -14,9 +19,10 @@ describe('stage camera', () => {
     expect(cameraBlend(900, false)).toBe(1);
     expect(cameraBlend(0, true)).toBe(1);
   });
-  it('moves the hero camera back on a phone', () => {
-    expect(viewFor('hero', 0.5).distance).toBeGreaterThan(
-      viewFor('hero', 1.6).distance,
-    );
+  it('centers the machine on phones and reserves desktop space for copy', () => {
+    expect(horizontalOffset('hero', 390)).toBe(0);
+    expect(horizontalOffset('hero', 1440)).toBe(-288);
+    expect(horizontalOffset('glass', 390)).toBe(0);
+    expect(horizontalOffset('glass', 1440)).toBeGreaterThan(0);
   });
 });

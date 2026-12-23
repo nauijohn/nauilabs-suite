@@ -11,11 +11,24 @@ import { Mornings, PuckDiagram } from './mornings';
 import { createPour } from '#lib/pour';
 
 describe('four mornings', () => {
-  it('draws a deterministic puck', () => {
-    const { container } = render(<PuckDiagram taste="balanced" />);
-    expect(container.innerHTML).toBe(
-      render(<PuckDiagram taste="balanced" />).container.innerHTML,
-    );
+  it('distinguishes fast, even, lingering and channelled flow', () => {
+    render(<Mornings pour={createPour()} />);
+    const arrows = (taste: string) =>
+      screen
+        .getByRole('img', { name: new RegExp(taste) })
+        .querySelectorAll('[marker-end]');
+    expect(arrows('sour')).toHaveLength(2);
+    expect(arrows('balanced')).toHaveLength(3);
+    expect(arrows('bitter')).toHaveLength(3);
+    expect(arrows('bitter')[0].hasAttribute('stroke-dasharray')).toBe(true);
+    expect(arrows('uneven')).toHaveLength(1);
+  });
+
+  it('draws the same grounds each time', () => {
+    const grounds = () =>
+      render(<PuckDiagram taste="balanced" />).container.querySelector('g')
+        ?.innerHTML;
+    expect(grounds()).toBe(grounds());
   });
 
   it('configures the Balanced recipe and pours a sweet, even shot', async () => {

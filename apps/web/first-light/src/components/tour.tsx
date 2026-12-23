@@ -51,9 +51,10 @@ export function Tour({
       },
       { rootMargin: '-25% 0px -35% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
-    root.current
-      ?.querySelectorAll('[data-view]')
-      .forEach((element) => observer.observe(element));
+    const elements = root.current?.querySelectorAll('[data-view]');
+    elements?.forEach((element) => observer.observe(element));
+    const hero = document.getElementById('make');
+    if (hero) observer.observe(hero);
     return () => observer.disconnect();
   }, [onView]);
   return (
@@ -62,10 +63,10 @@ export function Tour({
       aria-labelledby="tour-title"
       className="relative text-coffee"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-20 sm:px-12 md:py-0">
+      <div className="mx-auto max-w-[1440px] px-5 pb-12 sm:px-12">
         <h2
           id="tour-title"
-          className="max-w-md rounded-md bg-paper p-6 text-5xl sm:text-6xl md:min-h-[50vh] md:bg-transparent md:p-0 md:pt-32"
+          className="ml-auto w-fit max-w-md rounded-md bg-paper p-5 text-4xl sm:text-5xl lg:mt-0 lg:max-w-[29%]"
         >
           Built to be pulled.
         </h2>
@@ -73,9 +74,9 @@ export function Tour({
           <article
             key={stop.view}
             data-view={stop.view}
-            className="mt-5 rounded-md bg-paper p-6 text-coffee shadow-lg md:ml-auto md:mt-0 md:flex md:min-h-[85vh] md:w-[38%] md:items-center md:bg-paper/95 md:p-8"
+            className="flex min-h-[100svh] items-end justify-end pb-6 lg:min-h-[85vh] lg:items-center"
           >
-            <div>
+            <div className="w-full rounded-md bg-paper p-5 shadow-lg sm:max-w-md lg:w-[29%] lg:p-7">
               <h3 className="text-4xl">{stop.title}</h3>
               <p className="mt-4 text-lg leading-relaxed text-muted-coffee">
                 {stop.copy}
@@ -85,7 +86,7 @@ export function Tour({
                   aria-label="Hood glass"
                   value={hood}
                   onValueChange={(value) => onHood(value as HoodId)}
-                  className="mt-6 flex flex-row gap-5"
+                  className="mt-4 flex flex-wrap gap-x-4 gap-y-0"
                 >
                   {(Object.keys(HOODS) as HoodId[]).map((id) => (
                     <label

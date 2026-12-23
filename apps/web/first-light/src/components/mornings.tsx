@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Button } from '@nauilabs/ui/components/button';
 import type { PourStore } from '#lib/pour';
 import type { Taste } from '#lib/shot';
@@ -35,23 +36,22 @@ const recipes: {
     description: 'Fine grounds clog, so water finds a few fast channels.',
   },
 ];
-const grains = [
-  [18, 22],
-  [39, 16],
-  [62, 24],
-  [84, 15],
-  [25, 44],
-  [50, 42],
-  [75, 47],
-  [94, 37],
-  [14, 66],
-  [40, 64],
-  [65, 67],
-  [88, 62],
-];
+const puckShape = 'M5 16h100l-8 68H13Z';
+const flowPaths: Record<Taste, string[]> = {
+  sour: ['M34 1V96', 'M76 1V96'],
+  balanced: ['M31 7V91', 'M55 7V91', 'M79 7V91'],
+  bitter: ['M31 19V86', 'M55 19V86', 'M79 19V86'],
+  uneven: ['M62 2C63 22 48 28 50 43S76 65 61 94'],
+};
 
 export function PuckDiagram({ taste }: { taste: Taste }) {
+  const id = useId();
+  const coarse = taste === 'sour';
   const fine = taste === 'uneven';
+  const slow = taste === 'bitter';
+  const columns = fine ? 16 : coarse ? 4 : 7;
+  const rows = fine ? 10 : coarse ? 3 : 5;
+  const spacing = fine ? 7 : coarse ? 27 : 15;
   return (
     <svg
       viewBox="0 0 110 100"
@@ -59,28 +59,73 @@ export function PuckDiagram({ taste }: { taste: Taste }) {
       role="img"
       aria-label={`${taste} coffee puck cross-section`}
     >
-      <path
-        d="M5 8h100l-8 80H13Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      {grains.map(([x, y], index) => (
-        <circle
-          key={index}
-          cx={x}
-          cy={y}
-          r={fine ? 3.5 : 6}
-          fill={index % 3 === 0 ? '#f7cb68' : '#b97b42'}
-        />
-      ))}
-      {[25, 55, 85].map((x, index) => (
+      <defs>
+        <clipPath id={`${id}-bed`}>
+          <path d={puckShape} />
+        </clipPath>
+        <marker
+          id={`${id}-arrow`}
+          markerUnits="userSpaceOnUse"
+          markerWidth="8"
+          markerHeight="8"
+          refX="7"
+          refY="4"
+          orient="auto"
+        >
+          <path d="M0 0 8 4 0 8Z" fill="#276471" />
+        </marker>
+      </defs>
+      <g clipPath={`url(#${id}-bed)`}>
+        <path d={puckShape} fill={fine ? '#875b38' : '#ecd7ac'} />
+        {Array.from({ length: columns * rows }, (_, index) => {
+          const row = Math.floor(index / columns);
+          const x = (index % columns) * spacing + ((row % 2) * spacing) / 2;
+          const y = 22 + row * (fine ? 7 : coarse ? 25 : 14);
+          const fill = index % 3 === 0 ? '#c38d56' : '#754526';
+          return coarse ? (
+            <path
+              key={index}
+              d="M-8-4 -1-10 8-8 11 1 4 9 -6 7Z"
+              transform={`translate(${x} ${y}) rotate(${index * 29})`}
+              fill={fill}
+            />
+          ) : (
+            <circle
+              key={index}
+              cx={x}
+              cy={y}
+              r={fine ? 2.4 : 4.5}
+              fill={fill}
+            />
+          );
+        })}
+        {slow && (
+          <path
+            d="M5 16h100v18q-25 5-50 0t-50 0Z"
+            fill="#9bc4c9"
+            fillOpacity=".9"
+          />
+        )}
+      </g>
+      <path d={puckShape} fill="none" stroke="currentColor" strokeWidth="2" />
+      {fine && (
         <path
-          key={x}
-          d={`M${x} 0v${taste === 'bitter' ? 98 : 82}`}
-          stroke="#9ed9df"
-          strokeWidth={fine && index !== 1 ? 1 : 3}
-          strokeDasharray={taste === 'bitter' ? '3 5' : undefined}
+          d={flowPaths.uneven[0]}
+          fill="none"
+          stroke="#fffaf0"
+          strokeWidth="11"
+        />
+      )}
+      {flowPaths[taste].map((path) => (
+        <path
+          key={path}
+          d={path}
+          fill="none"
+          stroke="#276471"
+          strokeWidth={coarse || fine ? 5 : 2.5}
+          strokeDasharray={slow ? '2 6' : undefined}
+          strokeLinecap="round"
+          markerEnd={`url(#${id}-arrow)`}
         />
       ))}
     </svg>

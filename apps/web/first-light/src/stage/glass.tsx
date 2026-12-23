@@ -12,6 +12,10 @@ import {
 import type { PourStore } from '#lib/pour';
 
 const innerRadius = 2.9;
+const espresso = new Color('#241007');
+const lightEspresso = new Color('#713818');
+const darkStream = new Color('#a25226');
+const lightStream = new Color('#eb9f55');
 export function CoffeeGlass({
   pour,
   reducedMotion,
@@ -19,7 +23,6 @@ export function CoffeeGlass({
   pour: PourStore;
   reducedMotion: boolean;
 }) {
-  const group = useRef<Group>(null);
   const coffee = useRef<Mesh>(null);
   const crema = useRef<Mesh>(null);
   const streams = useRef<Group>(null);
@@ -45,58 +48,77 @@ export function CoffeeGlass({
     [],
   );
   const streamGeometry = useMemo(
-    () => new CylinderGeometry(0.13, 0.18, 1, 12),
+    () => new CylinderGeometry(0.13, 0.21, 1, 12),
+    [],
+  );
+  const streamMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: '#542609',
+        roughness: 0.3,
+        emissiveIntensity: 0.75,
+      }),
     [],
   );
   useFrame(() => {
     const state = pour.getState();
     const depth = state.grams / (Math.PI * innerRadius ** 2);
-    if (group.current)
-      group.current.position.x = state.phase === 'ready' ? -15 : -7.46;
     if (coffee.current) {
+      coffee.current.visible = depth > 0;
       coffee.current.scale.y = Math.max(0.001, depth);
       coffee.current.position.y = 0.7 + depth / 2;
-      (coffee.current.material as MeshStandardMaterial).color.copy(
-        new Color('#241007').lerp(
-          new Color('#713818'),
-          Math.min(1, state.grams / 60),
-        ),
-      );
+      (coffee.current.material as MeshStandardMaterial).color
+        .copy(espresso)
+        .lerp(lightEspresso, state.grams / 60);
     }
-    if (crema.current) crema.current.position.y = 0.72 + depth;
+    if (crema.current) {
+      crema.current.visible = depth > 0;
+      crema.current.position.y = 0.72 + depth;
+    }
+    streamMaterial.emissive
+      .copy(darkStream)
+      .lerp(lightStream, state.grams / 60);
     if (streams.current) {
       streams.current.visible = state.phase === 'pouring' && !reducedMotion;
       const bottom = 15.23 + 0.72 + depth;
-      const length = Math.max(0.01, 21.03 - bottom);
+      const length = 21.03 - bottom;
       streams.current.children.forEach((stream) => {
         stream.scale.y = length;
-        stream.position.y = bottom + length / 2;
+        stream.position.y = bottom - 15.23 + length / 2;
       });
     }
   });
   return (
-    <group ref={group} position={[-15, 15.23, 0]}>
+    <group position={[-7.46, 15.23, 0]}>
       <mesh geometry={geometry} renderOrder={2}>
         <meshPhysicalMaterial
           color="#ffffff"
           roughness={0.03}
           transparent
-          opacity={0.22}
+          opacity={0.14}
           depthWrite={false}
           side={2}
         />
       </mesh>
-      <mesh ref={coffee} geometry={coffeeGeometry}>
+      <mesh ref={coffee} geometry={coffeeGeometry} visible={false}>
         <meshStandardMaterial color="#2a1208" roughness={0.25} />
       </mesh>
-      <mesh ref={crema} geometry={coffeeGeometry} scale={[1.01, 0.12, 1.01]}>
+      <mesh
+        ref={crema}
+        geometry={coffeeGeometry}
+        scale={[1.01, 0.12, 1.01]}
+        visible={false}
+      >
         <meshStandardMaterial color="#b97937" roughness={0.75} />
       </mesh>
-      <group ref={streams}>
+      <group ref={streams} visible={false}>
         {[-2.43, 2.43].map((z) => (
-          <mesh key={z} geometry={streamGeometry} position={[0, 3, z]}>
-            <meshStandardMaterial color="#321409" roughness={0.3} />
-          </mesh>
+          <mesh
+            key={z}
+            geometry={streamGeometry}
+            material={streamMaterial}
+            position={[0, 3, z]}
+          />
         ))}
       </group>
     </group>

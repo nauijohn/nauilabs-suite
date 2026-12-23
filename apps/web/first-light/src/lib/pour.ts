@@ -120,6 +120,13 @@ export function daylight(state: PourState): number {
   return state.dawned ? 1 : Math.min(1, state.grams / 30);
 }
 
+export function sceneDaylight(
+  state: PourState,
+  reducedMotion: boolean,
+): number {
+  return reducedMotion ? Number(state.dawned) : daylight(state);
+}
+
 export function shownPressure(state: PourState): number {
   const start = pressureBar(state.pull);
   const progress =
