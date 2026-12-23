@@ -47,6 +47,9 @@
     },
     {
       "path": "./apps/web/listening-room"
+    },
+    {
+      "path": "./apps/web/first-light"
     }
   ],
   "compilerOptions": {}

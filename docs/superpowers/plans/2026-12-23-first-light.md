@@ -33,13 +33,13 @@
 
 These files are in the branch. Don't download or regenerate them.
 
-| File | What it is |
-| --- | --- |
-| `public/models/machine.glb` (481 KB) | Machine, meshopt-compressed with WebP textures. Needs `MeshoptDecoder` from `three/addons/libs/meshopt_decoder.module.js`. |
-| `public/models/studio.hdr` (379 KB) | Lighting. Load with `HDRLoader` from `three/addons/loaders/HDRLoader.js`, equirectangular mapping, as `scene.environment`. |
-| `public/sounds/{pour,grind,clank,steam}.mp3` | Trimmed and levelled. Pour is 13 s. Levels were set by measurement, not by ear. |
-| `art-source/` | Untouched originals. Not served. |
-| `docs/superpowers/plans/first-light/` | Mock-ups, and `hero-spike.html`, the throwaway code that drew them. Read it for lighting, materials and camera; don't ship it. |
+| File                                         | What it is                                                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `public/models/machine.glb` (481 KB)         | Machine, meshopt-compressed with WebP textures. Needs `MeshoptDecoder` from `three/addons/libs/meshopt_decoder.module.js`.     |
+| `public/models/studio.hdr` (379 KB)          | Lighting. Load with `HDRLoader` from `three/addons/loaders/HDRLoader.js`, equirectangular mapping, as `scene.environment`.     |
+| `public/sounds/{pour,grind,clank,steam}.mp3` | Trimmed and levelled. Pour is 13 s. Levels were set by measurement, not by ear.                                                |
+| `art-source/`                                | Untouched originals. Not served.                                                                                               |
+| `docs/superpowers/plans/first-light/`        | Mock-ups, and `hero-spike.html`, the throwaway code that drew them. Read it for lighting, materials and camera; don't ship it. |
 
 Made with: `gltf-transform optimize in.glb machine.glb --compress meshopt --texture-compress webp --texture-size 1024 --join false --flatten false --palette false --instance false --simplify false`
 
@@ -54,14 +54,14 @@ Made with: `gltf-transform optimize in.glb machine.glb --compress meshopt --text
 
 **Camera:** field of view 26. Position = target + D · (sin a · cos e, sin e, cos a · cos e). The hero values are checked against the mock-ups; the others are starting points to tune by eye.
 
-| View | a | e | D | Target |
-| --- | --- | --- | --- | --- |
-| Hero, desktop (machine shifted right by 20% of width) | −1.0 | 0.13 | 172 | 0, 34, 0 |
-| Hero, phone (move down until the lever clears the intro) | −1.0 | 0.13 | 235 | 0, 34, 0 |
-| Lever | −0.9 | 0.15 | 90 | −7, 52, 0 |
-| Spring | −0.8 | 0.08 | 75 | −7, 36, 0 |
-| Glass | −0.8 | 0.08 | 60 | −6, 22, 1 |
-| Hood | −1.2 | 0.2 | 125 | 4, 50, 0 |
+| View                                                     | a    | e    | D   | Target    |
+| -------------------------------------------------------- | ---- | ---- | --- | --------- |
+| Hero, desktop (machine shifted right by 20% of width)    | −1.0 | 0.13 | 172 | 0, 34, 0  |
+| Hero, phone (move down until the lever clears the intro) | −1.0 | 0.13 | 235 | 0, 34, 0  |
+| Lever                                                    | −0.9 | 0.15 | 90  | −7, 52, 0 |
+| Spring                                                   | −0.8 | 0.08 | 75  | −7, 36, 0 |
+| Glass                                                    | −0.8 | 0.08 | 60  | −6, 22, 1 |
+| Hood                                                     | −1.2 | 0.2  | 125 | 4, 50, 0  |
 
 Keep `a` between −2.3 and −0.5 so the "Willoughsby" name on the back stays hidden.
 
@@ -99,34 +99,43 @@ Commands, from the repository root: `bun nx test @nauilabs/first-light`, and the
 // pour.ts
 export type Phase = 'ready' | 'pulling' | 'pouring' | 'done';
 export interface PourState {
-  phase: Phase; grind: number; pull: number; grams: number;
-  last: Shot | null; previous: Shot | null; dawned: boolean;
+  phase: Phase;
+  grind: number;
+  pull: number;
+  grams: number;
+  last: Shot | null;
+  previous: Shot | null;
+  dawned: boolean;
 }
 export interface PourStore {
-  getState(): PourState;              // new object only when something changed
+  getState(): PourState; // new object only when something changed
   subscribe(listener: () => void): () => void;
-  setGrind(grind: number): void;      // ready only
-  drag(pull: number): void;           // ready or pulling; clamps 0 to 1
-  release(): void;                    // pulling only
-  cancel(): void;                     // pulling only: back to ready, pull 0
-  tick(ms: number): void;             // pouring only
-  take(): void;                       // pouring only
-  reset(): void;                      // done only: ready, pull 0, grams 0
+  setGrind(grind: number): void; // ready only
+  drag(pull: number): void; // ready or pulling; clamps 0 to 1
+  release(): void; // pulling only
+  cancel(): void; // pulling only: back to ready, pull 0
+  tick(ms: number): void; // pouring only
+  take(): void; // pouring only
+  reset(): void; // done only: ready, pull 0, grams 0
 }
 export function createPour(): PourStore;
-export function leverAngle(state: PourState): number;   // radians, 0 to 1.35
-export function daylight(state: PourState): number;     // 0 to 1
+export function leverAngle(state: PourState): number; // radians, 0 to 1.35
+export function daylight(state: PourState): number; // 0 to 1
 export function shownPressure(state: PourState): number; // bar
 ```
 
-- [ ] **Step 1: Scaffold.** Use the workspace's Nx generator, then match Tuesday's config, `#components/*`, `#hooks/*` and `#lib/*` imports, font setup and TypeScript references, adding `#stage/*`. Dependencies: Tuesday's, with `@fontsource/federo` and `@fontsource-variable/figtree` as the fonts, plus Strata's versions of `three`, `@react-three/fiber` and `@types/three`. Put the spec's colours in `src/styles.css`. Render the header and headline.
+- [x] **Step 1: Scaffold.** Use the workspace's Nx generator, then match Tuesday's config, `#components/*`, `#hooks/*` and `#lib/*` imports, font setup and TypeScript references, adding `#stage/*`. Dependencies: Tuesday's, with `@fontsource/federo` and `@fontsource-variable/figtree` as the fonts, plus Strata's versions of `three`, `@react-three/fiber` and `@types/three`. Put the spec's colours in `src/styles.css`. Render the header and headline.
 
-- [ ] **Step 2: Add `src/lib/shot.ts`** exactly as below. It has been run and fitted; don't tune it.
+- [x] **Step 2: Add `src/lib/shot.ts`** exactly as below. It has been run and fitted; don't tune it.
 
 ```ts
 export type Taste = 'sour' | 'balanced' | 'bitter' | 'uneven';
 /** grind: 1 (finest) to 11 (coarsest). pull: 0 to 1, how far the lever was drawn. grams: coffee in the glass. */
-export interface Shot { grind: number; pull: number; grams: number }
+export interface Shot {
+  grind: number;
+  pull: number;
+  grams: number;
+}
 
 export const DOSE_G = 20;
 export const MAX_GRAMS = 60;
@@ -136,9 +145,13 @@ export const SWEET = { low: 17, high: 23 } as const;
 export const PLAYBACK = 3;
 
 const grindSetting = (grind: number) => 1.1 + (grind - 1) * 0.29;
-export const pressureBar = (pull: number) => 4 + Math.min(1, Math.max(0, pull)) * 5;
+export const pressureBar = (pull: number) =>
+  4 + Math.min(1, Math.max(0, pull)) * 5;
 
-export function gramsPerSecond({ grind, pull }: Pick<Shot, 'grind' | 'pull'>): number {
+export function gramsPerSecond({
+  grind,
+  pull,
+}: Pick<Shot, 'grind' | 'pull'>): number {
   return (40 * grindSetting(grind) * pressureBar(pull)) / (46 * 6);
 }
 
@@ -146,7 +159,8 @@ export function gramsPerSecond({ grind, pull }: Pick<Shot, 'grind' | 'pull'>): n
 export function extraction({ grind, pull, grams }: Shot): number {
   const gs = grindSetting(grind);
   const clogging = gs >= 1.7 ? 1 : (gs / 1.7) ** 1.25;
-  const rate = 0.81 * (1.7 / gs) ** 0.76 * clogging * (6 / pressureBar(pull)) ** 0.12;
+  const rate =
+    0.81 * (1.7 / gs) ** 0.76 * clogging * (6 / pressureBar(pull)) ** 0.12;
   return 28 * (1 - Math.exp((-rate * grams) / DOSE_G));
 }
 
@@ -158,7 +172,7 @@ export function taste(shot: Shot): Taste {
 }
 ```
 
-- [ ] **Step 3: Test it in `shot.test.ts`.** At pull 0.4 (6 bar) and 40 g, grinds 1 to 5 all fall between 20 and 23, and grind 3 beats both 1 and 5. Grind 2 pours slower than grind 9. Then:
+- [x] **Step 3: Test it in `shot.test.ts`.** At pull 0.4 (6 bar) and 40 g, grinds 1 to 5 all fall between 20 and 23, and grind 3 beats both 1 and 5. Grind 2 pours slower than grind 9. Then:
 
 ```ts
 expect(taste({ grind: 9, pull: 1, grams: 30 })).toBe('sour');
@@ -168,24 +182,36 @@ expect(taste({ grind: 1, pull: 1, grams: 36 })).toBe('uneven');
 expect(taste({ grind: 1, pull: 0.25, grams: 36 })).toBe('balanced');
 ```
 
-- [ ] **Step 4: Write failing tests for the store in `pour.test.ts`.**
+- [x] **Step 4: Write failing tests for the store in `pour.test.ts`.**
 
 ```ts
 const poured = (grams: number) => {
   const pour = createPour();
   pour.drag(1);
   pour.release();
-  while (pour.getState().phase === 'pouring' && pour.getState().grams < grams) pour.tick(16);
+  while (pour.getState().phase === 'pouring' && pour.getState().grams < grams)
+    pour.tick(16);
   return pour;
 };
 it('starts ready at grind 9 before dawn', () => {
-  expect(createPour().getState()).toMatchObject({ phase: 'ready', grind: 9, pull: 0, grams: 0, last: null, dawned: false });
+  expect(createPour().getState()).toMatchObject({
+    phase: 'ready',
+    grind: 9,
+    pull: 0,
+    grams: 0,
+    last: null,
+    dawned: false,
+  });
 });
 it('springs back when released too early', () => {
   const pour = createPour();
   pour.drag(0.2);
   pour.release();
-  expect(pour.getState()).toMatchObject({ phase: 'ready', pull: 0, last: null });
+  expect(pour.getState()).toMatchObject({
+    phase: 'ready',
+    pull: 0,
+    last: null,
+  });
 });
 it('springs back when cancelled', () => {
   const pour = createPour();
@@ -202,12 +228,17 @@ it('does not jump ahead after a long gap', () => {
   const pour = poured(5);
   const before = pour.getState().grams;
   pour.tick(60_000);
-  expect(pour.getState().grams - before).toBeLessThan(2);   // a tick counts at most 100 ms
+  expect(pour.getState().grams - before).toBeLessThan(2); // a tick counts at most 100 ms
 });
 it('finishes once, at 60 g', () => {
   const pour = poured(61);
   pour.take();
-  expect(pour.getState()).toMatchObject({ phase: 'done', grams: 60, previous: null, dawned: true });
+  expect(pour.getState()).toMatchObject({
+    phase: 'done',
+    grams: 60,
+    previous: null,
+    dawned: true,
+  });
 });
 it('keeps the last two shots and stays in daylight', () => {
   const pour = poured(20);
@@ -224,9 +255,9 @@ it('keeps the last two shots and stays in daylight', () => {
 
 Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 at 60 g; before the first finished shot `daylight` is `min(1, grams / 30)`; `shownPressure` goes from 9 to 5.4 over a full pull; `take()` twice leaves one result.
 
-- [ ] **Step 5: Implement `pour.ts`** until they pass. `last` and `previous` move along in `take()`. `take()` runs by itself at `MAX_GRAMS`.
+- [x] **Step 5: Implement `pour.ts`** until they pass. `last` and `previous` move along in `take()`. `take()` runs by itself at `MAX_GRAMS`.
 
-- [ ] **Step 6:** Run test, lint, typecheck and build. Commit `feat(first-light): add app shell and shot model`, with the asset files.
+- [x] **Step 6:** Run test, lint, typecheck and build. Commit `feat(first-light): add app shell and shot model`, with the asset files.
 
 ### Task 2: Hero that works without 3D
 
@@ -288,15 +319,15 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 
 - [ ] **Step 4: Footer and `CREDITS.md`.** Credit, saying what was changed where relevant:
 
-| Asset | Source | Licence |
-| --- | --- | --- |
-| Machine | [Willoughsby Coffee Maker 1](https://sketchfab.com/3d-models/willoughsby-coffee-maker-1-f6d95cb77fe74da494e440d7a523e7da) by Kuba Wójcik. Compressed, textures reduced, materials adjusted, lever animated. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Lighting | [Studio Small 08](https://polyhaven.com/a/studio_small_08), Poly Haven. Reduced to 512×256. | CC0 |
-| Pour | [lori.mortimer, 706945](https://freesound.org/people/lori.mortimer/sounds/706945) | CC0 |
-| Grind | [alexanderdanner, 418790](https://freesound.org/people/alexanderdanner/sounds/418790) | CC0 |
-| Lever clank | [BMacZero, 94127](https://freesound.org/people/BMacZero/sounds/94127) | CC0 |
-| Steam | [wubitog, 234782](https://freesound.org/people/wubitog/sounds/234782) | CC0 |
-| Federo, Figtree | Fontsource packages | SIL OFL 1.1; put both licence texts in `public/licenses` |
+| Asset           | Source                                                                                                                                                                                                      | Licence                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Machine         | [Willoughsby Coffee Maker 1](https://sketchfab.com/3d-models/willoughsby-coffee-maker-1-f6d95cb77fe74da494e440d7a523e7da) by Kuba Wójcik. Compressed, textures reduced, materials adjusted, lever animated. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lighting        | [Studio Small 08](https://polyhaven.com/a/studio_small_08), Poly Haven. Reduced to 512×256.                                                                                                                 | CC0                                                       |
+| Pour            | [lori.mortimer, 706945](https://freesound.org/people/lori.mortimer/sounds/706945)                                                                                                                           | CC0                                                       |
+| Grind           | [alexanderdanner, 418790](https://freesound.org/people/alexanderdanner/sounds/418790)                                                                                                                       | CC0                                                       |
+| Lever clank     | [BMacZero, 94127](https://freesound.org/people/BMacZero/sounds/94127)                                                                                                                                       | CC0                                                       |
+| Steam           | [wubitog, 234782](https://freesound.org/people/wubitog/sounds/234782)                                                                                                                                       | CC0                                                       |
+| Federo, Figtree | Fontsource packages                                                                                                                                                                                         | SIL OFL 1.1; put both licence texts in `public/licenses`  |
 
 - [ ] **Step 5:** Commit `feat(first-light): complete the product page`.
 

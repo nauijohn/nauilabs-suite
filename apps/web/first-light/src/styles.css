@@ -1,0 +1,75 @@
+@import '@nauilabs/ui/globals.css';
+
+@font-face {
+  font-family: 'Federo';
+  src: url('@fontsource/federo/files/federo-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: optional;
+}
+
+@font-face {
+  font-family: 'Figtree Variable';
+  src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', Arial, sans-serif;
+  --font-display: 'Federo', Arial, sans-serif;
+}
+
+@theme {
+  --color-dawn-deep: #1b2540;
+  --color-dawn-mid: #2e3a5e;
+  --color-dawn-horizon: #6d5a78;
+  --color-day-high: #f3b840;
+  --color-day-mid: #f7cb68;
+  --color-day-horizon: #fbe0a0;
+  --color-paper: #fffaf0;
+  --color-coffee: #2a1709;
+  --color-muted-coffee: #6a5236;
+  --color-action: #b3361f;
+  --color-cream: #fff1d6;
+  --color-mornings: #3a1d0e;
+}
+
+:root {
+  --radius: 0.375rem;
+  --background: #fffaf0;
+  --foreground: #2a1709;
+  --card: #fffaf0;
+  --card-foreground: #2a1709;
+  --popover: #fffaf0;
+  --popover-foreground: #2a1709;
+  --primary: #b3361f;
+  --primary-foreground: #ffffff;
+  --secondary: #f7cb68;
+  --secondary-foreground: #2a1709;
+  --muted: #eee3ca;
+  --muted-foreground: #6a5236;
+  --accent: #fbe0a0;
+  --accent-foreground: #2a1709;
+  --destructive: #b3361f;
+  --border: #8f7753;
+  --input: #8f7753;
+  --ring: #b3361f;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-coffee antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal;
+  }
+  :focus-visible {
+    scroll-margin-block: 1rem;
+  }
+}
