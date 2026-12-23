@@ -1,0 +1,25 @@
+{
+  "name": "@nauilabs/first-light",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#components/*": "./src/components/*.tsx",
+    "#hooks/*": "./src/hooks/*.ts",
+    "#lib/*": "./src/lib/*.ts",
+    "#stage/*": "./src/stage/*"
+  },
+  "dependencies": {
+    "@fontsource/federo": "^5.2.0",
+    "@fontsource-variable/figtree": "^5.2.0",
+    "@nauilabs/ui": "workspace:*",
+    "@react-three/fiber": "^9.8.2",
+    "lucide-react": "^1.90.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/three": "^0.187.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

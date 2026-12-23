@@ -1,0 +1,14 @@
+# First Light asset credits
+
+The app serves the model, lighting, fonts and audio locally.
+
+| Asset       | Source                                                                                                                                                                                                      | License                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Machine     | [Willoughsby Coffee Maker 1](https://sketchfab.com/3d-models/willoughsby-coffee-maker-1-f6d95cb77fe74da494e440d7a523e7da) by Kuba Wójcik. Compressed, textures reduced, materials adjusted, lever animated. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lighting    | [Studio Small 08](https://polyhaven.com/a/studio_small_08), Poly Haven. Reduced to 512×256.                                                                                                                 | CC0                                                       |
+| Pour        | [lori.mortimer, 706945](https://freesound.org/people/lori.mortimer/sounds/706945)                                                                                                                           | CC0                                                       |
+| Grind       | [alexanderdanner, 418790](https://freesound.org/people/alexanderdanner/sounds/418790)                                                                                                                       | CC0                                                       |
+| Lever clank | [BMacZero, 94127](https://freesound.org/people/BMacZero/sounds/94127)                                                                                                                                       | CC0                                                       |
+| Steam       | [wubitog, 234782](https://freesound.org/people/wubitog/sounds/234782)                                                                                                                                       | CC0                                                       |
+| Federo      | [Fontsource package](https://fontsource.org/fonts/federo), by Olexa M. Volochay.                                                                                                                            | [SIL Open Font License 1.1](public/licenses/federo.txt)   |
+| Figtree     | [Fontsource package](https://fontsource.org/fonts/figtree), by the Figtree Project Authors.                                                                                                                 | [SIL Open Font License 1.1](public/licenses/figtree.txt)  |
