@@ -18,7 +18,7 @@ export function StillStage({
   const streams = state.phase === 'pouring' && !reducedMotion;
   return (
     <div
-      className={`pointer-events-none absolute top-0 left-1/2 aspect-[8/5] h-full -translate-x-1/2 ${view === 'hero' ? 'lg:left-[70%]' : 'lg:left-[32%]'}`}
+      className={`pointer-events-none absolute top-0 left-1/2 aspect-[8/5] h-full -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)] ${view === 'hero' ? 'lg:left-[70%]' : 'lg:left-[32%]'}`}
     >
       <img
         className="size-full"
