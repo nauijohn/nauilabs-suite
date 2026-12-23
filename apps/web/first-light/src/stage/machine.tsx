@@ -1,5 +1,5 @@
 /* oxlint-disable react/immutability, react/refs -- three.js scene objects are imperative by design. */
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -12,6 +12,8 @@ import {
   DirectionalLight,
   Color,
   EquirectangularReflectionMapping,
+  Raycaster,
+  Vector2,
 } from 'three';
 import { daylight, leverAngle, type PourStore } from '#lib/pour';
 import { HOODS, type HoodId } from '#lib/hoods';
@@ -122,48 +124,95 @@ function LeverPivot({
   pour: PourStore;
 }) {
   const startY = useRef<number | null>(null);
+  const hitArea = useRef<Mesh>(null);
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  const stopListening = useRef<() => void>(() => undefined);
+  useEffect(() => () => stopListening.current(), []);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const touch = (event: TouchEvent) => {
+      const area = hitArea.current;
+      const point = event.touches[0];
+      if (!area || !point) return;
+      const bounds = canvas.getBoundingClientRect();
+      const raycaster = new Raycaster();
+      raycaster.setFromCamera(
+        new Vector2(
+          ((point.clientX - bounds.left) / bounds.width) * 2 - 1,
+          -((point.clientY - bounds.top) / bounds.height) * 2 + 1,
+        ),
+        camera,
+      );
+      if (raycaster.intersectObject(area).length) event.preventDefault();
+    };
+    canvas.addEventListener('touchstart', touch, { passive: false });
+    return () => canvas.removeEventListener('touchstart', touch);
+  }, [camera, gl]);
   useEffect(() => {
     const pivot = lever.current;
     if (!pivot) return;
     model.updateMatrixWorld(true);
     pivot.attach(leverNode);
   }, [lever, leverNode, model]);
+  const cancel = useCallback(() => {
+    startY.current = null;
+    stopListening.current();
+    pour.cancel();
+  }, [pour]);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        startY.current = null;
-        pour.cancel();
-      }
+      if (event.key === 'Escape') cancel();
     };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
-  }, [pour]);
-  const cancel = () => {
-    startY.current = null;
-    pour.cancel();
+  }, [cancel]);
+  const listen = () => {
+    const move = (event: PointerEvent) => {
+      if (startY.current !== null)
+        pour.drag(pullFromDrag(startY.current, event.clientY, 180));
+    };
+    const up = () => {
+      if (startY.current === null) return;
+      startY.current = null;
+      stopListening.current();
+      if (pour.getState().pull >= 0.6) play('clank');
+      pour.release();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    stopListening.current = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      stopListening.current = () => undefined;
+    };
   };
   return (
     <group ref={lever} position={[-7.43, 45.35, 0]}>
       <mesh
+        ref={hitArea}
         position={[0, 20, 0]}
+        onPointerOver={(event) => {
+          const target = event.nativeEvent.target as HTMLElement;
+          target.classList.add('cursor-grab', 'touch-none');
+        }}
+        onPointerOut={(event) => {
+          if (startY.current !== null) return;
+          const target = event.nativeEvent.target as HTMLElement;
+          target.classList.remove('cursor-grab', 'touch-none');
+        }}
         onPointerDown={(event: ThreeEvent<PointerEvent>) => {
           if (pour.getState().phase !== 'ready') return;
           event.stopPropagation();
+          event.nativeEvent.preventDefault();
           (event.nativeEvent.target as HTMLElement).setPointerCapture(
             event.pointerId,
           );
           startY.current = event.clientY;
           pour.drag(0);
-        }}
-        onPointerMove={(event: ThreeEvent<PointerEvent>) => {
-          if (startY.current !== null)
-            pour.drag(pullFromDrag(startY.current, event.clientY, 180));
-        }}
-        onPointerUp={() => {
-          if (startY.current === null) return;
-          startY.current = null;
-          if (pour.getState().pull >= 0.6) play('clank');
-          pour.release();
+          listen();
         }}
         onPointerCancel={cancel}
         onLostPointerCapture={cancel}

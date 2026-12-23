@@ -3,25 +3,19 @@ import { flushSync } from 'react-dom';
 import { usePour } from '#hooks/use-pour';
 import type { PourStore } from '#lib/pour';
 import { TASTES } from '#lib/copy';
-import { daylight } from '#lib/pour';
 import { play, startPour, stopPour } from '#lib/sound';
 import { taste } from '#lib/shot';
 import { ShotPanel } from './shot-panel';
 import { Result } from './result';
-import { StageSlot } from './stage-slot';
-
-export function Hero({ pour: providedPour }: { pour?: PourStore }) {
+export function Hero({
+  pour: providedPour,
+  recipe,
+}: {
+  pour?: PourStore;
+  recipe?: number | null;
+}) {
   const { state, pour, pullWith } = usePour(providedPour);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const dayRef = useRef<HTMLDivElement>(null);
-  useEffect(
-    () =>
-      pour.subscribe(() => {
-        if (dayRef.current)
-          dayRef.current.style.opacity = String(daylight(pour.getState()));
-      }),
-    [pour],
-  );
   const reset = () => {
     flushSync(() => pour.reset());
     buttonRef.current?.focus();
@@ -38,16 +32,8 @@ export function Hero({ pour: providedPour }: { pour?: PourStore }) {
   return (
     <section
       id="make"
-      className="relative isolate min-h-[850px] overflow-hidden bg-dawn-deep text-cream sm:min-h-[900px]"
+      className={`pointer-events-none relative isolate min-h-[850px] overflow-hidden sm:min-h-[900px] ${state.dawned ? 'text-coffee' : 'text-cream'}`}
     >
-      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-dawn-deep via-dawn-mid to-dawn-horizon" />
-      <div
-        ref={dayRef}
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-day-high via-day-mid to-day-horizon opacity-0"
-      />
-      <div className="absolute inset-y-0 right-0 -z-0 w-full md:w-[62%]">
-        <StageSlot pour={pour} />
-      </div>
       <div className="relative z-10 mx-auto flex min-h-[850px] max-w-[1440px] flex-col px-5 pb-8 pt-36 sm:px-12 sm:pt-40 md:min-h-[900px] md:justify-between md:pt-44">
         <div
           className={`${state.phase === 'pouring' ? 'pointer-events-none opacity-0' : 'opacity-100'} transition-opacity duration-500 motion-reduce:transition-none`}
@@ -66,7 +52,12 @@ export function Hero({ pour: providedPour }: { pour?: PourStore }) {
             </>
           )}
         </div>
-        <div className="mt-auto pt-96 md:pt-16">
+        <div className="pointer-events-auto mt-auto pt-96 md:pt-16">
+          {recipe && state.phase !== 'done' && (
+            <p className="mb-3 max-w-md rounded-md bg-paper px-5 py-3 font-semibold text-coffee">
+              Take the glass at {recipe} g
+            </p>
+          )}
           <ShotPanel
             state={state}
             pour={pour}

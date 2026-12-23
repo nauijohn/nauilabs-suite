@@ -21,6 +21,7 @@ export interface PourStore {
   getState(): PourState;
   subscribe(listener: () => void): () => void;
   setGrind(grind: number): void;
+  prepare(grind: number, pull: number): void;
   drag(pull: number): void;
   release(): void;
   cancel(): void;
@@ -65,6 +66,16 @@ export function createPour(): PourStore {
       const next = Math.round(Math.min(11, Math.max(1, grind)));
       if (state.phase === 'ready' && next !== state.grind)
         update({ ...state, grind: next });
+    },
+    prepare(grind, pull) {
+      if (state.phase === 'pulling' || state.phase === 'pouring') return;
+      update({
+        ...state,
+        phase: 'ready',
+        grind: Math.round(Math.min(11, Math.max(1, grind))),
+        pull: Math.min(1, Math.max(0.25, pull)),
+        grams: 0,
+      });
     },
     drag(pull) {
       if (state.phase !== 'ready' && state.phase !== 'pulling') return;

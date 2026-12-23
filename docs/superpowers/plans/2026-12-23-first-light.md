@@ -301,23 +301,23 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 
 - [x] **Step 1: Test `pullFromDrag`:** no movement gives 0, upward movement gives 0, `travel` or more gives 1, half gives 0.5.
 
-- [ ] **Step 2: Drag.** An invisible, generous hit area (at least 44 px on screen) follows the lever handle. Pointer down captures the pointer and drags; up releases; `pointercancel`, lost capture and Escape cancel. Only that area has `touch-action: none`, so swiping anywhere else scrolls. Use a grab cursor, and a short one-time nudge of the lever after load as a hint, except under reduced motion.
+- [x] **Step 2: Drag.** An invisible, generous hit area (at least 44 px on screen) follows the lever handle. Pointer down captures the pointer and drags; up releases; `pointercancel`, lost capture and Escape cancel. Only that area has `touch-action: none`, so swiping anywhere else scrolls. Use a grab cursor, and a short one-time nudge of the lever after load as a hint, except under reduced motion.
 
-- [ ] **Step 3: Sound.** Off by default with a labelled toggle in the header. Nothing downloads until it is turned on. Grind plays when the slider settles, clank at the bottom of the pull, pour while pouring, steam softly when done. Turning it off, or hiding the tab, silences everything. Test that nothing plays while disabled and that `stopPour` follows `take()`.
+- [x] **Step 3: Sound.** Off by default with a labelled toggle in the header. Nothing downloads until it is turned on. Grind plays when the slider settles, clank at the bottom of the pull, pour while pouring, steam softly when done. Turning it off, or hiding the tab, silences everything. Test that nothing plays while disabled and that `stopPour` follows `take()`.
 
-- [ ] **Step 4:** Check mouse, touch and pen by emulation at 375 px. Commit `feat(first-light): add lever dragging and sound`.
+- [x] **Step 4:** Check mouse, touch and pen by emulation at 375 px. Commit `feat(first-light): add lever dragging and sound`.
 
 ### Task 5: Tour, four mornings, reserve, footer
 
 **Consumes:** `Stage`'s `view` and `hood`; `PourStore`; `TASTES`.
 
-- [ ] **Step 1: Tour.** The stage is one sticky element shared by the hero and tour, never two canvases. `IntersectionObserver` picks the view; the camera eases over about 900 ms, or cuts under reduced motion. On phones the text sits on paper cards below the machine. The hood picker is a labelled radio group.
+- [x] **Step 1: Tour.** The stage is one sticky element shared by the hero and tour, never two canvases. `IntersectionObserver` picks the view; the camera eases over about 900 ms, or cuts under reduced motion. On phones the text sits on paper cards below the machine. The hood picker is a labelled radio group.
 
-- [ ] **Step 2: Four mornings.** `PuckDiagram({ taste })` is an SVG drawn from fixed data, not random. "Try this one" is ignored while pouring; otherwise it resets if needed, sets the grind and strength from the spec's table, scrolls to the hero and focuses the main button. The hero then shows the card's hint, such as "Take the glass at 36 g", until the shot is done. Test the Balanced card end to end, pouring to 36 g, and expect "Sweet and even."
+- [x] **Step 2: Four mornings.** `PuckDiagram({ taste })` is an SVG drawn from fixed data, not random. "Try this one" is ignored while pouring; otherwise it resets if needed, sets the grind and strength from the spec's table, scrolls to the hero and focuses the main button. The hero then shows the card's hint, such as "Take the glass at 36 g", until the shot is done. Test the Balanced card end to end, pouring to 36 g, and expect "Sweet and even."
 
-- [ ] **Step 3: Reserve.** The name must not be blank and the email must look valid; errors sit by their fields and focus goes to the first one. Test an invalid submit, a valid one, that the chosen hood is shown, and that no network request or storage write happens.
+- [x] **Step 3: Reserve.** The name must not be blank and the email must look valid; errors sit by their fields and focus goes to the first one. Test an invalid submit, a valid one, that the chosen hood is shown, and that no network request or storage write happens.
 
-- [ ] **Step 4: Footer and `CREDITS.md`.** Credit, saying what was changed where relevant:
+- [x] **Step 4: Footer and `CREDITS.md`.** Credit, saying what was changed where relevant:
 
 | Asset           | Source                                                                                                                                                                                                      | Licence                                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |

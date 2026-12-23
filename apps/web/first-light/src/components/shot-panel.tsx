@@ -103,6 +103,7 @@ export function ShotPanel({
         </Button>
       ) : (
         <Button
+          id="pull-lever"
           ref={buttonRef}
           className="min-h-12 w-full text-base"
           disabled={state.phase === 'pulling'}

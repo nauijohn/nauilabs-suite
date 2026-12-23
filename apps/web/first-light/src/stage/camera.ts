@@ -12,6 +12,12 @@ const views: Record<ViewName, CameraView> = {
   glass: { a: -0.8, e: 0.08, distance: 60, target: [-6, 22, 1] },
   hood: { a: -1.2, e: 0.2, distance: 125, target: [4, 50, 0] },
 };
+export function cameraBlend(elapsed: number, reducedMotion: boolean): number {
+  if (reducedMotion) return 1;
+  const progress = Math.min(1, Math.max(0, elapsed / 900));
+  return 1 - (1 - progress) ** 3;
+}
+
 export function viewFor(name: ViewName, aspect: number): CameraView {
   const view = views[name];
   return name === 'hero' && aspect < 1

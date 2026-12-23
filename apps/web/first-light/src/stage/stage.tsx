@@ -1,12 +1,12 @@
 import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping } from 'three';
 import type { PourStore } from '#lib/pour';
 import { daylight } from '#lib/pour';
 import type { HoodId } from '#lib/hoods';
 import { Machine } from './machine';
 import { CoffeeGlass } from './glass';
-import { viewFor, type ViewName } from './camera';
+import { cameraBlend, viewFor, type ViewName } from './camera';
 
 interface Props {
   pour: PourStore;
@@ -42,28 +42,55 @@ function CameraRig({
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
+  const transition = useRef<{
+    start: number;
+    from: [number, number, number];
+    to: [number, number, number];
+    target: [number, number, number];
+  } | null>(null);
   useEffect(() => {
     const config = viewFor(view, size.width / size.height);
     const { a, e, distance: d, target } = config;
-    camera.position.set(
+    const to: [number, number, number] = [
       target[0] + d * Math.sin(a) * Math.cos(e),
       target[1] + d * Math.sin(e),
       target[2] + d * Math.cos(a) * Math.cos(e),
-    );
-    camera.lookAt(...target);
+    ];
+    transition.current = {
+      start: performance.now(),
+      from: camera.position.toArray(),
+      to,
+      target,
+    };
     camera.clearViewOffset();
     if (view === 'hero')
       camera.setViewOffset(
         size.width,
         size.height,
         size.width / size.height < 1 ? 0 : -size.width * 0.2,
-        size.width / size.height < 1 ? -size.height * 0.02 : 0,
+        size.width / size.height < 1 ? -size.height * 0.25 : 0,
         size.width,
         size.height,
       );
     camera.updateProjectionMatrix();
     invalidate();
+    return () => {
+      transition.current = null;
+    };
   }, [camera, invalidate, reducedMotion, size.height, size.width, view]);
+  useFrame(() => {
+    const move = transition.current;
+    if (!move) return;
+    const blend = cameraBlend(performance.now() - move.start, reducedMotion);
+    camera.position.set(
+      move.from[0] + (move.to[0] - move.from[0]) * blend,
+      move.from[1] + (move.to[1] - move.from[1]) * blend,
+      move.from[2] + (move.to[2] - move.from[2]) * blend,
+    );
+    camera.lookAt(...move.target);
+    if (blend === 1) transition.current = null;
+    else invalidate();
+  });
   return null;
 }
 
