@@ -7,7 +7,7 @@
     "#components/*": "./src/components/*.tsx",
     "#hooks/*": "./src/hooks/*.ts",
     "#lib/*": "./src/lib/*.ts",
-    "#stage/*": "./src/stage/*.tsx"
+    "#stage/*": "./src/stage/*"
   },
   "dependencies": {
     "@fontsource/federo": "^5.2.0",

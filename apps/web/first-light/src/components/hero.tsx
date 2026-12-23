@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { usePour } from '#hooks/use-pour';
 import type { PourStore } from '#lib/pour';
 import { TASTES } from '#lib/copy';
+import { daylight } from '#lib/pour';
 import { taste } from '#lib/shot';
 import { ShotPanel } from './shot-panel';
 import { Result } from './result';
@@ -11,6 +12,15 @@ import { StageSlot } from './stage-slot';
 export function Hero({ pour: providedPour }: { pour?: PourStore }) {
   const { state, pour, pullWith } = usePour(providedPour);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const dayRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      pour.subscribe(() => {
+        if (dayRef.current)
+          dayRef.current.style.opacity = String(daylight(pour.getState()));
+      }),
+    [pour],
+  );
   const reset = () => {
     flushSync(() => pour.reset());
     buttonRef.current?.focus();
@@ -23,10 +33,11 @@ export function Hero({ pour: providedPour }: { pour?: PourStore }) {
     >
       <div className="absolute inset-0 -z-20 bg-gradient-to-b from-dawn-deep via-dawn-mid to-dawn-horizon" />
       <div
-        className={`absolute inset-0 -z-10 bg-gradient-to-b from-day-high via-day-mid to-day-horizon transition-opacity duration-700 ${state.dawned ? 'opacity-100' : 'opacity-0'}`}
+        ref={dayRef}
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-day-high via-day-mid to-day-horizon opacity-0"
       />
       <div className="absolute inset-y-0 right-0 -z-0 w-full md:w-[62%]">
-        <StageSlot state={state} />
+        <StageSlot pour={pour} />
       </div>
       <div className="relative z-10 mx-auto flex min-h-[850px] max-w-[1440px] flex-col px-5 pb-8 pt-36 sm:px-12 sm:pt-40 md:min-h-[900px] md:justify-between md:pt-44">
         <div

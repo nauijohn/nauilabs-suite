@@ -281,19 +281,19 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 
 **Consumes:** `PourStore`, `leverAngle`, `daylight`. **Produces:** default export `Stage({ pour, view, hood, reducedMotion, onReady, onError })` in `stage.tsx`; `ViewName = 'hero' | 'lever' | 'spring' | 'glass' | 'hood'` and `viewFor(name: ViewName, aspect: number)` in `camera.ts`; `HoodId = 'amber' | 'smoke' | 'sea'` and `HOODS` in `hoods.ts` (starting tints `#ff9a3a`, `#8d8f94`, `#4fa3a5`).
 
-- [ ] **Step 1: Test `camera.ts`:** every view keeps `a` between −2.3 and −0.5, and the hero moves further back when the aspect ratio is below 1.
+- [x] **Step 1: Test `camera.ts`:** every view keeps `a` between −2.3 and −0.5, and the hero moves further back when the aspect ratio is below 1.
 
-- [ ] **Step 2: `machine.tsx`.** Load, split materials and group the lever as described under Machine facts. Lighting before dawn and by day follows `hero-spike.html`; blend between them by `daylight`.
+- [x] **Step 2: `machine.tsx`.** Load, split materials and group the lever as described under Machine facts. Lighting before dawn and by day follows `hero-spike.html`; blend between them by `daylight`.
 
-- [ ] **Step 3: `glass.tsx`.** Glass, coffee, crema and two streams. The streams reach from the spout tips to the coffee surface, show only while pouring, start dark and lighten as the shot runs. The glass slides in when a pull starts.
+- [x] **Step 3: `glass.tsx`.** Glass, coffee, crema and two streams. The streams reach from the spout tips to the coffee surface, show only while pouring, start dark and lighten as the shot runs. The glass slides in when a pull starts.
 
-- [ ] **Step 4: `stage.tsx`.** Load it with `React.lazy` after first paint, only when `supportsWebGL()`. A transparent canvas sits over the sky layers; the daylight layer's opacity follows `daylight`. Pixel ratio is capped at 2. Render on demand, not constantly, when idle; stop when off screen. Dispose of everything on unmount. On a load error or lost context call `onError` and return to `still-stage`, keeping the shot in progress.
+- [x] **Step 4: `stage.tsx`.** Load it with `React.lazy` after first paint, only when `supportsWebGL()`. A transparent canvas sits over the sky layers; the daylight layer's opacity follows `daylight`. Pixel ratio is capped at 2. Render on demand, not constantly, when idle; stop when off screen. Dispose of everything on unmount. On a load error or lost context call `onError` and return to `still-stage`, keeping the shot in progress.
 
-- [ ] **Step 5: Test `stage-slot.test.tsx`** with a mocked stage: `onError` mid-pour shows the still, and the shot can still be taken.
+- [x] **Step 5: Test `stage-slot.test.tsx`** with a mocked stage: `onError` mid-pour shows the still, and the shot can still be taken.
 
-- [ ] **Step 6: Make the real stills** from the finished stage at 1600×1000, before dawn and by day, as JPGs under 200 KB each in `public/stills`. They replace the stand-ins and serve as the social image.
+- [x] **Step 6: Make the real stills** from the finished stage at 1600×1000, before dawn and by day, as JPGs under 200 KB each in `public/stills`. They replace the stand-ins and serve as the social image.
 
-- [ ] **Step 7:** Compare with the mock-ups side by side. The streams must leave the spouts and land in the glass. Record frame rate on a throttled phone profile while pouring; aim for 50 or more. Commit `feat(first-light): add live machine stage`.
+- [x] **Step 7:** Compare with the mock-ups side by side. The streams must leave the spouts and land in the glass. Record frame rate on a throttled phone profile while pouring; aim for 50 or more. Commit `feat(first-light): add live machine stage`.
 
 ### Task 4: Drag the lever, and sound
 
