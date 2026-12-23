@@ -111,7 +111,7 @@ export default function Stage({
         >
           <Suspense fallback={null}>
             <CameraRig view={view} reducedMotion={reducedMotion} />
-            <Machine pour={pour} hood={hood} />
+            <Machine pour={pour} hood={hood} reducedMotion={reducedMotion} />
             <CoffeeGlass pour={pour} reducedMotion={reducedMotion} />
           </Suspense>
         </Canvas>

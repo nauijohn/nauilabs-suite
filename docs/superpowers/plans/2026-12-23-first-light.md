@@ -299,7 +299,7 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 
 **Produces:** `pullFromDrag(startY: number, y: number, travel: number): number` in `lever-drag.ts`; `sound.ts` with `setEnabled(on: boolean)`, `play(name: 'grind' | 'clank' | 'steam')`, `startPour()`, `stopPour()`.
 
-- [ ] **Step 1: Test `pullFromDrag`:** no movement gives 0, upward movement gives 0, `travel` or more gives 1, half gives 0.5.
+- [x] **Step 1: Test `pullFromDrag`:** no movement gives 0, upward movement gives 0, `travel` or more gives 1, half gives 0.5.
 
 - [ ] **Step 2: Drag.** An invisible, generous hit area (at least 44 px on screen) follows the lever handle. Pointer down captures the pointer and drags; up releases; `pointercancel`, lost capture and Escape cancel. Only that area has `touch-action: none`, so swiping anywhere else scrolls. Use a grab cursor, and a short one-time nudge of the lever after load as a hint, except under reduced motion.
 

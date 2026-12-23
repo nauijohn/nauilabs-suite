@@ -15,8 +15,19 @@ import {
 } from 'three';
 import { daylight, leverAngle, type PourStore } from '#lib/pour';
 import { HOODS, type HoodId } from '#lib/hoods';
+import { pullFromDrag } from './lever-drag';
+import { play } from '#lib/sound';
+import type { ThreeEvent } from '@react-three/fiber';
 
-export function Machine({ pour, hood }: { pour: PourStore; hood: HoodId }) {
+export function Machine({
+  pour,
+  hood,
+  reducedMotion,
+}: {
+  pour: PourStore;
+  hood: HoodId;
+  reducedMotion: boolean;
+}) {
   const gltf = useLoader(GLTFLoader, '/models/machine.glb', (loader) =>
     loader.setMeshoptDecoder(MeshoptDecoder),
   );
@@ -54,6 +65,15 @@ export function Machine({ pour, hood }: { pour: PourStore; hood: HoodId }) {
     };
   }, [environment, scene]);
   useEffect(() => pour.subscribe(invalidate), [invalidate, pour]);
+  useEffect(() => {
+    if (reducedMotion) return;
+    const start = window.setTimeout(() => pour.drag(0.08), 700);
+    const end = window.setTimeout(() => pour.cancel(), 1150);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(end);
+    };
+  }, [pour, reducedMotion]);
   useFrame(() => {
     const state = pour.getState();
     const light = daylight(state);
@@ -76,6 +96,7 @@ export function Machine({ pour, hood }: { pour: PourStore; hood: HoodId }) {
           model={model.clone}
           leverNode={model.leverNode}
           lever={lever}
+          pour={pour}
         />
       )}
       <directionalLight ref={sun} position={[-120, 80, -90]} />
@@ -93,16 +114,63 @@ function LeverPivot({
   model,
   leverNode,
   lever,
+  pour,
 }: {
   model: Group;
   leverNode: Group;
   lever: React.RefObject<Group | null>;
+  pour: PourStore;
 }) {
+  const startY = useRef<number | null>(null);
   useEffect(() => {
     const pivot = lever.current;
     if (!pivot) return;
     model.updateMatrixWorld(true);
     pivot.attach(leverNode);
   }, [lever, leverNode, model]);
-  return <group ref={lever} position={[-7.43, 45.35, 0]} />;
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        startY.current = null;
+        pour.cancel();
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [pour]);
+  const cancel = () => {
+    startY.current = null;
+    pour.cancel();
+  };
+  return (
+    <group ref={lever} position={[-7.43, 45.35, 0]}>
+      <mesh
+        position={[0, 20, 0]}
+        onPointerDown={(event: ThreeEvent<PointerEvent>) => {
+          if (pour.getState().phase !== 'ready') return;
+          event.stopPropagation();
+          (event.nativeEvent.target as HTMLElement).setPointerCapture(
+            event.pointerId,
+          );
+          startY.current = event.clientY;
+          pour.drag(0);
+        }}
+        onPointerMove={(event: ThreeEvent<PointerEvent>) => {
+          if (startY.current !== null)
+            pour.drag(pullFromDrag(startY.current, event.clientY, 180));
+        }}
+        onPointerUp={() => {
+          if (startY.current === null) return;
+          startY.current = null;
+          if (pour.getState().pull >= 0.6) play('clank');
+          pour.release();
+        }}
+        onPointerCancel={cancel}
+        onLostPointerCapture={cancel}
+      >
+        <sphereGeometry args={[4, 12, 12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  );
 }

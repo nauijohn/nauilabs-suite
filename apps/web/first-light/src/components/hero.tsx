@@ -4,6 +4,7 @@ import { usePour } from '#hooks/use-pour';
 import type { PourStore } from '#lib/pour';
 import { TASTES } from '#lib/copy';
 import { daylight } from '#lib/pour';
+import { play, startPour, stopPour } from '#lib/sound';
 import { taste } from '#lib/shot';
 import { ShotPanel } from './shot-panel';
 import { Result } from './result';
@@ -26,6 +27,14 @@ export function Hero({ pour: providedPour }: { pour?: PourStore }) {
     buttonRef.current?.focus();
   };
   useEffect(() => () => pour.cancel(), [pour]);
+  useEffect(() => {
+    if (state.phase === 'pouring') startPour();
+    if (state.phase === 'done') {
+      stopPour();
+      play('steam');
+    }
+    return stopPour;
+  }, [state.phase]);
   return (
     <section
       id="make"

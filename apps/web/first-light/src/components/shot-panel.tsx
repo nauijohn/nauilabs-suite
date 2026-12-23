@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Button } from '@nauilabs/ui/components/button';
 import { Slider } from '@nauilabs/ui/components/slider';
 import { grindName } from '#lib/copy';
+import { play } from '#lib/sound';
 import { shownPressure, type PourStore } from '#lib/pour';
 import type { PourState } from '#lib/pour';
 
@@ -51,6 +52,7 @@ export function ShotPanel({
         onValueChange={(value) =>
           pour.setGrind(Array.isArray(value) ? value[0] : value)
         }
+        onValueCommitted={() => play('grind')}
       />
       <div className="mb-5 flex items-center justify-between gap-3">
         <fieldset className="flex gap-2" aria-label="Pull strength">
