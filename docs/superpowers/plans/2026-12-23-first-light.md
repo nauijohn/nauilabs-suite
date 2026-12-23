@@ -263,9 +263,9 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 
 **Consumes:** Task 1. **Produces:** `usePour(): { state: PourState; pour: PourStore; pullWith(strength: 'gentle' | 'full'): void }`; `<StageSlot>`, which shows `<StillStage>` until the 3D stage is ready; `src/lib/copy.ts` with `TASTES: Record<Taste, { headline: string; explanation: string }>`, `advice(shot: Shot): string` and `grindName(grind: number): string` (1–2 Very fine, 3–4 Fine, 5–7 Medium, 8–11 Coarse).
 
-- [ ] **Step 1: `usePour`.** One store per page through `useSyncExternalStore`. A `requestAnimationFrame` clock runs only while pouring and stops while `document.hidden`. `pullWith` swings to 0.25 or 1 over 500 ms then releases; under reduced motion it does so at once. Displayed grams update at most ten times a second; the stage reads the store directly.
+- [x] **Step 1: `usePour`.** One store per page through `useSyncExternalStore`. A `requestAnimationFrame` clock runs only while pouring and stops while `document.hidden`. `pullWith` swings to 0.25 or 1 over 500 ms then releases; under reduced motion it does so at once. Displayed grams update at most ten times a second; the stage reads the store directly.
 
-- [ ] **Step 2: Failing tests in `hero.test.tsx`**, with fake timers and `supportsWebGL` returning false:
+- [x] **Step 2: Failing tests in `hero.test.tsx`**, with fake timers and `supportsWebGL` returning false:
   - "Pull the lever", then "Take the glass", shows a result with a percentage and "Pull another".
   - With grind 9 and a full pull taken at about 30 g, the result heading is "Sharp and sour." and the advice is "Try a finer grind."
   - The grind slider is disabled while pouring.
@@ -273,9 +273,9 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
   - The second result shows "Last time:" with the first result.
   - The status region announces "Pouring" and the result, and never the running grams.
 
-- [ ] **Step 3: Build `hero`, `shot-panel`, `result`, `still-stage`.** Layout and phases follow the spec and mock-ups. Text colour swaps from cream to coffee only while the headline is faded out, so it is never read against a half-lit sky. The result is an `h2`; the page keeps one `h1`. `still-stage` shows the still image and an SVG glass that fills. Use the mock-up JPGs as stand-ins until Task 3 makes the real stills.
+- [x] **Step 3: Build `hero`, `shot-panel`, `result`, `still-stage`.** Layout and phases follow the spec and mock-ups. Text colour swaps from cream to coffee only while the headline is faded out, so it is never read against a half-lit sky. The result is an `h2`; the page keeps one `h1`. `still-stage` shows the still image and an SVG glass that fills. Use the mock-up JPGs as stand-ins until Task 3 makes the real stills.
 
-- [ ] **Step 4:** Check by keyboard only at 1440, 768, 375 and 320 px. Run the four targets. Commit `feat(first-light): pull a shot from the hero`.
+- [x] **Step 4:** Check by keyboard only at 1440, 768, 375 and 320 px. Run the four targets. Commit `feat(first-light): pull a shot from the hero`.
 
 ### Task 3: The 3D stage
 
