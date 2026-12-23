@@ -1,0 +1,27 @@
+<!doctype html><meta name=viewport content="width=device-width"><style>
+@font-face{font-family:F;src:url(f.woff2)}@font-face{font-family:G;src:url(g.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0}body{font:400 17px/1.5 G;overflow:hidden;height:100vh;position:relative;background:var(--sky);color:var(--ink)}
+body.dawn{--sky:linear-gradient(#1b2540 0%,#2e3a5e 62%,#6d5a78 100%);--ink:#fff1d6}body.day{--sky:linear-gradient(#f3b840 0%,#f7cb68 60%,#fbe0a0 100%);--ink:#2a1709}
+canvas{position:absolute;inset:0;width:100%;height:100%}header{position:absolute;inset:0 0 auto;padding:26px 48px;display:flex;justify-content:space-between;font-weight:600;z-index:2}header b{font:400 25px F}
+h1{font:400 clamp(52px,7.1vw,108px)/.98 F;letter-spacing:-.01em;max-width:7.6em;text-wrap:balance}.t{position:absolute;left:48px;top:17vh;z-index:2}.t p{max-width:25em;margin-top:22px;font-size:19px}
+.p{position:absolute;left:48px;bottom:40px;z-index:2;background:#fffaf0;color:#2a1709;padding:20px 24px;border-radius:6px;width:430px}.r{display:flex;justify-content:space-between;font-weight:600}.s{height:6px;background:#e6d8bd;border-radius:9px;margin:14px 0 16px;position:relative}.s i{position:absolute;top:-9px;left:78%;width:24px;height:24px;border-radius:50%;background:#2a1709}
+.b{background:#b3361f;color:#fff;font-weight:700;padding:13px;border-radius:5px;text-align:center}.day .s i{left:42%}
+.band{height:14px;background:linear-gradient(90deg,#d6c24a 0 35%,#7a9a3a 35% 65%,#5a2d18 65%);border-radius:3px;margin:12px 0 6px;position:relative}.band i{position:absolute;left:55%;top:-5px;width:4px;height:24px;background:#2a1709;outline:2px solid #fffaf0}
+@media(max-width:600px){header{padding:18px 20px}.t{left:20px;right:20px;top:72px}.t p{margin-top:10px;font-size:16px}h1{font-size:46px}.p{left:12px;right:12px;bottom:12px;width:auto;padding:16px}}
+</style><body><header><b>First Light</b><span>Sound off</span></header><div class=t></div><div class=p></div>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const day=location.search.includes('day');document.body.className=day?'day':'dawn';
+document.querySelector('.t').innerHTML=day?'<h1>Sweet and even.</h1><p>You pulled 21% out of the coffee. Between 17% and 23% is where most people like it.</p>':'<h1>Pull the first good thing of the day.</h1><p>Pick a grind, drag the lever down and let go. Take the glass when it looks right.</p>';
+document.querySelector('.p').innerHTML=day?'<div class=r><span>Extraction</span><span>21%</span></div><div class=band><i></i></div><div class=r style="font-weight:400;font-size:14px;margin-bottom:14px"><span>Sour</span><span>Balanced</span><span>Bitter</span></div><div class=b>Pull another</div>':'<div class=r><span>Grind</span><span>Coarse</span></div><div class=s><i></i></div><div class=b>Pull the lever</div>';
+const W=innerWidth,H=innerHeight,ph=W<600;const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=day?1.55:1.0;document.body.append(r.domElement);
+const s=new T.Scene();const h=await new HDRLoader().loadAsync('studio512.hdr');h.mapping=T.EquirectangularReflectionMapping;s.environment=h;s.environmentIntensity=day?1:.55;
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);const g=(await L.loadAsync('opt.glb')).scene;s.add(g);let lev;
+g.traverse(o=>{if(/cm1-lever$/.test(o.name))lev=o;if(o.isMesh){const tr=/transp/.test(o.name);o.material=o.material.clone();if(tr){o.material.color.set(day?'#ff9a3a':'#9fb4e8');o.material.depthWrite=false}else{o.material.transparent=false;o.material.depthWrite=true}}});
+console.log('LEV',lev&&lev.name);
+if(day){const pts=[[0,0],[1.9,0],[2.05,.25],[2.35,3],[2.7,6],[2.6,6],[2.22,3],[1.9,.7],[0,.6]].map(p=>new T.Vector2(...p));const cup=new T.Group();const mk=(a,m,y,o=0)=>{const x=new T.Mesh(a,m);x.position.y=y;x.renderOrder=o;cup.add(x)};
+mk(new T.CylinderGeometry(2.17,1.85,1.9,48),new T.MeshStandardMaterial({color:'#2a1208',roughness:.25}),1.6);mk(new T.CylinderGeometry(2.24,2.17,.45,48),new T.MeshStandardMaterial({color:'#a8612a',roughness:.75}),2.77);mk(new T.LatheGeometry(pts,64),new T.MeshPhysicalMaterial({color:'#fff',roughness:.03,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}),0,2);cup.position.set(-7.4,15.23,0);s.add(cup)}
+const d=new T.DirectionalLight(day?'#ffe2a8':'#7f9cff',day?3:1.4);d.position.set(-120,day?120:60,-90);s.add(d);if(!day){const w=new T.PointLight('#ffb35c',2600,0,2);w.position.set(-34,34,22);s.add(w)}
+const cam=new T.PerspectiveCamera(26,W/H,1,1000),a=-1.0,e=.13,D=ph?235:172;cam.position.set(Math.sin(a)*Math.cos(e)*D,34+Math.sin(e)*D,Math.cos(a)*Math.cos(e)*D);cam.lookAt(0,34,0);cam.setViewOffset(W,H,ph?0:-W*.2,ph?-H*.02:0,W,H);
+r.render(s,cam);console.log('INFO',r.info.render.calls,r.info.render.triangles);
+</script>
