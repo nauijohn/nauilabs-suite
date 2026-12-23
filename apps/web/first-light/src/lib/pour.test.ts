@@ -87,6 +87,12 @@ describe('pour store', () => {
     expect(daylight(poured(15).getState())).toBeCloseTo(0.5, 1);
     expect(daylight(poured(31).getState())).toBe(1);
   });
+  it('returns the lever to the top when the glass is taken early', () => {
+    const pour = poured(10);
+    expect(leverAngle(pour.getState())).toBeGreaterThan(0);
+    pour.take();
+    expect(leverAngle(pour.getState())).toBe(0);
+  });
   it('ignores a second take', () => {
     const pour = poured(20);
     pour.take();

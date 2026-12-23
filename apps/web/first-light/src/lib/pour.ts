@@ -111,7 +111,7 @@ export function createPour(): PourStore {
 }
 
 export function leverAngle(state: PourState): number {
-  if (state.phase === 'ready') return 0;
+  if (state.phase === 'ready' || state.phase === 'done') return 0;
   if (state.phase === 'pulling') return state.pull * 1.35;
   return Math.max(0, 1 - state.grams / MAX_GRAMS) * state.pull * 1.35;
 }

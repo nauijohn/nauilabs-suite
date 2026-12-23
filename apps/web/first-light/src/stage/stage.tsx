@@ -1,8 +1,8 @@
 import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping } from 'three';
-import type { PourStore } from '#lib/pour';
-import { daylight } from '#lib/pour';
+import { daylight, type PourStore } from '#lib/pour';
+import { usePourState } from '#hooks/use-pour';
 import type { HoodId } from '#lib/hoods';
 import { Machine } from './machine';
 import { CoffeeGlass } from './glass';
@@ -33,12 +33,15 @@ class StageBoundary extends Component<
 }
 
 function CameraRig({
+  pour,
   view,
   reducedMotion,
 }: {
+  pour: PourStore;
   view: ViewName;
   reducedMotion: boolean;
 }) {
+  const phase = usePourState(pour).phase;
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
@@ -68,7 +71,9 @@ function CameraRig({
         size.width,
         size.height,
         size.width / size.height < 1 ? 0 : -size.width * 0.2,
-        size.width / size.height < 1 ? -size.height * 0.25 : 0,
+        size.width / size.height < 1
+          ? -size.height * (phase === 'done' ? 0.4 : 0.25)
+          : 0,
         size.width,
         size.height,
       );
@@ -77,7 +82,7 @@ function CameraRig({
     return () => {
       transition.current = null;
     };
-  }, [camera, invalidate, reducedMotion, size.height, size.width, view]);
+  }, [camera, invalidate, phase, reducedMotion, size.height, size.width, view]);
   useFrame(() => {
     const move = transition.current;
     if (!move) return;
@@ -137,7 +142,7 @@ export default function Stage({
           }}
         >
           <Suspense fallback={null}>
-            <CameraRig view={view} reducedMotion={reducedMotion} />
+            <CameraRig pour={pour} view={view} reducedMotion={reducedMotion} />
             <Machine pour={pour} hood={hood} reducedMotion={reducedMotion} />
             <CoffeeGlass pour={pour} reducedMotion={reducedMotion} />
           </Suspense>

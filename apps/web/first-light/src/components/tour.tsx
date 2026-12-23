@@ -60,12 +60,12 @@ export function Tour({
     <section
       ref={root}
       aria-labelledby="tour-title"
-      className="relative bg-paper text-coffee md:bg-transparent"
+      className="relative text-coffee"
     >
       <div className="mx-auto max-w-[1440px] px-5 py-20 sm:px-12 md:py-0">
         <h2
           id="tour-title"
-          className="max-w-md text-5xl sm:text-6xl md:min-h-[50vh] md:pt-32"
+          className="max-w-md rounded-md bg-paper p-6 text-5xl sm:text-6xl md:min-h-[50vh] md:bg-transparent md:p-0 md:pt-32"
         >
           Built to be pulled.
         </h2>

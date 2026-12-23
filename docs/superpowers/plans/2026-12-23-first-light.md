@@ -329,13 +329,13 @@ Also assert: `leverAngle` is 1.35 at a full pull, falls as grams rise, and is 0 
 | Steam           | [wubitog, 234782](https://freesound.org/people/wubitog/sounds/234782)                                                                                                                                       | CC0                                                       |
 | Federo, Figtree | Fontsource packages                                                                                                                                                                                         | SIL OFL 1.1; put both licence texts in `public/licenses`  |
 
-- [ ] **Step 5:** Commit `feat(first-light): complete the product page`.
+- [x] **Step 5:** Commit `feat(first-light): complete the product page`.
 
 ### Task 6: Finish and deliver
 
-- [ ] **Step 1: Look hard at it.** View every section at 1440, 768, 375 and 320 px, before dawn and by day, and fix what looks weak. Then check reduced motion, WebGL disabled, a blocked `machine.glb`, keyboard only, and 200% zoom.
-- [ ] **Step 2: Measure.** Axe reports no violations. Record gzipped page JavaScript, the 3D chunk and pour frame rate.
-- [ ] **Step 3: Slow machines.** GitHub's runner is much slower than this Mac: Tuesday's PR failed there on one UI test that passed locally. Drive pours with fake timers or the store, not long click loops, and keep every UI test under a second locally.
-- [ ] **Step 4:** Write `README.md` in the style of Tuesday's, including where to change the name and price.
-- [ ] **Step 5:** Fetch and merge `origin/dev`; if `bun.lock` conflicts, regenerate it with `bun install`. Run `bun nx affected -t lint test build typecheck --base=origin/dev` and `bun nx test @nauilabs/backend`.
+- [x] **Step 1: Look hard at it.** View every section at 1440, 768, 375 and 320 px, before dawn and by day, and fix what looks weak. Then check reduced motion, WebGL disabled, a blocked `machine.glb`, keyboard only, and 200% zoom.
+- [x] **Step 2: Measure.** Axe reports no violations. Record gzipped page JavaScript, the 3D chunk and pour frame rate.
+- [x] **Step 3: Slow machines.** GitHub's runner is much slower than this Mac: Tuesday's PR failed there on one UI test that passed locally. Drive pours with fake timers or the store, not long click loops, and keep every UI test under a second locally.
+- [x] **Step 4:** Write `README.md` in the style of Tuesday's, including where to change the name and price.
+- [x] **Step 5:** Fetch and merge `origin/dev`; if `bun.lock` conflicts, regenerate it with `bun install`. Run `bun nx affected -t lint test build typecheck --base=origin/dev` and `bun nx test @nauilabs/backend`.
 - [ ] **Step 6:** Push and open a PR into `dev`, assigned to `nauijohn`, with results, measurements and desktop, phone, dawn and day screenshots. **Wait for CI to finish and fix any failure.** Stop any servers you started. Don't merge.

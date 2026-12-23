@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Hero } from '#components/hero';
 import { Mornings } from '#components/mornings';
 import { Reserve } from '#components/reserve';
@@ -7,17 +7,14 @@ import { SiteHeader } from '#components/site-header';
 import { StageSlot } from '#components/stage-slot';
 import { Tour } from '#components/tour';
 import type { HoodId } from '#lib/hoods';
+import { usePourState } from '#hooks/use-pour';
 import { createPour } from '#lib/pour';
 import { setEnabled } from '#lib/sound';
 import type { ViewName } from './stage/camera';
 
 export function App() {
   const [pour] = useState(createPour);
-  const state = useSyncExternalStore(
-    pour.subscribe,
-    pour.getState,
-    pour.getState,
-  );
+  const state = usePourState(pour);
   const [soundOn, setSoundOn] = useState(false);
   const [view, setView] = useState<ViewName>('hero');
   const [hood, setHood] = useState<HoodId>('amber');
